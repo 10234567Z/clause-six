@@ -35,13 +35,20 @@ function MatchSources({
   return (
     <div className={s.match} data-confirmed={check.approved}>
       <strong>
-        {check.workKey === null ? "Different notice files" : "Different source pages or files"}
+        {check.workKey === null
+          ? "Different notice files"
+          : check.documents.length === 1
+            ? "Different selections on one page"
+            : "Different source pages or files"}
       </strong>
       {check.documents.map(({ fields, sha256, name, page }) => (
         <p key={`${sha256}:${page}`}>
           {fields.join(", ")}: <bdi>{name}</bdi> · p. {page} · {sha256.slice(0, 10)}
         </p>
       ))}
+      {check.documents.length === 1 && (
+        <p>Check the row or contract number for each selection in the source log.</p>
+      )}
       {check.incompatible ? (
         <p>{check.reason}</p>
       ) : (

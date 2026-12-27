@@ -1,4 +1,5 @@
 import records from "../records/sources.json" with { type: "json" };
+import { molvanFields } from "./amount-sources.ts";
 import type { Cell, Draft, Origin, Target } from "./draft.ts";
 import type { Observation } from "./evidence.ts";
 
@@ -35,8 +36,20 @@ export type SourceCheck = {
   reason: string;
 };
 
-/** Explicitly reconcile different originals in a notice, or different pages
- * in a work. A filename can change and two unrelated files can share one.
+/** Different rows of a single page can describe different contracts. Treat
+ * two selections as one only for an identical area or the checked filing row. */
+function workArea(origin: Origin, field: Target, log: Log) {
+  if (origin.kind === "published") return origin.record;
+  if (origin.kind === "manual") return;
+  const source = log.get(origin.ref)?.source;
+  if (!source) return;
+  const registered = molvanFields(source);
+  if (registered.includes(field === "gross" ? "millions" : "year")) return "molvan";
+  return JSON.stringify([source.rotation, source.pageSize, source.box]);
+}
+
+/** Explicitly reconcile different originals in a notice, or different
+ * selections in a work. A name can change and unrelated files can share one.
  * Each approval is bound to the actual links in this review session. */
 export function sourceChecks(draft: Draft, observations: readonly Observation[]): SourceCheck[] {
   const log = new Map(observations.map((row) => [row.id, row]));
@@ -44,23 +57,27 @@ export function sourceChecks(draft: Draft, observations: readonly Observation[])
   function check(
     cells: Partial<Record<Target, Cell>>,
     workKey: number | null,
-    reason: string,
+    workNumber?: number,
     reference?: string,
   ) {
     const documents = new Map<string, SourceCheck["documents"][number]>();
     const links: (string | number | undefined)[][] = [];
+    const areas = new Set<string>();
     for (const key of Object.keys(cells) as Target[]) {
       const origin = cells[key]?.origin;
       if (!origin || origin.kind === "manual") continue;
       const doc = documentFor(origin, key, log);
       if (!doc) continue;
       const location = `${doc.sha256}:${doc.page}`;
+      const area = workKey === null ? undefined : workArea(origin, key, log);
+      if (area) areas.add(area);
       links.push([
         key,
         origin.kind,
         origin.kind === "published" ? origin.record : origin.ref,
         location,
         cells[key]?.text,
+        area,
       ]);
       const entry = documents.get(location) ?? { ...doc, fields: [] as string[] };
       entry.fields.push(labels[key]);
@@ -68,7 +85,7 @@ export function sourceChecks(draft: Draft, observations: readonly Observation[])
     }
     const pages = [...documents.values()];
     const count = workKey === null ? new Set(pages.map((doc) => doc.sha256)).size : pages.length;
-    if (count < 2) return;
+    if (count < 2 && areas.size < 2) return;
     // The two BARC notices have identical amount rules but different tender
     // references. No reviewer confirmation can turn them into one notice.
     const incompatible =
@@ -77,29 +94,24 @@ export function sourceChecks(draft: Draft, observations: readonly Observation[])
         pages.some((doc) => doc.sha256 === record.sha256),
       );
     const id = JSON.stringify([workKey, reference, links]);
+    const places =
+      pages.length === 1 ? "different selections on this page" : "different pages or files";
     checks.push({
       workKey,
       reason: incompatible
         ? "The November and January BARC notices are different tenders. Choose one notice and replace the conflicting links."
-        : reason,
+        : workKey === null
+          ? "The tender terms come from different files. Confirm the notice and revision."
+          : `Work ${workNumber}: the amount and completion come from ${places}. Confirm they describe the same work.`,
       id,
       incompatible,
       approved: !incompatible && draft.confirmedSources.includes(id),
       documents: pages,
     });
   }
-  check(
-    draft.rules,
-    null,
-    "The tender terms come from different files. Confirm the notice and revision.",
-  );
+  check(draft.rules, null);
   for (const [i, { key, reference, gross, completion }] of draft.works.entries()) {
-    check(
-      { gross, completion },
-      key,
-      `Work ${i + 1}: the amount and completion come from different pages or files. Confirm they describe the same work.`,
-      reference,
-    );
+    check({ gross, completion }, key, i + 1, reference);
   }
   return checks;
 }

@@ -17,6 +17,7 @@ import {
   questions,
   ruleKeys,
   type Cell,
+  type Draft,
   type Field,
   type Target,
   type Work,
@@ -31,6 +32,7 @@ function available(crop: Crop) {
 }
 type Props = {
   works: Work[];
+  rules: Draft["rules"];
   remember: (crop: Crop, field: Field, run?: Observation["run"]) => Observation;
   confirmLink: (target: Target, key: number) => boolean;
   onBusy: (busy: boolean) => void;
@@ -50,7 +52,7 @@ function display(field: Field, value: string) {
   return value + (field === "rate" ? "%" : "");
 }
 
-export function SourcePane({ works, remember, confirmLink, onBusy, onPending, onApply }: Props) {
+export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPending, onApply }: Props) {
   const reader = usePatram();
   const [setup, setSetup] = useState(false);
   const [crop, select] = useState<Crop | null>(null);
@@ -59,10 +61,13 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
   const [entry, type] = useState("");
   const [pending, setPending] = useState(false);
   const [current, setCurrent] = useState<Observation | null>(null);
-  const [message, notify] = useState("");
+  const [linked, setLinked] = useState(false);
   const workIndex = works.findIndex((w) => w.key === record);
   const missingWork = workIndex < 0 && isWork(questions[field].target);
   const { task, target, title } = questions[field];
+  const active = isWork(target) ? works[workIndex]?.[target] : rules[target];
+  const origin = active?.origin;
+  const applied = linked && origin && "ref" in origin && origin.ref === current?.id;
   const pair = current?.run?.pair;
   const assessment = pair ? assess(task, pair) : null;
   const accepted = assessment?.answer ? deskValue(field, assessment.answer) : null;
@@ -81,7 +86,7 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
     type("");
     setPending(false);
     setCurrent(null);
-    notify("");
+    setLinked(false);
   }
   useEffect(() => {
     if (missingWork) reset();
@@ -136,9 +141,7 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
     ) {
       setPending(false);
       if (kind !== "verified") type("");
-      notify(
-        `${kind === "open" ? "Marked unreadable" : display(field, text) + " applied"} · ${isWork(target) ? `Work ${workIndex + 1}` : "Tender"} · source ${obs.id}`,
-      );
+      setLinked(true);
     }
   }
   return (
@@ -217,7 +220,7 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
                   value={missingWork ? "" : record}
                   onChange={(e) => {
                     if (missingWork) reset();
-                    notify("");
+                    setLinked(false);
                     choose(Number(e.target.value));
                   }}
                 >
@@ -307,7 +310,7 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
                 onChange={(text) => {
                   type(text);
                   setPending(!!text.trim());
-                  notify("");
+                  setLinked(false);
                 }}
               />
             </label>
@@ -340,10 +343,12 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
               )}
             </div>
           </div>
-          {message && (
+          {applied && (
             <p className={s.applied} role="status">
               <Check size={16} />
-              {message}
+              {origin.kind === "open" ? "Marked unreadable" : `${display(field, active.text)} applied`}
+              {" · "}
+              {isWork(target) ? `Work ${workIndex + 1}` : "Tender"} · source {origin.ref}
             </p>
           )}
         </>

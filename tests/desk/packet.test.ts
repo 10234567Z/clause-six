@@ -184,6 +184,45 @@ test("approvals are specific to the documents, pages and links that are being co
   assert.equal(decide(mixed, log).result.status, "review");
 });
 
+test("two rows in one PDF cannot silently supply an amount and a more favourable year", () => {
+  const time = "2026-01-31T12:00:00Z";
+  const log: Observation[] = (["gross", "year"] as const).map((field, i) => ({
+    id: i + 1,
+    timestamp: time,
+    field,
+    source: {
+      name: "both.pdf",
+      sha256: "7".repeat(64),
+      page: 1,
+      pageSize: [600, 820],
+      box: [20, 100 + i * 80, 580, 150 + i * 80],
+      rotation: 0,
+      width: 560,
+      height: 50,
+    },
+  }));
+  const linked = (ref: number, text: string) => ({ text, origin: { kind: "verified" as const, ref } });
+  const amount = insert(openDraft("january"), "gross", 1, linked(1, "4000000"), "Contract 1");
+  const sameRow = insert(amount, "completion", 1, linked(2, "2025"));
+  const wrongRow = insert(amount, "completion", 1, linked(2, "2022"));
+  const report = packet(wrongRow, log, time);
+  assert.equal(report.input, null);
+  assert.equal(report.result.status, "abstain");
+  assert.match(report.result.reason, /different selections on this page/);
+  const [check] = report.sourceChecks;
+  assert.equal(check.documents.length, 1);
+  assert.deepEqual(check.documents[0].fields, ["Amount", "Completion"]);
+  const approved = confirmSources(wrongRow, check, true);
+  const pass = decide(approved, log).result;
+  assert(pass.status === "accept" && pass.meets);
+  // Even another selection on that page needs its own approval.
+  log[1].source.box = [20, 220, 580, 270];
+  assert.equal(decide(approved, log).result.status, "abstain");
+  log[1].source.box = log[0].source.box;
+  const fail = decide(sameRow, log).result;
+  assert(fail.status === "accept" && !fail.meets);
+});
+
 test("replacing both reported figures retains the comparison warning and removes their citations", () => {
   let d = insert(openDraft("january", true), "gross", 1, manual("1000000"));
   d = insert(d, "completion", 1, manual("2022-12-31"));

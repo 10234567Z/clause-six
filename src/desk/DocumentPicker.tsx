@@ -127,7 +127,7 @@ export function DocumentPicker({
               <X />
             </button>
           </div>
-          <Document key={item.id} file={item.file} {...{ disabled, onChange, canReplace }} />
+          <Document key={item.id} file={item.file} {...{ disabled, onChange, canReplace, onReplace }} />
         </>
       )}
       {error && <ErrorText message={error} />}
@@ -154,7 +154,13 @@ function Loading({ label }: { label: string }) {
   );
 }
 
-function Document({ file, disabled, onChange, canReplace }: Props & { file: File }) {
+function Document({
+  file,
+  disabled,
+  onChange,
+  canReplace,
+  onReplace,
+}: Props & { file: File; onReplace: () => void }) {
   const [source, setSource] = useState<Source>();
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
@@ -186,6 +192,7 @@ function Document({ file, disabled, onChange, canReplace }: Props & { file: File
     setInvalid(bad);
     if (bad || next === page || disabled || !canReplace()) return;
     onChange(null);
+    onReplace();
     setPage(next);
     setRotation(0);
   }
@@ -340,9 +347,9 @@ function Editor({
   }, [source, page, rotation]);
 
   function commit(next: Box | null) {
-    // Pointer edits already cleared the old selection when the drag began.
-    // Buttons and keyboard edits can still have an unlinked transcription.
-    if (!drag.current && !canReplace()) return;
+    // Only a selection drag clears the previous entry on pointer down.
+    // A pan can still have an unlinked transcription when Escape is pressed.
+    if ((!drag.current || drag.current.mode === "pan") && !canReplace()) return;
     drag.current = null;
     setNotice("");
     if (next) {

@@ -201,6 +201,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           <SourcePane
             key={session}
             works={draft.works}
+            rules={draft.rules}
             onBusy={setBusy}
             onPending={setPending}
             confirmLink={(target, key) => {
