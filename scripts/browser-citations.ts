@@ -197,6 +197,9 @@ async function review(page: Page) {
     assert.equal(data.published.molvan.url, records.molvan.url);
     assert.equal(data.published[record].url, source.url);
     assert.equal(data.recorded.length, record === "molvan" ? 2 : 8);
+    assert.equal(data.publicComparisons.length, 1);
+    assert.doesNotMatch(data.publicComparisons[0].note, /Hypothetical/);
+    await expect(page.getByText("Public comparison · Molvan Approach Road")).toBeVisible();
     await expect(page.getByLabel("Recorded field").locator("option")).toHaveCount(data.recorded.length);
     for (const [i, { record: id, region, key, entered }] of expected.entries()) {
       const row = data.observations[i];
@@ -204,6 +207,7 @@ async function review(page: Page) {
       assert("method" in row && row.method === "manual");
       assert.equal(row.field, key);
       assert.equal(row.source.sha256, records[id].sha256);
+      assert.equal(row.source.issuer?.url, records[id].url);
       assert.equal(row.source.page, area.page);
       assert.deepEqual(row.source.box, area.boxes.at(-1));
       assert.deepEqual(row.source.citation, {

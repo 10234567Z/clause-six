@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, ScanText, SquareDashedMousePointer } from "lucide-react";
-import { assess, prompts } from "../reading/protocol";
+import { prompts } from "../reading/protocol";
 import { day, money, prettySeconds } from "../ui/format";
 import { Readings } from "../ui/Readings";
 import { fieldsFor, registeredArea } from "../records/regions";
@@ -15,6 +15,7 @@ import {
   deskValue,
   handFields,
   isWork,
+  liveProposal,
   questions,
   ruleKeys,
   type Cell,
@@ -70,9 +71,9 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
   const active = isWork(target) ? works[workIndex]?.[target] : rules[target];
   const origin = active?.origin;
   const applied = linked && origin && "ref" in origin && origin.ref === current?.id;
-  const pair = current?.run?.pair;
-  const assessment = pair ? assess(task, pair) : null;
-  const accepted = assessment?.answer ? deskValue(field, assessment.answer) : null;
+  const readingCheck = current?.run && liveProposal(current.source, field, current.run.pair);
+  const proposal = readingCheck?.proposal;
+  const accepted = proposal?.canUse ? proposal.value : null;
   const checked = deskValue(field, entry);
   const expected = crop ? checkedReference(crop, field) : null;
   const options = crop && available(crop);
@@ -299,8 +300,8 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
                 <strong>Patram 1.5</strong> · {prettySeconds(current.run.seconds)}
                 {current.run.prefixCached ? " · reused image context" : ""}
               </div>
-              <Readings task={task} pair={current.run.pair} />
-              {conflict(accepted) ? (
+              <Readings task={task} pair={current.run.pair} conflict={proposal?.matches === false} />
+              {proposal?.matches === false ? (
                 warning
               ) : accepted ? (
                 <>
@@ -313,7 +314,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
                     {destination} <ArrowRight size={16} />
                   </button>
                 </>
-              ) : assessment?.answer ? (
+              ) : readingCheck?.assessment.answer ? (
                 <p>A positive whole-rupee amount is required. Verify the units and value.</p>
               ) : null}
             </div>
@@ -393,6 +394,7 @@ export function SourceLog({ rows }: { rows: Observation[] }) {
       {[...rows].reverse().map((r) => {
         const { title, task, question } = questions[r.field];
         const { source } = r;
+        const proposal = r.run && liveProposal(source, r.field, r.run.pair).proposal;
         return (
           <details key={r.id} id={`observation-${r.id}`}>
             <summary>
@@ -436,7 +438,13 @@ export function SourceLog({ rows }: { rows: Observation[] }) {
             ))}
             {r.run && (
               <>
-                <Readings pair={r.run.pair} task={task} />
+                <Readings pair={r.run.pair} task={task} conflict={proposal?.matches === false} />
+                {proposal?.checked && (
+                  <p>
+                    Checked in the original: <strong>{display(r.field, proposal.checked)}</strong>.
+                    {proposal.matches === false && " The model answer cannot be linked."}
+                  </p>
+                )}
                 <p>
                   Model input SHA-256 · <code>{r.run.rgbSha256}</code>
                 </p>

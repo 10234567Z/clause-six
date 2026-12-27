@@ -208,6 +208,10 @@ function verifyRead(data: Report, i: number, rgb: string) {
   const result = assess(task, row.pair);
   assert.deepEqual(row.assessment, result);
   const value = result.answer && deskValue(field, result.answer);
+  assert.equal(row.source.issuer?.url, records.molvan.url);
+  assert.equal(row.proposal.checked, expected);
+  assert.equal(row.proposal.matches, value === null ? null : value === expected);
+  assert.equal(row.proposal.canUse, result.status === "accept" && value === expected);
   const pair = row.pair.map((r) => r.text);
   log(
     `${field} ${row.kernel} ${row.seconds.toFixed(1)}s cached=${row.prefixCached} prompts=${promptHash}`,

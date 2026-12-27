@@ -1,7 +1,8 @@
-import { assess, prompts, fieldGap, normalize, type Pair } from "../reading/protocol.ts";
+import { prompts, fieldGap, normalize, type Pair } from "../reading/protocol.ts";
 import {
   checkedReference,
   decide,
+  liveProposal,
   partialYearRule,
   questions,
   publicWorkNote,
@@ -79,7 +80,19 @@ export function publicSources(draft: Draft, observations: readonly Observation[]
     documents.add(basis);
     comparisons.add(basis);
   }
-  return { documents, comparisons };
+  // A fresh review can use the registered row without opening a preset.
+  // Retain its history by stable work key even if both links are replaced.
+  const prior = new Set<number>();
+  for (const { source, field, applications } of observations) {
+    if (source.sha256 !== sources.molvan.sha256 || checkedReference(source, field) === null) continue;
+    for (const application of applications ?? [])
+      if (application.workKey !== null) prior.add(application.workKey);
+  }
+  const publicComparisons = draft.works.flatMap((work, i) => {
+    const note = publicWorkNote(work, log, prior.has(work.key));
+    return note ? [{ work: `Work ${i + 1}`, workKey: work.key, basis: "molvan", note }] : [];
+  });
+  return { documents, comparisons, publicComparisons };
 }
 
 export function packet(
@@ -89,7 +102,7 @@ export function packet(
   recorded: PublicReading[] = [],
 ) {
   const { input, result } = decide(draft, observations);
-  const { documents, comparisons } = publicSources(draft, observations);
+  const { documents, comparisons, publicComparisons } = publicSources(draft, observations);
   const published = Object.fromEntries([...documents].map((key) => [key, sources[key]]));
   return {
     format: "clause-six/1",
@@ -131,9 +144,7 @@ export function packet(
         scope:
           "Earlier Linux CPU transcription of a public source. The preset uses the independently checked reference.",
       })),
-    publicComparisons: draft.works.flatMap((w, i) =>
-      w.basis ? [{ work: `Work ${i + 1}`, basis: w.basis, note: publicWorkNote(w, observations) }] : [],
-    ),
+    publicComparisons,
     draft,
     fieldSources: fieldSources(draft, observations),
     sourceChecks: sourceChecks(draft, observations),
@@ -143,6 +154,7 @@ export function packet(
       // Enumerate metadata explicitly so that a canvas buffer can never be exported by accident.
       const { name, sha256, width, height, page, pageSize, rotation, box, citation } = source;
       const { task, question } = questions[field];
+      const record = identify(sha256);
       return {
         id,
         timestamp,
@@ -157,6 +169,9 @@ export function packet(
           box,
           width,
           height,
+          ...(record
+            ? { issuer: { record, title: sources[record].title, url: sources[record].url } }
+            : {}),
           ...(citation
             ? {
                 citation: {
@@ -175,7 +190,7 @@ export function packet(
               question,
               minimumTokenGap: fieldGap(task),
               prompts: prompts(task, question),
-              assessment: assess(task, run.pair),
+              ...liveProposal(source, field, run.pair),
             }
           : { method: "manual" }),
       };

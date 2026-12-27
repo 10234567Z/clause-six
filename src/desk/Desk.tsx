@@ -6,15 +6,7 @@ import { ArrowUp, ArrowUpRight, BookOpen, FilePlus2, LockKeyhole } from "lucide-
 import { Criteria } from "./Criteria";
 import { SourceLog, SourcePane } from "./SourcePane";
 import { Result } from "./Result";
-import {
-  decide,
-  insert,
-  isWork,
-  openDraft,
-  partialYearRule,
-  publicWorkNote,
-  type Draft,
-} from "./draft";
+import { decide, insert, isWork, openDraft, partialYearRule, type Draft } from "./draft";
 import { packet, publicSources, fieldSources, type Observation, type Application } from "./evidence";
 import { reconcile, sourceChecks } from "./source-checks";
 import { precisionChecks } from "./precision";
@@ -50,8 +42,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
     return { result: decision.result, precision: precisionChecks(draft, rows, decision) };
   }, [draft, rows]);
   const checks = sourceChecks(draft, rows);
-  const publicWork = draft.works.find((w) => w.basis);
-  const { comparisons } = publicSources(draft, rows);
+  const { comparisons, publicComparisons } = publicSources(draft, rows);
   useEffect(() => {
     const file = new URLSearchParams(window.location.search).get("file");
     if (file === "november" || file === "january") change(openDraft(file, true));
@@ -172,17 +163,19 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           Cancel
         </button>
       </dialog>
-      {publicWork && (
-        <div className={s.public}>
-          <strong>Public comparison · Molvan Approach Road</strong>
+      {publicComparisons.map(({ work, workKey, note }) => (
+        <div className={s.public} key={workKey}>
+          <strong>
+            Public comparison · Molvan Approach Road{draft.works.length > 1 ? ` · ${work}` : ""}
+          </strong>
           <p>
-            {publicWorkNote(publicWork, rows)} The filing cannot certify the work or establish a bid.{" "}
+            {note} The filing cannot certify the work or establish a bid.{" "}
             <Link href="/case/#sources" target="_blank" rel="noreferrer">
               See original records
             </Link>
           </p>
         </div>
-      )}
+      ))}
       <Result
         empty={empty}
         result={result}

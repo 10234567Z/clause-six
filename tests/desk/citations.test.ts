@@ -119,7 +119,12 @@ test("rechecking both Molvan figures retains the issuer URL, references and comp
     assert.equal(saved.recorded.length, 8);
     assert.equal(saved.observations.length, 2);
     assert.equal(saved.precisionChecks.length, 1);
-    assert.deepEqual(saved.publicComparisons, packet(draft, [], time, rows).publicComparisons);
+    assert.deepEqual(
+      saved.publicComparisons,
+      packet(openDraft("january", true), [], time, rows).publicComparisons,
+    );
+    const changed = insert(both, "gross", 1, manual("4900000"));
+    assert.match(packet(changed, log, time).publicComparisons[0].note, /changes to Molvan: amount\./);
     if (preset) {
       const unlinked = insert(both, "completion", 1, manual("2022"));
       assert.match(
@@ -138,8 +143,73 @@ test("rechecking both Molvan figures retains the issuer URL, references and comp
   const other = packet(otherRow, log, time, rows);
   assert.equal(other.published.molvan.sha256, records.molvan.sha256);
   assert.deepEqual(other.recorded, []);
+  assert.deepEqual(other.publicComparisons, []);
   assert.deepEqual(other.precisionChecks, []);
   assert.deepEqual(packet(openDraft(), log, time, rows).published, {});
+});
+
+test("a fresh review keeps the checked row's history on the correct work after links are replaced", () => {
+  const row = cited("millions", { record: "molvan", region: 0 });
+  row.applications = [
+    {
+      timestamp: time,
+      label: "Filing",
+      target: "gross",
+      workKey: 2,
+      method: "verified",
+      entered: "3.98",
+      value: "3980000",
+    },
+  ];
+  const draft = openDraft("january");
+  draft.works.push({ ...emptyWork(2), reference: "Replaced work", gross: manual("4900000") });
+  const saved = packet(draft, [row], time, sourceTraces());
+  assert.equal(saved.publicComparisons.length, 1);
+  assert.equal(saved.publicComparisons[0].work, "Work 2");
+  assert.match(saved.publicComparisons[0].note, /Previously linked/);
+  assert.equal(saved.observations[0].source.issuer?.url, records.molvan.url);
+  assert(!saved.published.molvan);
+  assert(!saved.recorded.some((r) => r.selection.record === "molvan"));
+  draft.works.shift();
+  const renumbered = packet(draft, [row], time);
+  assert.equal(renumbered.publicComparisons[0].work, "Work 1");
+  assert.equal(renumbered.publicComparisons[0].workKey, 2);
+});
+
+test("a pair that passes the model gate can still be blocked by the source after leaving the selection", () => {
+  const evidence = sourceTraces();
+  for (const [id, value, checked, matches] of [
+    ["january-three", "240000", "2400000", false],
+    ["molvan-value", "3980000", "3980000", true],
+  ] as const) {
+    const item = evidence.find((r) => r.id === id)!;
+    const row = cited(item.field, item.selection);
+    // Fault injection only: repeat the missing-zero answer with a large gap.
+    const repeat = { ...item.reads[0], margin: 4 };
+    row.run = {
+      pair: matches ? item.reads : [repeat, repeat],
+      kernel: "test",
+      seconds: 1,
+      prefixCached: false,
+      rgbSha256: "0".repeat(64),
+    };
+    const report = packet(openDraft(), [row], time, evidence);
+    assert.deepEqual(report.published, {});
+    assert.deepEqual(report.recorded, []);
+    const observation = report.observations[0];
+    assert("proposal" in observation);
+    assert.equal(observation.assessment.status, "accept");
+    assert.equal(observation.source.issuer?.url, records[item.selection.record].url);
+    assert.deepEqual(observation.proposal, {
+      target: item.target,
+      checked,
+      value,
+      matches,
+      canUse: matches,
+      reason: matches ? "usable" : "reference-conflict",
+    });
+    assert.deepEqual(observation.applications, []);
+  }
 });
 
 test("the two identified notices cannot be reconciled as one, even if renamed", () => {

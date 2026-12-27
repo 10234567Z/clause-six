@@ -10,16 +10,26 @@ const reasons = {
   unreadable: "Neither answer supplies a complete, valid value. Use a clearer source.",
   direct: "One reading used.",
 };
-export function Readings({ pair, task }: { pair: Pair; task: Task }) {
+export function Readings({
+  pair,
+  task,
+  conflict = false,
+}: {
+  pair: Pair;
+  task: Task;
+  conflict?: boolean;
+}) {
   const verdict = assess(task, pair);
   return (
     <div className={s.readings}>
       <div className={s.explanation}>
-        <Status kind={verdict.status} />
+        <Status kind={conflict ? "review" : verdict.status} />
         <p>
-          {verdict.reason === "agree" && !fieldGap(task)
-            ? "Both readings give the same value. For this field the gap is shown for reference only."
-            : reasons[verdict.reason]}
+          {conflict
+            ? "Both prompts agree, but the answer conflicts with the checked source. Linking this proposal is blocked."
+            : verdict.reason === "agree" && !fieldGap(task)
+              ? "Both readings give the same value. For this field the gap is shown for reference only."
+              : reasons[verdict.reason]}
         </p>
       </div>
       <div className={s.answers}>

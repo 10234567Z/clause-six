@@ -11,6 +11,7 @@ import {
   dateFromText,
   rupees,
   grossQuestion,
+  type Pair,
   type Task,
 } from "../reading/protocol.ts";
 import { barc, baseAmount, comparison, filingYear, type Notice } from "../records/case.ts";
@@ -301,6 +302,28 @@ export function checkedReference(source: Observation["source"], field: Field) {
   return null;
 }
 
+/** Keep the independent model verdict and the desk's link decision separate.
+ * The latter compares values in the target units, including whole rupees. */
+export function liveProposal(source: Observation["source"], field: Field, pair: Pair) {
+  const { task, target } = questions[field];
+  const assessment = assess(task, pair);
+  const value = assessment.answer === null ? null : deskValue(field, assessment.answer);
+  const checked = checkedReference(source, field);
+  const matches = value === null || checked === null ? null : value === checked;
+  const reason =
+    assessment.status !== "accept"
+      ? assessment.reason
+      : value === null
+        ? "invalid-value"
+        : matches === false
+          ? "reference-conflict"
+          : "usable";
+  return {
+    assessment,
+    proposal: { target, value, checked, matches, canUse: reason === "usable", reason },
+  };
+}
+
 function matchesSelection(row: Observation) {
   const { field, source } = row;
   const { citation, width, height, rotation, sha256, page, box } = source;
@@ -338,8 +361,8 @@ export function linkProblem(cell: Cell, target: Target, log: ReadonlyMap<number,
   const expected = checkedReference(row.source, row.field);
   if (expected !== null && text !== expected) return mismatch;
   if (origin.kind === "patram") {
-    const answer = row.run && assess(questions[row.field].task, row.run.pair).answer;
-    if (!answer || deskValue(row.field, answer) !== text)
+    const proposal = row.run && liveProposal(row.source, row.field, row.run.pair).proposal;
+    if (!proposal?.canUse || proposal.value !== text)
       return "This link requires a matching, accepted Patram reading. Check the source log.";
   }
   return null;
@@ -366,24 +389,27 @@ export function fromMolvan(cell: Cell, target: Entry, log: ReadonlyMap<number, O
   );
 }
 
-function publicEdits(work: Work, observations: readonly Observation[]) {
-  if (!work.basis) return [];
+export function publicWorkNote(
+  work: Work,
+  log: ReadonlyMap<number, Observation>,
+  previouslyLinked: boolean,
+) {
+  const amount = !work.open && fromMolvan(work.gross, "gross", log);
+  const completion = fromMolvan(work.completion, "completion", log);
+  if (!work.basis && !amount && !completion)
+    return previouslyLinked
+      ? "Previously linked to Molvan. Neither current figure is sourced from that row."
+      : "";
   const name = comparison("november").projects[0].id;
-  const log = new Map(observations.map((o) => [o.id, o]));
-  return [
-    ...(work.reference === name ? [] : ["work name"]),
-    ...(!work.open && fromMolvan(work.gross, "gross", log) ? [] : ["amount"]),
-    ...(fromMolvan(work.completion, "completion", log) ? [] : ["completion"]),
+  const edits = [
+    ...(work.sourceNames || work.reference === name ? [] : ["work name"]),
+    ...(amount || (!work.basis && !work.open && !work.gross.text) ? [] : ["amount"]),
+    ...(completion || (!work.basis && !work.completion.text) ? [] : ["completion"]),
     ...(work.count === "yes" ? [] : ["inclusion"]),
   ];
-}
-
-export function publicWorkNote(work: Work, observations: readonly Observation[]) {
-  if (!work.basis) return "";
-  const edits = publicEdits(work, observations);
   return edits.length
     ? `Hypothetical changes to Molvan: ${edits.join(", ")}. The filing supports only fields still labelled as sourced from it.`
-    : "Molvan Approach Road · Krishna Buildspace draft prospectus, PDF p. 238, row 4. The reported value is used for comparison only.";
+    : `Molvan Approach Road · Krishna Buildspace draft prospectus, PDF p. 238, row 4. ${amount ? "The reported value is used for comparison only." : "Only the completion year is linked."}`;
 }
 export function needsIndependence(d: Draft) {
   return (
