@@ -90,6 +90,24 @@ function failure() {
     Neither reading is right. An unresolved amount stays open to any positive whole-rupee value.</p>`;
 }
 
+function agreementError() {
+  if (!tables.number) return "";
+  const id = "number-013";
+  const example = tables.number.examples.find((r) => r.id === id);
+  const agreement = tables.number.scores.find((r) => r.gate === 0);
+  if (
+    example?.raw.join("/") !== "14/14" ||
+    example.expected !== "16" ||
+    !agreement?.failures.includes(id) ||
+    example.gate !== minMargin ||
+    example.status !== "review" ||
+    example.reason !== "weak"
+  )
+    throw Error("Revisit the TableVQA agreement error");
+  return `On ${ref("evidence/public/predictions.jsonl#L66", id)}, both prompts gave 14 instead of 16.
+    Agreement alone accepted 14. Gap ${minMargin} sent it to review.`;
+}
+
 function study() {
   if (!extra.decisions || !tables.rupees) return "";
   const direct = extra.decisions.find((r) => r.gate === "direct")!;
@@ -99,20 +117,20 @@ function study() {
   const strict = tables.rupees.scores.find((r) => r.gate === minMargin)!;
   const claims = tables.fact?.budget.find((r) => r.gate === 0);
   const comparison = claims
-    ? `On ${claims.accepted} accepted table claims, agreement made <b>${claims.errors} errors</b> versus ${claims.rankedErrors} with one ranked prompt.`
+    ? `At ${claims.accepted} automatic answers per method, agreement made <b>${claims.errors} errors</b> versus ${claims.rankedErrors} for ranked first answers. The two sets of table claims overlap only partly.`
     : "";
   return `<aside><h2>When can the reviewer stop?</h2>
     <p>Eight synthetic works, four conditions and verified dates give ${stop.total} overlapping value tests.
     One prompt settled ${direct.accepted} with ${direct.errors} errors. Gap ${minMargin} settled ${planned.accepted}.
     Requiring agreement on all amounts settled ${all.accepted}; stopping once the outcome was fixed settled
     ${stop.accepted} (${all.errors} and ${stop.errors} errors).</p>
-    <p>With agreement and perfect inspections, checking every open amount took ${all.checks} checks.
-    Stopping took <b>${stop.randomChecks} on average</b> across orders, ${stop.checks} in ID order and
-    ${stop.reversedChecks} in reverse. This retrospective simulation cannot establish time savings.</p></aside>
-    <div class="columns"><div><h3>Where it fails</h3>
-    <p>${comparison} Gap ${minMargin} accepted ${strict.accepted} of ${strict.total} stress amounts.
-    We chose agreement for values and years after this run, before follow-up.</p></div>
-    <div><h3>Next test</h3><p>Small samples and repeated layouts limit transfer.
+    <p>Retrospective simulation with perfect checks: ${all.checks} inspections for all open amounts versus
+    <b>${stop.randomChecks} on average</b> when stopping (${stop.checks} in ID order, ${stop.reversedChecks} reversed). Staff time was not measured.</p></aside>
+    <div class="columns"><div><h3>When both prompts are wrong</h3>
+    <p>${comparison} ${agreementError()}</p></div>
+    <div><h3>Next test</h3><p>Gap ${minMargin} accepted ${strict.accepted} of ${strict.total} stress amounts.
+    We chose agreement for values and years after this run, before follow-up.
+    Small samples and repeated layouts limit transfer.
     Test new issuers and scripts with reviewer-selected crops. Compare missed errors and minutes per file with manual review.</p></div></div>`;
 }
 
@@ -156,20 +174,21 @@ ${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sourc
 </article>
 <article class="results">${header}<main>
 <h1>What gets through <em>unchecked?</em></h1>
-<p>We score frozen first responses on supplied crops. Accuracy is the share of automatic answers that are correct and supported. A wrong answer or any guess on an erased target counts as one error. Manual share includes review and abstention. A dash means no proposals.</p>
+<p>We score archived first responses on supplied crops. Accuracy is the share of automatic answers that are correct and supported. Errors include guesses on erased targets. Manual share includes review and abstention. People decide what to apply. A dash means no automatic answers.</p>
 <div class="matrix">
 <div class="reserve"><table><thead><tr><th colspan="2">Native CPU</th><th>First only</th><th colspan="5">Two readings</th><th colspan="2">Matched errors</th></tr>
 <tr><th>Field</th><th>N</th><th>Auto / err.</th><th>Gap</th><th>Auto</th><th>Err.</th><th>Acc.</th><th>Manual</th><th>Ranked</th><th>Random</th></tr></thead>
 <tbody>${rows}</tbody></table></div>
 <p class="note">Coverage = auto / N. Gap 0 requires agreement alone. Gap ${minMargin} also requires a top-two logit difference of at least ${minMargin} on every answer token in both readings. This signal is uncalibrated.</p>
 <p class="note"><b>Matched budget.</b> Keep as many valid first answers as the rule accepts, ranked by minimum gap or sampled uniformly (expected errors). This matches manual count retrospectively; a second prompt costs extra compute.</p>
-<p class="note"><b>Sampling.</b> Both rupee sets are synthetic. Filing fields share rows. Goa detail adds a human-selected location.
-Across crops uses the first prompt per view; the baseline uses context alone. TableVQA-Bench and ChartQA use selected subsets. Do not pool rows.</p>
+<p class="note"><b>Sampling.</b> Synthetic rupee sets. Filing fields share rows. People select Goa detail crops.
+Across crops uses prompt one per view versus context alone. TableVQA-Bench and ChartQA use subsets. Do not pool rows.</p>
 </div>
 ${study()}
-<section><h3>Reproduce offline &nbsp; / &nbsp; Node 24.14+</h3>
-<p>From the ${link(repository, "repository")} run <code>npm run replay${preview ? ` -- evidence ${scopes[0]}` : ""}</code> to verify trace hashes and recompute scores.
-Run <code>node scripts/check-sources.ts</code> for the separate case. The ${ref("evaluation/README.md", "CPU guide")} covers fresh inference.</p></section>
+<section><h3>Reproduce from the ${link(repository, "repository")} &nbsp; / &nbsp; Node 24.14+</h3>
+<p>Offline: <code>npm run replay</code> checks hashes and scores all six sets (complete archive). Case: <code>node scripts/check-sources.ts</code>.<br>
+${preview ? `Preview example (${scopes[0]} only): <code>npm run replay -- evidence ${scopes[0]}</code>.<br>` : ""}
+Fresh ${ref("evaluation/README.md", "CPU run")}: <code>npm run evaluate</code> or check one item: <code>npm run evaluate -- --spot work-02-stress stress</code>.</p></section>
 </main>${footer(2, [ref("evaluation/PROTOCOL.md", "Protocol"), ref("evaluation/FOLLOWUP.md", "Follow-up"), ref("evaluation/MATCHED.md", "Matched budget"), ref("evidence/scores.json", "Scores"), ref("scripts/scoring.ts", "Scorer"), link(site + "/review/", "Open desk")])}</article></body></html>`;
 
 const browser = await chromium.launch();
