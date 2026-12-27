@@ -6,7 +6,7 @@ import { ArrowUp, ArrowUpRight, BookOpen, FilePlus2, LockKeyhole } from "lucide-
 import { Criteria } from "./Criteria";
 import { SourceLog, SourcePane } from "./SourcePane";
 import { Result } from "./Result";
-import { decide, insert, isWork, openDraft, type Draft } from "./draft";
+import { decide, insert, isWork, openDraft, publicWorkNote, type Draft } from "./draft";
 import { packet, type Observation } from "./evidence";
 import { deadlines, notices, type Notice } from "../records/case";
 import { day } from "../ui/format";
@@ -31,10 +31,8 @@ export function Desk() {
     draft.notice === "custom" &&
     !draft.works.some((w) => w.reference || w.gross.text || w.completion.text) &&
     !Object.values(draft.rules).some((c) => c.text);
-  const { result } = useMemo(() => decide(draft), [draft]);
-  const publicWork = draft.works.some((w) =>
-    [w.gross, w.completion].some((c) => c.origin?.kind === "published"),
-  );
+  const { result } = useMemo(() => decide(draft, rows), [draft, rows]);
+  const publicWork = draft.works.find((w) => w.basis);
   useEffect(() => {
     const file = new URLSearchParams(window.location.search).get("file");
     if (file === "november" || file === "january") change(openDraft(file, true));
@@ -127,8 +125,7 @@ export function Desk() {
         <div className={s.public}>
           <strong>Public comparison · Molvan Approach Road</strong>
           <p>
-            Uses reported values from a filing in place of a completion certificate. Edits are
-            hypothetical. No bid or actual eligibility is inferred.{" "}
+            {publicWorkNote(publicWork)} The filing cannot certify the work or establish a bid.{" "}
             <Link href="/case/#sources" target="_blank" rel="noreferrer">
               See original records
             </Link>

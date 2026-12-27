@@ -7,6 +7,7 @@ import {
 } from "../domain/index.ts";
 import { normalize, dateFromText, rupees, grossQuestion, type Task } from "../reading/protocol.ts";
 import { barc, comparison, type Notice } from "../records/case.ts";
+import type { Observation } from "./evidence.ts";
 
 export const ruleKeys = ["deadline", "years", "rate", "one", "two", "three"] as const;
 export const amounts = ["one", "two", "three"] as const;
@@ -86,6 +87,8 @@ export type Cell = { text: string; origin?: Origin };
 export type Work = {
   key: number;
   reference: string;
+  /** Describes how a work was started, even after both readings have been replaced. */
+  basis?: "molvan";
   gross: Cell;
   completion: Cell;
   open: boolean;
@@ -141,7 +144,8 @@ export function openDraft(notice: Draft["notice"] = "custom", includeWork = fals
     if (p.certifiedGrossRupees === "unreadable" || !("year" in p.completionDates))
       throw Error("Missing filing");
     const origin = { kind: "published" as const, record: "molvan" as const };
-    work.reference = `${p.id} · ${p.document}`;
+    work.reference = p.id;
+    work.basis = "molvan";
     work.gross = { text: String(p.certifiedGrossRupees[0]), origin };
     work.completion = { text: String(p.completionDates.year), origin };
   }
@@ -189,6 +193,37 @@ function decline(reason: string): Answer {
   return { input: null, result: { status: "abstain", reason } };
 }
 const many = (value: string) => value.split(";").map((s) => s.trim());
+
+/** Describe the crop in the unrotated page's coordinate system. Renaming a file,
+ * turning a page or reading the same selection again cannot create a second work. */
+function region({ sha256, page, pageSize, rotation, box }: Observation["source"]) {
+  let [width, height] = pageSize;
+  let [l, t, r, b] = box;
+  for (let degrees = rotation; degrees > 0; degrees -= 90) {
+    [l, t, r, b] = [t, width - r, b, width - l];
+    [width, height] = [height, width];
+  }
+  return [sha256, page, l, t, r, b].join(":");
+}
+
+export function publicEdits(work: Work) {
+  if (!work.basis) return [];
+  const name = comparison("november").projects[0].id;
+  return [
+    ...(work.reference === name ? [] : ["work name"]),
+    ...(work.gross.origin?.kind === "published" ? [] : ["amount"]),
+    ...(work.completion.origin?.kind === "published" ? [] : ["completion"]),
+    ...(work.count === "yes" ? [] : ["inclusion"]),
+  ];
+}
+
+export function publicWorkNote(work: Work) {
+  if (!work.basis) return "";
+  const edits = publicEdits(work);
+  return edits.length
+    ? `Hypothetical changes to Molvan: ${edits.join(", ")}. The filing supports only fields still labelled as sourced from it.`
+    : "Molvan Approach Road · Krishna Buildspace draft prospectus, PDF p. 238, row 4. The reported value is used for comparison only.";
+}
 export function needsIndependence(d: Draft) {
   return (
     d.works.length > 1 ||
@@ -200,8 +235,23 @@ export function needsIndependence(d: Draft) {
     )
   );
 }
-export function decide(draft: Draft): Answer {
+export function decide(draft: Draft, observations?: readonly Observation[]): Answer {
   const { rules, works, convention } = draft;
+  const grossSources = new Set<string>();
+  const log = new Map(observations?.map((o) => [o.id, o]));
+  for (const [i, w] of works.entries()) {
+    const origin = w.gross.origin;
+    if (!origin || !("ref" in origin)) continue;
+    const observation = log.get(origin.ref);
+    if (observations && (!observation || questions[observation.field].target !== "gross"))
+      return decline(`Work ${i + 1}: link a valid amount selection.`);
+    const key = observation ? region(observation.source) : `source:${origin.ref}`;
+    if (grossSources.has(key))
+      return decline(
+        `Work ${i + 1}: this amount selection is already linked to another work. Use separate evidence or remove the duplicate.`,
+      );
+    grossSources.add(key);
+  }
   const asOf = dateFromText(rules.deadline.text);
   if (!asOf) return decline("Enter the bid submission date, including its four-digit year.");
   const years = normalize("years", rules.years.text);

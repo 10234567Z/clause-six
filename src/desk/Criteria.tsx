@@ -19,7 +19,8 @@ import s from "./Criteria.module.css";
 type Props = { draft: Draft; change: (draft: Draft) => void };
 function Origin({ cell }: { cell: Cell }) {
   const origin = cell.origin;
-  if (!origin || origin.kind === "manual") return null;
+  if (!origin) return null;
+  if (origin.kind === "manual") return <span className={s.typed}>Entered by hand</span>;
   if (origin.kind === "published")
     return (
       <Link
@@ -252,8 +253,8 @@ export function Criteria({ draft, change }: Props) {
                 value={w.count}
                 onChange={(e) => update(w, { count: e.target.value as Work["count"] })}
               >
-                <option value="yes">Yes · assume it qualifies for this comparison</option>
-                <option value="unclear">Unclear · test with and without it</option>
+                <option value="yes">Yes · assume it qualifies</option>
+                <option value="unclear">Unclear · test both ways</option>
                 <option value="no">No · exclude it</option>
               </select>
             </div>

@@ -38,6 +38,9 @@ test("only supported dates, rates, counts, labels and numeric statements survive
   assert.equal(normalize("fact", "no."), "0");
   assert.equal(normalize("fact", "yes, but"), null);
   assert.equal(normalize("number", "0"), "0");
+  assert.equal(normalize("decimal", "0"), null);
+  assert.equal(normalize("decimal", "0.000000"), null);
+  assert.equal(normalize("decimal", "0.000001"), "0.000001");
   assert.equal(normalize("number", "-3.00"), "-3");
   assert.equal(normalize("number", "2/3"), null);
 });

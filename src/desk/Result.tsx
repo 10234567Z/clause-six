@@ -243,7 +243,13 @@ export function Result({
                 ? "These two examples differ only in the requested field."
                 : result.meets
                   ? "The lowest countable values still meet a minimum."
-                  : "Even the highest countable values fall short."}{" "}
+                  : result.proof.every((w) =>
+                        w.alternatives.every(
+                          (a) => a.count > w.valuations.filter((v) => v.inWindow && v.qualifies).length,
+                        ),
+                      )
+                    ? "There are too few countable works to meet any option, whatever their value."
+                    : "No combination of the supplied readings reaches a minimum."}{" "}
               Window: {day(result.window.start)} to {day(result.window.end)}, inclusive. Adjusted values
               are shown rounded down to whole rupees.
             </p>

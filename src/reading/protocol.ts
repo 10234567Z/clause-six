@@ -130,7 +130,8 @@ export function normalize(task: Task, raw: string): string | null {
     case "year":
       return /^(?:19|[2-9]\d)\d{2}$/.test(text) ? text : null;
     case "decimal":
-      return /^(?:0|[1-9]\d{0,14})(?:\.\d{1,6})?$/.test(text) ? text : null;
+      // This field is a completed amount in millions. Zero cannot be used as a gross value.
+      return /^(?:0|[1-9]\d{0,14})(?:\.\d{1,6})?$/.test(text) && /[1-9]/.test(text) ? text : null;
     case "years": {
       const match = text.match(/^([1-9]\d?|100)(?:\s*years?)?$/);
       return match?.[1] ?? null;

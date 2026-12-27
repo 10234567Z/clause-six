@@ -100,6 +100,10 @@
   color: var(--green);
   font-weight: 600;
 }
+.typed {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
 .block details {
   margin-top: 17px;
 }

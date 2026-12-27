@@ -1,5 +1,5 @@
 import { assess, prompts, minMargin, type Pair } from "../reading/protocol.ts";
-import { decide, questions, type Draft, type Field } from "./draft.ts";
+import { decide, questions, publicWorkNote, type Draft, type Field } from "./draft.ts";
 import { repository, revision } from "../../reader/browser/weights.ts";
 import type { Crop } from "./DocumentPicker.tsx";
 import sources from "../records/sources.json" with { type: "json" };
@@ -13,11 +13,12 @@ export type Observation = {
 };
 
 export function packet(draft: Draft, observations: Observation[], now: string) {
-  const { input, result } = decide(draft);
+  const { input, result } = decide(draft, observations);
   const cells = [...Object.values(draft.rules), ...draft.works.flatMap((w) => [w.gross, w.completion])];
   const publicIds = new Set(
     cells.flatMap((c) => (c.origin?.kind === "published" ? [c.origin.record] : [])),
   );
+  for (const work of draft.works) if (work.basis) publicIds.add(work.basis);
   const published = Object.fromEntries([...publicIds].map((key) => [key, sources[key]]));
   return {
     format: "clause-six/1",
@@ -37,6 +38,9 @@ export function packet(draft: Draft, observations: Observation[], now: string) {
       method: "Two questions on the same 378 px RGB image, greedy decoding",
     },
     published,
+    publicComparisons: draft.works.flatMap((w, i) =>
+      w.basis ? [{ work: `Work ${i + 1}`, basis: w.basis, note: publicWorkNote(w) }] : [],
+    ),
     draft,
     input,
     result,
