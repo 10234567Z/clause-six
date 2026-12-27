@@ -1,25 +1,71 @@
 #!/bin/sh
-# A clean end-to-end run. A unique directory prevents stale predictions being scored.
+# A clean end-to-end run, an individual set, or a single field.
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
+usage() {
+    echo "Usage: npm run evaluate -- [--prepare-only | --prepared DIR] [--spot ID] [public|chart|stress|holdout|filing|records|all]" >&2
+    exit 2
+}
+prepare_only=0
+prepared=""
+spot=""
+scope=all
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --prepare-only) prepare_only=1 ;;
+        --prepared) [ -n "${2:-}" ] || usage; shift; prepared=$1 ;;
+        --spot) [ -n "${2:-}" ] || usage; shift; spot=$1 ;;
+        all|public|chart|stress|holdout|filing|records) scope=$1 ;;
+        *) usage ;;
+    esac
+    shift
+done
+if [ "$prepare_only" = 1 ] && [ -n "$prepared$spot" ]; then usage; fi
+if [ "$scope" = all ] && [ -n "$spot" ]; then usage; fi
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six
-mkdir -p "$cache"
-run=$(mktemp -d "$cache/eval.XXXXXXXX")
-echo "New evaluation directory: $run"
-reader/native/setup.sh --evaluation
-python3 -B reader/native/fetch.py
 export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
-python3 -Bs evaluation/public/prepare.py --out "$run/public" --cache "$cache/parquets"
-python3 -Bs evaluation/chart/prepare.py --out "$run/chart" --cache "$cache/chartqa"
-python3 -Bs evaluation/stress/prepare.py --out "$run/stress"
-python3 -Bs evaluation/stress/check.py "$run/stress"
-python3 -Bs evaluation/holdout/prepare.py --out "$run/holdout"
-python3 -Bs evaluation/holdout/check.py "$run/holdout"
-if [ -n "${CLAUSE_SIX_RECORDS:-}" ]; then
-    python3 -Bs evaluation/filing/prepare.py --out "$run/filing" --supplied "$CLAUSE_SIX_RECORDS"
+if [ -n "$prepared" ]; then
+    case "$prepared" in /*) ;; *) usage ;; esac
+    run=$(realpath -e "$prepared")
+    case "$run/" in "$PWD/"*) echo "Keep inputs outside the checkout" >&2; exit 1 ;; esac
+    echo "Using prepared inputs offline: $run"
+    python3 -B reader/native/fetch.py --offline
 else
-    python3 -Bs evaluation/filing/prepare.py --out "$run/filing"
+    mkdir -p "$cache"
+    run=$(mktemp -d "$cache/eval.XXXXXXXX")
+    echo "New evaluation directory: $run"
+    reader/native/setup.sh --evaluation
+    if [ "$prepare_only" = 0 ]; then python3 -B reader/native/fetch.py; fi
+    if [ "$scope" = all ] || [ "$scope" = public ]; then
+        python3 -Bs evaluation/public/prepare.py --out "$run/public" --cache "$cache/parquets"
+    fi
+    if [ "$scope" = all ] || [ "$scope" = chart ]; then
+        python3 -Bs evaluation/chart/prepare.py --out "$run/chart" --cache "$cache/chartqa"
+    fi
+    for name in stress holdout; do
+        if [ "$scope" = all ] || [ "$scope" = "$name" ]; then
+            python3 -Bs "evaluation/$name/prepare.py" --out "$run/$name"
+            python3 -Bs "evaluation/$name/check.py" "$run/$name"
+        fi
+    done
+    if [ "$scope" = all ] || [ "$scope" = filing ] || [ "$scope" = records ]; then
+        script=evaluation/filing/prepare.py
+        name=filing
+        if [ "$scope" = records ]; then script=scripts/sources.py; name=records; fi
+        if [ -n "${CLAUSE_SIX_RECORDS:-}" ]; then
+            python3 -Bs "$script" --out "$run/$name" --supplied "$CLAUSE_SIX_RECORDS"
+        else
+            python3 -Bs "$script" --out "$run/$name"
+        fi
+    fi
 fi
-node scripts/benchmark.ts "$run"
-node scripts/score.ts "$run"
+if [ "$prepare_only" = 1 ] || [ -n "$spot" ]; then
+    node scripts/spot.ts "$run" "$scope" "$spot"
+elif [ "$scope" = records ]; then
+    node scripts/read-sources.ts "$run/records"
+    node scripts/check-sources.ts "$run/records"
+else
+    node scripts/benchmark.ts "$run" "$scope"
+    node scripts/score.ts "$run" "$scope"
+fi

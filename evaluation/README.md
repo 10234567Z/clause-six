@@ -1,0 +1,180 @@
+# Patram Track 3 · reproduce the evaluation
+
+Run commands from the repository root with Node.js ≥24.14.0 (`.nvmrc` selects 26).
+The scripts use Node’s built-in TypeScript support. Neither path requires a web
+build, browser or `npm ci`.
+
+## Replay saved answers offline
+
+```sh
+npm run replay                         # all five sets
+npm run replay -- evidence stress      # one set, including the decision study
+node scripts/check-sources.ts          # separate, unscored case
+```
+
+[The scorer](../scripts/score.ts) takes `[root] [scope]`. Use the literal `evidence`
+for published replay. It needs `evidence/<scope>/predictions.jsonl` for each
+selected set and **`evidence/scores.json` even for one set**. It checks the
+recorded answers against the frozen task, image and prompt hashes, validates
+token traces, then recomputes the report from the labels. Full replay compares
+the entire report byte for byte; scoped replay compares the corresponding keys.
+This checks scoring without Python, images, downloads or model execution.
+
+| Scope                        | What is scored                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| [public](public/README.md)   | 52 TableVQA-Bench claims in 26 pairs and 20 integer answers                               |
+| [chart](chart/README.md)     | 28 selected ChartQA questions, exact integers in displayed units                          |
+| [stress](stress/README.md)   | Eight fictional works × four conditions; 368 correlated decisions on those same reads     |
+| [holdout](holdout/README.md) | 32 different fictional works, one condition each; 30 visible and two erased targets       |
+| [filing](filing/README.md)   | 22 supplied row crops from one filing; printed ₹ million and year, separately and jointly |
+
+The [Molvan and Tarapur walkthrough](records/README.md) checks 14 fields on
+seven crops. Its three original PDFs and the held-out Molvan row are covered
+there. `records` is outside `all`.
+
+## Run Patram on CPU
+
+Use x86-64 Linux with AVX2 and FMA, glibc ≥2.28, standard GIL CPython 3.14
+as `python3`, `sh`, `curl`, `sha256sum`, `grep` and `mktemp`. Allow about
+5 GB for the [native reader](../reader/README-native.md) plus space for
+builds, datasets and run directories. Use one worker at a time on an 8 GB
+machine. `PATRAM_THREADS` defaults to 6. Leave Python assertions enabled.
+
+```sh
+npm run evaluate
+```
+
+This runs all five scored sets, 208 questions and 416 answers. Allow hours
+on CPU. To run less, name one set, or pass `--spot` and **any** frozen ID:
+
+```sh
+npm run evaluate -- stress
+npm run evaluate -- --spot work-02-stress stress
+npm run evaluate -- --spot january-three records
+```
+
+Choose IDs in the [first responses](../evidence/). `records` runs the
+unscored public case. A spot check reads the image twice with the specified
+prompts and a fresh visual prefix. It writes a separate `spot-ID.jsonl` and
+compares raw text, automatic answer, status and reason with the published
+pair. A difference gives a nonzero exit. It does not compare wall time,
+prefix reuse or floating-point scores. No labels go into inference.
+
+[The driver](../scripts/evaluate.sh) prints a fresh private run directory.
+It downloads hash-pinned wheels and builds `affine.so` on every invocation,
+verifies or fetches the Patram 1.5 7B 4-bit checkpoint, then prepares all five
+sets. [Inference](../scripts/benchmark.ts) verifies input manifests and image
+bytes, then runs each set serially. Each item gets two greedy prompts on the
+same 378 × 378 RGB view. Only the image prefix can be reused. Labels enter
+scoring separately. Keep the run directory, including images and questions,
+private.
+
+Each set gets `predictions.jsonl`; the run root gets `scores.json`. To rescore
+without inference, set `run` to the printed absolute path:
+
+```sh
+node scripts/score.ts "$run"           # writes scores.json
+node scripts/score.ts "$run" chart     # writes chart-scores.json
+```
+
+Any root other than literal `evidence` selects **write mode** and requires
+each selected set’s original `inputs.jsonl` alongside its predictions. Avoid
+`./evidence` and absolute paths to published evidence. Fresh runs record new
+timings; compare answers and metrics separately from elapsed time.
+
+## Prepare once and run offline
+
+```sh
+npm run evaluate -- --prepare-only
+python3 -B reader/native/fetch.py
+```
+
+The first command installs the native dependencies, reconstructs the samples
+and verifies every input without loading Patram. The second downloads and
+checks the weights. Keep the absolute run path printed by the first command.
+Set `run` to that directory and, even after disconnecting, run:
+
+```sh
+npm run evaluate -- --prepared "$run"
+```
+
+This checks the cached model, rechecks the input manifests and image hashes
+and runs inference and scoring. A spot check can use the same directory:
+`npm run evaluate -- --prepared "$run" --spot work-02-stress stress`.
+For the unscored walkthrough, use `records` on both preparation and inference
+commands. Do not reuse an output name. A complete second run requires a
+fresh copy of the prepared inputs with no predictions.
+
+## Caches
+
+Use absolute private paths outside the checkout. The driver uses
+`cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six` for `eval.XXXXXXXX` run
+directories and Parquets. The dependency and model defaults are independent
+of `XDG_CACHE_HOME`.
+
+- **Runtime:** run `reader/native/setup.sh --evaluation` while online. Keep
+  `${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}` including `affine.so`.
+  [Setup](../reader/native/setup.sh) pins NumPy, Pillow, tokenizers, DuckDB,
+  PDFium and the build tools.
+- **Model:** populate `$HOME/.cache/clause-six-model` with
+  `python3 -B reader/native/fetch.py`. Verify the complete cache offline with
+  `python3 -B reader/native/fetch.py --offline`. The benchmark uses this default path.
+- **Tables and charts:** put both original filenames from [sample.json](public/sample.json)
+  in `$cache/parquets/` and the pinned [ChartQA test file](chart/prepare.py)
+  at `$cache/chartqa/test.parquet`. Missing files trigger downloads.
+- **Filing:** set `CLAUSE_SIX_RECORDS` to the directory containing `molvan.pdf`
+  to bypass issuer downloads. The whole PDF must match the [register](../src/records/sources.json).
+- **Fonts:** put `Lato-Regular.ttf`, `Lato-Bold.ttf`, `Bitter%5Bwght%5D.ttf`
+  (literal percent signs) and `Kalam-Bold.ttf` from [the pinned revision](stress/prepare.py)
+  in **each** of `$run/stress/` and `$run/holdout/` before preparation.
+
+To reconstruct even the inputs offline, use the installed runtime and cached
+Parquets. Set `FONTS` to the directory containing the four files and
+`CLAUSE_SIX_RECORDS` to the PDF directory, then run:
+
+```sh
+set -eu
+umask 077
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six
+run=$(mktemp -d "$cache/eval.XXXXXXXX")
+echo "$run"
+export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
+python3 -Bs evaluation/public/prepare.py --out "$run/public" --cache "$cache/parquets"
+python3 -Bs evaluation/chart/prepare.py --out "$run/chart" --cache "$cache/chartqa"
+for name in stress holdout; do
+  mkdir "$run/$name"
+  for font in Lato-Regular.ttf Lato-Bold.ttf Bitter%5Bwght%5D.ttf Kalam-Bold.ttf; do
+    cp "$FONTS/$font" "$run/$name/"
+  done
+  python3 -Bs "evaluation/$name/prepare.py" --out "$run/$name"
+  python3 -Bs "evaluation/$name/check.py" "$run/$name"
+done
+python3 -Bs evaluation/filing/prepare.py --out "$run/filing" --supplied "$CLAUSE_SIX_RECORDS"
+node scripts/benchmark.ts "$run"
+node scripts/score.ts "$run"
+```
+
+If preparing only one set, append its scope after `"$run"` in both Node commands.
+
+## Trace a failure
+
+- **Download or manifest mismatch:** check the named cache entry against
+  its pinned digest. Replace only the bad file. For changed PNGs check the
+  pinned Pillow/PDFium wheels and fonts. Keep the frozen manifests intact.
+- **Reader stopped, incomplete or mismatched trace:** check stderr, free
+  memory and the last item ID. [Inference](../scripts/infer.ts) creates
+  predictions exclusively. Preserve partial files for diagnosis and restart
+  in a fresh directory. [Trace checks](../scripts/traces.ts) enforce order,
+  token budgets, margins and prefix reuse. For replay differences, check
+  that code, labels, traces and report come from the same revision.
+- **Unexpected score:** follow `failures` IDs into the report’s `*ById`
+  entries (default gate) and original predictions. [Protocol code](../src/reading/protocol.ts)
+  defines prompts, parsing and rejection of truncated answers. `direct` uses
+  the first prompt; `0` requires normalized agreement; `1`–`5` also require
+  that minimum logit gap on every content token in both answers. See the
+  [original plan](PROTOCOL.md) and [follow-up](FOLLOWUP.md) for gate choices.
+  [Scoring](../scripts/scoring.ts) counts wrong or unsupported accepts once
+  in `errors`. `accuracy` uses accepted items only (`null` if none);
+  `manualShare` includes both review and abstention. Keep the sets separate.
+  The `*Budget` entries compare the same number of automatic answers
+  [with one reading ranked by confidence](MATCHED.md).
