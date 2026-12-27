@@ -3,6 +3,15 @@ import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import { evaluate, type Project, type Witness } from "../../src/domain/index.ts";
 
+type View = { completionDates: string; certifiedGrossRupees: string; qualifies: boolean };
+type World = {
+  A: View;
+  B: View;
+  partialYears: string;
+  adjusted: number[];
+  meets: boolean;
+};
+
 // These dates multiply the product by 366² without contributing to either route.
 const padding: Project[] = ["X", "Y"].map((id) => ({
   id,
@@ -47,7 +56,7 @@ test("enumeration and bounds isolate valid counterfactuals across a leap-day win
       const conventions = completionDates.some((d) => d === "2023-03-01")
         ? ["completed", "prorated"]
         : ["completed"];
-      const worlds = [];
+      const worlds: World[] = [];
       for (const partialYears of conventions)
         for (const date of completionDates)
           for (const gross of amounts)
@@ -78,7 +87,7 @@ test("enumeration and bounds isolate valid counterfactuals across a leap-day win
           assert.deepEqual(result.proof.map((w) => w.partialYears), conventions);
           for (const w of result.proof) {
             const options = worlds.filter((s) => s.partialYears === w.partialYears);
-            const bound = result.meets ? Math.min : Math.max;
+            const bound: typeof Math.min = result.meets ? Math.min : Math.max;
             assert.deepEqual(w.valuations.map((v) => Number(v.adjustedRupees)), [
               ...[0, 1].map((i) => bound(...options.map((s) => s.adjusted[i]))),
               ...extra.map(() => 0),
