@@ -22,6 +22,8 @@ test("live release verification stays inside the local export", async (t) => {
     files.set(`${route}index.html`, html);
   }
   files.set("_next/static/chunks/app.js", "script");
+  files.set("_next/static/chunks/deferred.js", "lazy");
+  files.set("review/__next.review.__PAGE__.txt", "navigation");
   files.set("_next/static/css/app.css", "a{src:url(../media/font.woff2)}");
   files.set("_next/static/media/font.woff2", "font");
   const film = "film/clause-six.mp4";
@@ -41,6 +43,12 @@ test("live release verification stays inside the local export", async (t) => {
     "cpu/simd.wasm",
     "cpu/fused.wasm",
     "pdf/pdf.worker.min.mjs",
+    "pdf/wasm/openjpeg.wasm",
+    "pdf/wasm/LICENSE_OPENJPEG",
+    "pdf/cmaps/78-EUC-H.bcmap",
+    "pdf/standard_fonts/LiberationSans-Regular.ttf",
+    "pdf/standard_fonts/FoxitFixed.pfb",
+    "pdf/iccs/CGATS001Compat-v2-micro.icc",
   ]) {
     files.set(file, file);
   }
@@ -56,6 +64,11 @@ test("live release verification stays inside the local export", async (t) => {
     ".wasm": "application/wasm",
     ".css": "text/css",
     ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".pfb": "application/x-font-type1",
+    ".icc": "application/vnd.iccprofile",
+    ".bcmap": "application/octet-stream",
+    "": "text/plain",
     ".mp4": "video/mp4",
     ".webp": "image/webp",
     ".pdf": "application/pdf",
@@ -77,6 +90,8 @@ test("live release verification stays inside the local export", async (t) => {
     if (broken) {
       if (file === "case/index.html") return res.writeHead(302, { Location: "/hidden" }).end();
       if (file === "cpu/simd.wasm") res.setHeader("Content-Type", "text/html");
+      if (file.endsWith(".bcmap")) return res.end("x");
+      if (file.endsWith("/deferred.js")) return res.writeHead(404).end();
       if (file.endsWith(".woff2")) return res.end("stale".slice(0, 4));
     }
     if (file === film && req.headers.range === "bytes=5-9") {
@@ -105,6 +120,8 @@ test("live release verification stays inside the local export", async (t) => {
   const errors = await run(1);
   assert.match(errors, /case\/index.html: HTTP 302/);
   assert.match(errors, /simd.wasm: Wrong Content-Type/);
+  assert.match(errors, /78-EUC-H.bcmap: Bytes differ/);
+  assert.match(errors, /deferred.js: HTTP 404/);
   assert.match(errors, /font.woff2: Bytes differ/);
   assert.match(errors, /mp4 \(seek\): Bytes differ/);
   assert.doesNotMatch(requests.join(" "), /hidden|\?/);

@@ -1,6 +1,6 @@
 // Verify the exact out/ used for deployment. Discover links locally only:
 // never crawl the remote response, external citations or model downloads.
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { extname, join } from "node:path";
 
@@ -34,6 +34,11 @@ const types = {
   ".css": ["text/css"],
   ".wasm": ["application/wasm"],
   ".woff2": ["font/woff2", "application/font-woff2"],
+  ".bcmap": ["application/octet-stream"],
+  ".icc": ["application/octet-stream", "application/vnd.iccprofile"],
+  ".pfb": ["application/octet-stream", "application/x-font-type1"],
+  ".ttf": ["font/ttf", "application/x-font-ttf", "application/octet-stream"],
+  "": ["text/plain", "application/octet-stream"],
   ".svg": ["image/svg+xml"],
   ".png": ["image/png"],
   ".pdf": ["application/pdf"],
@@ -67,6 +72,16 @@ function destination(args) {
 function manifest() {
   const files = new Set(required);
   const errors = [];
+  // The PDF parser and fingerprint fallback load only after picking a file.
+  // Include lazy chunks, navigation payloads and the worker's resources even
+  // when no initial document links to them. Only allow known release paths.
+  const chunk = /^_next\/static\/(?:[\w-]+\/)*[\w.-]+\.(?:js|css|woff2)$/;
+  const resource =
+    /^pdf\/(?:cmaps|iccs|standard_fonts|wasm)\/(?:LICENSE(?:_\w+)?|[\w.-]+\.(?:bcmap|icc|pfb|ttf|wasm|js))$/;
+  const navigation = /^(?:(?:case|review|evaluation|demo)\/)?(?:index|__next\.[\w.-]+)\.txt$/;
+  for (const file of readdirSync(out, { recursive: true })) {
+    if (chunk.test(file) || resource.test(file) || navigation.test(file)) files.add(file);
+  }
   // Set iteration also visits newly discovered stylesheets and their font URLs.
   for (const file of files) {
     const path = join(out, file);
@@ -92,7 +107,7 @@ function manifest() {
       }
       const target = url.pathname.slice(pages.pathname.length);
       if (routes.includes(target) || files.has(target)) continue;
-      if (/^_next\/static\/(?:[\w-]+\/)*[\w.-]+\.(?:js|css|woff2)$/.test(target)) {
+      if (chunk.test(target)) {
         files.add(target);
       } else {
         errors.push(`Unexpected local link in out/${file}; run npm run check:pages`);
