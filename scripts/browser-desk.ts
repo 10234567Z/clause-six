@@ -39,10 +39,44 @@ function proofDirectory(parent = process.env.CLAUSE_SIX_PROOF_DIR) {
   console.log("Private evidence:", dest);
   return dest;
 }
+const captures: Record<
+  string,
+  { sha256: string; width: number; height: number; controls: { label: string; box: number[] }[] }
+> = {};
 async function capture(name: string, panel: Locator) {
   if (!proof) return;
-  assert.equal(await panel.locator("canvas, img, iframe").count(), 0);
-  const png = await panel.screenshot({ animations: "disabled", caret: "hide" });
+  const media = "canvas, img, iframe, video, object, embed";
+  assert.equal(await panel.locator(media).count(), 0);
+  await panel.scrollIntoViewIfNeeded();
+  const controls = await panel.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return Array.from(el.querySelectorAll("button, summary, select"))
+      .filter((control) => control.getClientRects().length)
+      .map((control) => {
+        const { left, top, width, height } = control.getBoundingClientRect();
+        const label =
+          control.getAttribute("aria-label") ??
+          (control instanceof HTMLSelectElement
+            ? control.selectedOptions[0]?.textContent
+            : control.textContent);
+        const box = [left - rect.left, top - rect.top, width, height].map((n) =>
+          Math.round(n * window.devicePixelRatio),
+        );
+        return { label: label?.trim() ?? "", box };
+      });
+  });
+  // Also hide any media outside the panel that might overlap the control.
+  const png = await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    style: `${media} { visibility: hidden !important; }`,
+  });
+  captures[name] = {
+    sha256: sha(png),
+    width: png.readUInt32BE(16),
+    height: png.readUInt32BE(20),
+    controls,
+  };
   writeFileSync(join(proof, name + ".png"), png, { flag: "wx", mode: 0o600 });
 }
 
@@ -306,8 +340,8 @@ async function checkDecision(page: Page, notice: "november" | "january", used: b
     assert.deepEqual(data.fieldSources["Work 1"][i ? "completion" : "amount"], origin);
     assert.equal(cell.text, used[i] ? expected : "");
     assert.deepEqual(
-      row.applications.map((a) => [a.method, a.target, a.value]),
-      used[i] ? [["patram", target, expected]] : [],
+      row.applications.map((a) => [a.method, a.target, a.value, a.workKey]),
+      used[i] ? [["patram", target, expected, data.draft.works[0].key]] : [],
     );
   }
   const result = data.result;
@@ -317,9 +351,12 @@ async function checkDecision(page: Page, notice: "november" | "january", used: b
       mode: 0o600,
     });
     await capture(`${notice}-terms`, page.locator("#tender"));
+    const details = page.locator("#result details").first();
+    if (result.status !== "abstain" && (await details.evaluate((d) => (d as HTMLDetailsElement).open)))
+      await details.locator("summary").first().click();
     await capture(`${notice}-result`, page.locator("#result"));
     if (result.status !== "abstain") {
-      await page.locator("#result summary").first().click();
+      await details.locator("summary").first().click();
       await capture(`${notice}-calculations`, page.locator("#result"));
     }
   }
@@ -389,6 +426,20 @@ try {
   }
 } finally {
   await browser.close();
+}
+// Only a complete pass can produce this inventory, including the final
+// network checks. Keep the report and selected controls outside the site.
+if (proof) {
+  const reports = model
+    ? Object.fromEntries(
+        ["november", "january"].map((id) => [id, sha(readFileSync(join(proof, `${id}.json`)))]),
+      )
+    : null;
+  const result = { browser: browser.version(), model: model ? revision : null, reports, captures };
+  writeFileSync(join(proof, "verified.json"), JSON.stringify(result, null, 2) + "\n", {
+    flag: "wx",
+    mode: 0o600,
+  });
 }
 log(
   model
