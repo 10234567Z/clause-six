@@ -1,0 +1,201 @@
+import { evaluate, type Project, type Tender } from "../src/domain/index.ts";
+import { assess, minMargin, type Assessment } from "../src/reading/protocol.ts";
+import type { RecordRow } from "./infer.ts";
+
+export type Label = {
+  id: string;
+  answer: string;
+  group: string;
+  sourceId?: string;
+  variant?: string;
+  occluded?: boolean;
+  date?: string;
+  transformation?: string;
+};
+export type Trial = RecordRow & { label: Label };
+type Selection = Pick<Assessment, "status"> & { wrong: boolean; unsupported: boolean };
+export type Rule = "direct" | number;
+export const grid: Rule[] = ["direct", 0, 1, 2, 3, 4, 5];
+function ratio(top: number, bottom: number) {
+  return bottom ? Math.round((top / bottom) * 1e6) / 1e6 : null;
+}
+export function metrics(items: Selection[]) {
+  const total = items.length;
+  const accepted = items.filter((i) => i.status === "accept");
+  const wrong = accepted.filter((i) => i.wrong).length;
+  const unsupported = accepted.filter((i) => i.unsupported).length;
+  const errors = accepted.filter((i) => i.wrong || i.unsupported).length;
+  const review = items.filter((i) => i.status === "review").length;
+  const abstain = total - review - accepted.length;
+  return {
+    total,
+    accepted: accepted.length,
+    wrong,
+    unsupported,
+    errors,
+    review,
+    abstain,
+    accuracy: ratio(accepted.length - errors, accepted.length),
+    coverage: ratio(accepted.length, total),
+    reviewShare: ratio(review, total),
+    manualShare: ratio(review + abstain, total),
+  };
+}
+export function field(trial: Trial, gate: Rule) {
+  const verdict = assess(trial.task, trial.reads, gate);
+  return {
+    ...verdict,
+    wrong: verdict.status === "accept" && verdict.answer !== trial.label.answer,
+    unsupported: verdict.status === "accept" && trial.label.occluded === true,
+  };
+}
+export function sweep(items: Trial[]) {
+  return grid.map((gate) => {
+    const records = items.map((t) => field(t, gate));
+    const failures = items
+      .filter((_, i) => records[i].wrong || records[i].unsupported)
+      .map((t) => t.id);
+    const seconds = items.reduce(
+      (s, t) => s + t.reads[0].seconds + (gate === "direct" ? 0 : t.reads[1].seconds),
+      0,
+    );
+    return { gate, ...metrics(records), failures, seconds: Math.round(seconds * 1000) / 1000 };
+  });
+}
+export function factPairs(rows: Trial[]) {
+  const groups = Map.groupBy(rows, (t) => t.label.group);
+  const same: Trial[][] = [],
+    opposite: Trial[][] = [];
+  for (const pair of groups.values()) {
+    if (pair.length !== 2) throw Error("Incomplete VTabFact pair");
+    (pair[0].label.answer === pair[1].label.answer ? same : opposite).push(pair);
+  }
+  return grid.map((gate) => {
+    const count = (pairs: Trial[][]) => ({
+      total: pairs.length,
+      bothAccepted: pairs.filter((p) => p.every((t) => field(t, gate).status === "accept")).length,
+      bothCorrect: pairs.filter((p) => p.every((t) => field(t, gate).answer === t.label.answer)).length,
+    });
+    return { gate, same: count(same), opposite: count(opposite) };
+  });
+}
+
+const tender: Tender = {
+  asOf: "2026-01-31",
+  lookbackYears: 7,
+  annualUpliftPercent: 7,
+  alternatives: [
+    { count: 1, minimumRupees: 4800000 },
+    { count: 2, minimumRupees: 3600000 },
+    { count: 3, minimumRupees: 2400000 },
+  ],
+};
+// Independent reference: all completion dates are exact anniversaries, so integer paise suffice.
+export function truth(items: Trial[], erased?: number) {
+  const paise = items
+    .map((t) => {
+      if (!t.label.date?.endsWith("-01-31")) throw Error("Expected a January anniversary");
+      const amount =
+        t.id === "work-05-stress" && erased !== undefined ? erased : Number(t.label.answer);
+      return amount * (100 + 7 * (2026 - Number(t.label.date.slice(0, 4))));
+    })
+    .sort((a, b) => b - a);
+  return (paise[0] ?? 0) >= 480000000 || (paise[1] ?? 0) >= 360000000 || (paise[2] ?? 0) >= 240000000;
+}
+
+// Only the scorer can reveal the value of a declined cell. It carries no answer into
+// a decision until the review policy has explicitly selected that work.
+function run(items: Trial[], gate: Rule, targeted: boolean) {
+  const readings = items.map((t) => field(t, gate));
+  const proposals: Project[] = items.map((t, i) => ({
+    id: t.id,
+    document: t.id,
+    completionDates: [t.label.date!],
+    certifiedGrossRupees: readings[i].answer ? [readings[i].answer!] : "unreadable",
+  }));
+  function state(mask: number) {
+    const projects = proposals.map((p, i) =>
+      mask & (1 << i) ? { ...p, certifiedGrossRupees: [items[i].label.answer] } : p,
+    );
+    const result = evaluate({ tender, projects });
+    if (result.status === "abstain") throw Error(`Unexpected decision abstention: ${result.reason}`);
+    return result;
+  }
+  const unresolved = proposals
+    .map((p, i) => (p.certifiedGrossRupees === "unreadable" ? i : -1))
+    .filter((i) => i >= 0);
+  const expected = truth(items);
+  // The completely obscured amount admits multiple pixel-identical originals. The partially
+  // obscured last three digits of work 01 all put it above the single-work cutoff.
+  const unsupported = truth(items, 1000000) !== truth(items, 5000000);
+  const auto = state(0);
+  const accepted = auto.status === "accept" && (targeted || !unresolved.length);
+  const checked: string[] = [];
+  let mask = 0;
+  function reveal(index: number) {
+    if (!unresolved.includes(index) || mask & (1 << index)) throw Error("Invalid simulated inspection");
+    checked.push(items[index].id);
+    mask |= 1 << index;
+  }
+  if (!targeted) unresolved.forEach(reveal);
+  let end = state(mask);
+  while (end.status === "review") {
+    const target = end.check.id;
+    reveal(items.findIndex((t) => t.id === target));
+    end = state(mask);
+  }
+  // Exact average over uniformly random orders, stopping as soon as invariant.
+  function randomCost(known: number): number {
+    if (state(known).status === "accept") return 0;
+    const rest = unresolved.filter((i) => !(known & (1 << i)));
+    if (!rest.length) throw Error("No field can resolve this decision");
+    return 1 + rest.reduce((s, i) => s + randomCost(known | (1 << i)), 0) / rest.length;
+  }
+  return {
+    status: accepted ? ("accept" as const) : ("review" as const),
+    wrong: accepted && auto.meets !== expected,
+    unsupported: accepted && unsupported,
+    id: items.map((t) => t.id).join("+"),
+    observed: accepted ? auto.meets : null,
+    expected,
+    checked,
+    afterCorrect: end.meets === expected,
+    allCost: unresolved.length,
+    random: targeted ? randomCost(0) : null,
+  };
+}
+
+function packs(rows: Trial[]) {
+  const cases: Trial[][] = [];
+  for (const batch of Map.groupBy(rows, (t) => t.label.variant).values()) {
+    if (batch.length !== 8 || new Set(batch.map((t) => t.label.group)).size !== 8)
+      throw Error("Expected eight works in every condition");
+    for (let mask = 1; mask < 256; mask++) {
+      const items = batch.filter((_, i) => mask & (1 << i));
+      if (items.length <= 3) cases.push(items);
+    }
+  }
+  if (cases.length !== 368) throw Error("Incomplete decision matrix");
+  return cases;
+}
+export function decisionStudy(rows: Trial[]) {
+  const cases = packs(rows);
+  return [
+    { gate: "direct", targeted: false },
+    { gate: 0, targeted: false },
+    { gate: minMargin, targeted: false },
+    { gate: minMargin, targeted: true },
+  ].map(({ gate, targeted }) => {
+    const outcomes = cases.map((items) => run(items, gate as Rule, targeted));
+    return {
+      gate,
+      targeted,
+      ...metrics(outcomes),
+      checks: outcomes.reduce((s, r) => s + r.checked.length, 0),
+      checkAll: outcomes.reduce((s, r) => s + r.allCost, 0),
+      randomChecks: targeted ? Number(outcomes.reduce((s, r) => s + r.random!, 0).toFixed(3)) : null,
+      afterCorrect: outcomes.filter((r) => r.afterCorrect).length,
+      failures: outcomes.filter((r) => r.wrong || r.unsupported).map((r) => r.id),
+    };
+  });
+}

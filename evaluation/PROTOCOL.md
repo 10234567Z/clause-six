@@ -46,4 +46,11 @@ an original at each request and recalculate. Compare with inspecting every decli
 all orders of inspection, stopping once invariant. This simulation assumes perfect human checks.
 It cannot establish time savings, deployment safety or a population error rate.
 
+For decision support, use two additional pixel-identical originals for the completely
+erased amount in work 05 (₹10 lakh and ₹50 lakh). At its completion date these cross all
+three thresholds. If they produce different answers, any automatic decision on that
+visible input is unsupported. For work 01, every possible three-digit suffix already
+clears the one-work amount. An exact transcription of the obscured digits is still
+unsupported. Errors are the union of wrong and unsupported acceptances.
+
 The separately sourced Indian public record walkthrough is excluded from these scores.

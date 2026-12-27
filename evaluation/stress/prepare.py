@@ -188,6 +188,10 @@ def variants(i, font):
     if i in (0, 4):
         alternative = 4014782 if i == 0 else 3219475
         assert damaged.tobytes() == render(i, font, True, alternative).tobytes()
+    if i == 4:
+        # Both extremes used to check decision support produce exactly the same pixels.
+        for amount in (1000000, 5000000):
+            assert damaged.tobytes() == render(i, font, True, amount).tobytes()
     yield "stress", WORKS[i][-1], damaged
 
 

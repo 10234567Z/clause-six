@@ -14,6 +14,8 @@
     "build": "next build --webpack",
     "build:pages": "NEXT_PUBLIC_BASE_PATH=/clause-six npm run build",
     "typecheck": "tsc -p tsconfig.json",
+    "evaluate": "sh scripts/evaluate.sh",
+    "replay": "node scripts/score.ts",
     "test": "tsx --test tests/*/*.test.ts",
     "test:web": "playwright test",
     "format": "prettier --write ."
