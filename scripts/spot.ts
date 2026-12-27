@@ -4,8 +4,13 @@ import { assess } from "../src/reading/protocol.ts";
 import { infer, lines, verifyInputs, type RecordRow } from "./infer.ts";
 import { bind, frozen, publishedRows, subsets, trace } from "./traces.ts";
 
-const [dir, scope, id] = process.argv.slice(2);
-if (!dir || ![...subsets, "records", "all"].includes(scope) || (id && scope === "all"))
+const [dir, scope, id, ...surplus] = process.argv.slice(2);
+if (
+  !dir ||
+  surplus.length ||
+  ![...subsets, "records", "all"].includes(scope) ||
+  (id && scope === "all")
+)
   throw Error("Pass a private input directory, a scope and optionally one field ID.");
 const selected = scope === "all" ? subsets : [scope as keyof typeof frozen];
 for (const name of selected) {

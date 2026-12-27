@@ -15,7 +15,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { infer } from "../../scripts/infer.ts";
 import { replay, serialize } from "../../scripts/analysis.ts";
-import type { Subset } from "../../scripts/traces.ts";
+import { subsets, type Subset } from "../../scripts/traces.ts";
 
 test("replay never reports success for a skipped or unknown scope", () => {
   for (const scopes of [[], ["stress", "unknown"], ["chart", "chart"]])
@@ -26,6 +26,57 @@ test("replay never reports success for a skipped or unknown scope", () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Usage: node scripts\/score.ts/);
   assert.equal(result.stdout, "");
+});
+
+test("the driver refuses duplicate switches and multiple scopes before setup", () => {
+  for (const args of [
+    ["public", "chart"],
+    ["records", "all"],
+    ["all", "all"],
+    ["--prepared", "/first", "--prepared", "/second", "stress"],
+    ["--prepare-only", "--prepare-only"],
+    ["--spot", "work-02-stress", "--spot", "work-02-clean", "stress"],
+  ]) {
+    const run = spawnSync("sh", ["scripts/evaluate.sh", ...args], {
+      env: { ...process.env, XDG_CACHE_HOME: ".", PATRAM_DEPS: "." },
+      encoding: "utf8",
+    });
+    assert.equal(run.status, 2, args.join(" "));
+    assert.match(run.stderr, /Usage: npm run evaluate/);
+    assert.equal(run.stdout, "");
+  }
+  for (const args of [
+    ["scripts/benchmark.ts", "evaluation", "stress", "filing"],
+    ["scripts/spot.ts", "--reference", "stress", "work-02-stress", "work-02-clean"],
+    ["scripts/check-sources.ts", "evidence/records", "all"],
+  ]) {
+    const run = spawnSync(process.execPath, args, { encoding: "utf8" });
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /Usage:|one field ID/);
+    assert.equal(run.stdout, "");
+  }
+});
+
+test("a later missing set or occupied output stops the whole run before the first field", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "clause-six-preflight-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const run = () => spawnSync(process.execPath, ["scripts/benchmark.ts", folder], { encoding: "utf8" });
+  const late = subsets.at(-1)!;
+  for (const name of subsets.slice(0, -1)) mkdirSync(join(folder, name));
+  const missing = run();
+  assert.notEqual(missing.status, 0);
+  assert.ok(missing.stderr.includes(join(folder, late)));
+  mkdirSync(join(folder, late));
+  const collision = join(folder, late, "predictions.jsonl");
+  const unrelated = join(folder, "must-not-exist");
+  symlinkSync(unrelated, collision);
+  const blocked = run();
+  assert.notEqual(blocked.status, 0);
+  assert.match(blocked.stderr, /Existing output:/);
+  assert.ok(blocked.stderr.includes(collision));
+  assert.equal(existsSync(unrelated), false);
+  for (const name of subsets.slice(0, -1))
+    assert.equal(existsSync(join(folder, name, "predictions.jsonl")), false);
 });
 
 test("a full evaluation rejects old Node and unsafe cache paths before creating a run", (t) => {

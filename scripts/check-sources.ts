@@ -1,5 +1,6 @@
 import { sourceTraces } from "./source-traces.ts";
 
+if (process.argv.length > 3) throw Error("Usage: node scripts/check-sources.ts [RECORD_DIRECTORY]");
 const rows = sourceTraces(process.argv[2]);
 console.table(
   rows.map(({ id, checked, reads, assessment, matches }) => ({

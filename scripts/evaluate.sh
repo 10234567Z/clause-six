@@ -11,7 +11,7 @@ usage() {
 prepare_only=0
 prepared=""
 spot=""
-scope=all
+scope=""
 check_only=0
 if [ "${1:-}" = "--check" ]; then
     [ "$#" = 1 ] || usage
@@ -20,14 +20,15 @@ if [ "${1:-}" = "--check" ]; then
 fi
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        --prepare-only) prepare_only=1 ;;
-        --prepared) [ -n "${2:-}" ] || usage; shift; prepared=$1 ;;
-        --spot) [ -n "${2:-}" ] || usage; shift; spot=$1 ;;
-        all|public|chart|stress|holdout|filing|dates|records) scope=$1 ;;
+        --prepare-only) [ "$prepare_only" = 0 ] || usage; prepare_only=1 ;;
+        --prepared) [ -z "$prepared" ] && [ -n "${2:-}" ] || usage; shift; prepared=$1 ;;
+        --spot) [ -z "$spot" ] && [ -n "${2:-}" ] || usage; shift; spot=$1 ;;
+        all|public|chart|stress|holdout|filing|dates|records) [ -z "$scope" ] || usage; scope=$1 ;;
         *) usage ;;
     esac
     shift
 done
+scope=${scope:-all}
 if [ "$prepare_only" = 1 ] && [ -n "$prepared$spot" ]; then usage; fi
 if [ "$scope" = all ] && [ -n "$spot" ]; then usage; fi
 node -e '

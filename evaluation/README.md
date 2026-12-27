@@ -66,7 +66,8 @@ npm run evaluate
 ```
 
 This runs all six scored sets, 288 image/question pairs and 576 answers. Allow hours
-on CPU. To run less, name one set, or pass `--spot` and one **archived** ID:
+on CPU. To run less, name one set, or pass `--spot` and one **archived** ID.
+Use a separate invocation for each set if you want only some of them:
 
 ```sh
 npm run evaluate -- stress
@@ -93,8 +94,8 @@ score would be the same. No labels go into inference.
 verifies or fetches the Patram 1.5 7B 4-bit checkpoint, then prepares the
 selected set or all six scored sets by default. `--prepare-only` skips the
 checkpoint and inference. `--prepared` skips installation and preparation.
-[Inference](../scripts/benchmark.ts) verifies input manifests and image
-bytes, then runs each set serially. Each item gets two greedy prompts on the
+[Inference](../scripts/benchmark.ts) checks output paths, manifests and image
+bytes for all requested sets before running them serially. Each item gets two greedy prompts on the
 same 378 × 378 RGB view. Only the image prefix can be reused. Labels enter
 scoring separately. Keep the run directory, including images and questions,
 private.
@@ -137,6 +138,25 @@ image hashes and runs inference and scoring. A spot check can use the same direc
 For the unscored walkthrough, use `records` on both preparation and inference
 commands. Do not reuse an output name. A complete second run requires a
 fresh copy of the prepared inputs with no predictions.
+
+### Recover an interrupted run
+
+Wait for the old reader to exit. Each set starts with a fresh image context.
+Keep the completed sets. Check each of them with `node scripts/score.ts "$run" SCOPE`
+using its name in place of `SCOPE`. If a file is partial, move it aside in
+the private run directory. Restart that entire set with `--prepared`, then run
+any remaining sets individually. This avoids joining responses from different
+sessions or counting a partial trace. For example, if only `dates` was interrupted:
+
+```sh
+backup=$(mktemp -d "$run/interrupted.XXXXXXXX") &&
+mv "$run/dates/predictions.jsonl" "$backup/" &&
+  npm run evaluate -- --prepared "$run" dates &&
+  node scripts/score.ts "$run"
+```
+
+Skip the move if no `predictions.jsonl` was created. The final command needs
+all six completed sets. Keep a record of any restarts when reporting your run.
 
 ## Caches
 
