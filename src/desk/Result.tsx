@@ -8,6 +8,8 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { AmountBand, Check, Decision, Witness } from "../domain/index";
+import type { Origin } from "./draft";
+import type { fieldSources } from "./evidence";
 import { day, digits, money } from "../ui/format";
 import { Status } from "../ui/Status";
 import s from "./Result.module.css";
@@ -89,7 +91,14 @@ function Outcomes({ check }: { check: Check }) {
     </div>
   );
 }
-function Proof({ witness: w }: { witness: Witness }) {
+type Links = ReturnType<typeof fieldSources>;
+function provenance(origin: Origin | null) {
+  if (!origin) return "open";
+  if (origin.kind === "manual") return "entered by hand";
+  if (origin.kind === "published") return "filing, p. 238";
+  return `${origin.kind === "patram" ? "Patram" : origin.kind === "open" ? "unreadable" : "checked"} · source ${origin.ref}`;
+}
+function Proof({ witness: w, links }: { witness: Witness; links: Links }) {
   return (
     <section className={s.proof}>
       <div className={s.proofHead}>
@@ -102,6 +111,9 @@ function Proof({ witness: w }: { witness: Witness }) {
             {v.id} · {day(v.completionDate)}
           </strong>
           <p>{v.document}</p>
+          <p>
+            Amount: {provenance(links[v.id].amount)}. Completion: {provenance(links[v.id].completion)}.
+          </p>
           {v.band && (
             <p>Open amount · {band(v.band)}. Using the lower endpoint for this calculation.</p>
           )}
@@ -166,10 +178,12 @@ export function Result({
   result,
   empty,
   download,
+  links,
 }: {
   result: Decision;
   empty: boolean;
   download: () => void;
+  links: Links;
 }) {
   const review = result.status === "review";
   const valid = result.status !== "abstain";
@@ -252,7 +266,7 @@ export function Result({
             {review && <Outcomes check={result.check} />}
             <div className={s.proofs}>
               {(review ? [result.pass, result.fail] : result.proof).map((w, i) => (
-                <Proof key={i} witness={w} />
+                <Proof key={i} witness={w} links={links} />
               ))}
             </div>
             <p>

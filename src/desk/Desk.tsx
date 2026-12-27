@@ -7,7 +7,7 @@ import { Criteria } from "./Criteria";
 import { SourceLog, SourcePane } from "./SourcePane";
 import { Result } from "./Result";
 import { decide, insert, isWork, openDraft, publicWorkNote, type Draft } from "./draft";
-import { packet, publicSources, type Observation } from "./evidence";
+import { packet, publicSources, fieldSources, type Observation, type Application } from "./evidence";
 import { deadlines, notices, type Notice } from "../records/case";
 import { RecordedInDesk } from "../records/Recorded";
 import type { PublicReading } from "../../scripts/source-traces";
@@ -136,11 +136,11 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           </p>
         </div>
       )}
-      <Result empty={empty} result={result} download={download} />
+      <Result empty={empty} result={result} download={download} links={fieldSources(draft)} />
       {exported && (
         <p role="status" className={s.saved}>
-          Report prepared. The JSON includes filenames, field values and evidence references. No
-          document pixels are included.
+          Report prepared. The JSON includes filenames, linked transcriptions, previous readings and
+          evidence references. No document pixels are included.
         </p>
       )}
       <div className={s.columns}>
@@ -163,8 +163,10 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
               saved(false);
               return row;
             }}
-            onApply={(target, key, cell, ref) => {
+            onApply={(target, key, cell, ref, entered) => {
               const w = draft.works.find((w) => w.key === key);
+              const { origin } = cell;
+              if (!origin || !("ref" in origin) || (isWork(target) && !w)) return false;
               const current = isWork(target) ? w?.[target] : draft.rules[target];
               if (
                 (current?.text || (target === "gross" && w?.open)) &&
@@ -173,7 +175,24 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
                 )
               )
                 return false;
-              modify(insert(draft, target, key, cell, ref));
+              const next = insert(draft, target, key, cell, ref);
+              const application: Application = {
+                timestamp: new Date().toISOString(),
+                target,
+                workKey: isWork(target) ? key : null,
+                label: isWork(target) ? next.works.find((v) => v.key === key)!.reference : "Tender",
+                method: origin.kind,
+                ...(entered !== undefined ? { entered } : {}),
+                value: origin.kind === "open" ? null : cell.text,
+              };
+              setRows((prev) =>
+                prev.map((row) =>
+                  row.id === origin.ref
+                    ? { ...row, applications: [...(row.applications ?? []), application] }
+                    : row,
+                ),
+              );
+              modify(next);
               return true;
             }}
           />
@@ -208,8 +227,8 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
         </div>
       </div>
       <p className={s.privacy}>
-        <LockKeyhole size={16} /> The review is held in this tab. Save a report before leaving. Only the
-        model files can be cached in browser storage.
+        <LockKeyhole size={16} /> The review is held in this tab. Saved reports include filenames,
+        linked values and earlier readings. Keep them private. The browser can cache the model.
       </p>
     </div>
   );

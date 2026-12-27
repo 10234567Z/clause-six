@@ -1,5 +1,5 @@
 import { assess, prompts, fieldGap, type Pair } from "../reading/protocol.ts";
-import { decide, questions, publicWorkNote, type Draft, type Field } from "./draft.ts";
+import { decide, questions, publicWorkNote, type Draft, type Field, type Target } from "./draft.ts";
 import { repository, revision } from "../../reader/browser/weights.ts";
 import type { Crop } from "./DocumentPicker.tsx";
 import sources from "../records/sources.json" with { type: "json" };
@@ -12,8 +12,31 @@ export type Observation = {
   source: Omit<Crop, "rgba">;
   timestamp: string;
   run?: { kernel: string; seconds: number; pair: Pair; prefixCached: boolean; rgbSha256: string };
+  applications?: Application[];
 };
 
+export type Application = {
+  timestamp: string;
+  target: Target;
+  workKey: number | null;
+  label: string;
+  method: "patram" | "verified" | "open";
+  entered?: string;
+  value: string | null;
+};
+
+export function fieldSources(draft: Draft) {
+  return Object.fromEntries(
+    draft.works.map((work, index) => [
+      `Work ${index + 1}`,
+      {
+        workKey: work.key,
+        amount: work.gross.origin ?? null,
+        completion: work.completion.origin ?? null,
+      },
+    ]),
+  );
+}
 export function publicSources(draft: Draft) {
   const cells = [...Object.values(draft.rules), ...draft.works.flatMap((w) => [w.gross, w.completion])];
   const publicIds = new Set(
@@ -74,9 +97,10 @@ export function packet(
       w.basis ? [{ work: `Work ${i + 1}`, basis: w.basis, note: publicWorkNote(w) }] : [],
     ),
     draft,
+    fieldSources: fieldSources(draft),
     input,
     result,
-    observations: observations.map(({ field, source, id, timestamp, run }) => {
+    observations: observations.map(({ field, source, id, timestamp, run, applications }) => {
       // Enumerate metadata explicitly so that a canvas buffer can never be exported by accident.
       const { name, sha256, width, height, page, pageSize, rotation, box, citation } = source;
       const { task, question } = questions[field];
@@ -84,6 +108,7 @@ export function packet(
         id,
         timestamp,
         field,
+        applications: applications ?? [],
         source: {
           name,
           sha256,

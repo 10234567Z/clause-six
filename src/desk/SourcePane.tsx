@@ -26,7 +26,7 @@ const workFields: Field[] = ["gross", "completion", "year", "millions"];
 type Props = {
   works: Work[];
   remember: (crop: Crop, field: Field, run?: Observation["run"]) => Observation;
-  onApply: (target: Target, key: number, cell: Cell, reference: string) => boolean;
+  onApply: (target: Target, key: number, cell: Cell, reference: string, entered?: string) => boolean;
 };
 function display(field: Field, value: string) {
   if (questions[field].target === "gross" || questions[field].task === "threshold") return money(value);
@@ -81,7 +81,15 @@ export function SourcePane({ works, remember, onApply }: Props) {
       .replace(/[\p{C}<>]/gu, "")
       .trim()
       .slice(0, 230);
-    if (onApply(target, record, { text, origin: { kind, ref: obs.id } }, ref))
+    if (
+      onApply(
+        target,
+        record,
+        { text, origin: { kind, ref: obs.id } },
+        ref,
+        kind === "verified" ? entry : undefined,
+      )
+    )
       notify(
         `${kind === "open" ? "Marked unreadable" : display(field, text) + " applied"} · ${isWork(target) ? `Work ${workIndex + 1}` : "Tender"} · source ${obs.id}`,
       );
@@ -309,6 +317,27 @@ export function SourceLog({ rows }: { rows: Observation[] }) {
             <p>
               File SHA-256 · <code>{source.sha256}</code>
             </p>
+            {r.applications?.map((a, i) => (
+              <p key={i}>
+                <bdi>{a.label}</bdi> ·{" "}
+                {a.value === null ? (
+                  "Marked unreadable"
+                ) : (
+                  <>
+                    {a.method === "patram" ? (
+                      "Used proposal"
+                    ) : (
+                      <>
+                        Transcribed “<bdi>{a.entered}</bdi>”
+                      </>
+                    )}
+                    {" → "}
+                    {display(r.field, a.value)}
+                  </>
+                )}{" "}
+                · <time dateTime={a.timestamp}>{a.timestamp.slice(11, 19)} UTC</time>
+              </p>
+            ))}
             {r.run && (
               <>
                 <Readings pair={r.run.pair} task={task} />

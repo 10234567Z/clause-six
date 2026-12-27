@@ -167,9 +167,13 @@ test("replace a bad file, crop by keyboard and export manual evidence without pi
   await editor.press("Enter");
   await page.getByRole("textbox", { name: /Transcribe this selection/ }).fill("123456");
   await page.getByRole("button", { name: "Link ₹1,23,456" }).click();
+  await page.getByRole("textbox", { name: /Transcribe this selection/ }).fill("1,23,450");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Link ₹1,23,450" }).click();
   await page.getByRole("button", { name: "Remove document" }).click();
   await page.getByRole("link", { name: "Checked · 1" }).click();
   await expect(page.getByText(sha256)).toBeVisible();
+  await expect(page.getByText("1,23,450", { exact: true })).toBeVisible();
   const report = await saveReport(page);
   expect(report.observations).toEqual([
     {
@@ -177,6 +181,15 @@ test("replace a bad file, crop by keyboard and export manual evidence without pi
       timestamp: expect.any(String),
       field: "gross",
       method: "manual",
+      applications: ["123456", "1,23,450"].map((entered) => ({
+        timestamp: expect.any(String),
+        target: "gross",
+        workKey: 1,
+        label: "internal.png · p. 1",
+        method: "verified",
+        entered,
+        value: entered.replaceAll(",", ""),
+      })),
       source: {
         name: "internal.png",
         sha256,
@@ -189,7 +202,8 @@ test("replace a bad file, crop by keyboard and export manual evidence without pi
       },
     },
   ]);
-  expect(report.draft.works[0].gross).toEqual({ text: "123456", origin: { kind: "verified", ref: 1 } });
+  expect(report.draft.works[0].gross).toEqual({ text: "123450", origin: { kind: "verified", ref: 1 } });
+  expect(report.fieldSources["Work 1"].amount).toEqual({ kind: "verified", ref: 1 });
 });
 
 test("a new document starts in rupees and removing a work never redirects a pending transcription", async ({
