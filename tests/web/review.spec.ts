@@ -1,0 +1,136 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+
+async function saveReport(page: Page) {
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save report" }).click();
+  const download = await pending;
+  return JSON.parse(await readFile(await download.path(), "utf8"));
+}
+
+test("one day changes only the November result; assumptions and reset update the cutoff", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("link", { name: "See a real case" }).click();
+  const calendar = page.getByRole("region", { name: "What changes in one day?" });
+  const date = calendar.getByRole("slider", { name: /completion date/ });
+  const above = calendar.getByText(/above ₹48 lakh/);
+  await expect(date).toHaveAttribute("aria-valuetext", "9 Dec 2022");
+  await expect(above).toHaveCount(2);
+  await date.press("ArrowRight");
+  await expect(date).toHaveAttribute("aria-valuetext", "10 Dec 2022");
+  await expect(calendar.locator("section").filter({ hasText: "19 Nov 2025" })).toContainText(
+    "below ₹48 lakh",
+  );
+  await expect(above).toHaveCount(1);
+  await calendar.getByRole("combobox", { name: "Value before uplift" }).selectOption("3975000");
+  await calendar.getByRole("button", { name: /Last day above · 1 Dec$/ }).click();
+  await expect(above).toHaveCount(2);
+  await calendar.getByRole("radio", { name: "Count only full years" }).check();
+  await expect(above).toHaveCount(1);
+  await calendar.getByRole("button", { name: /Last day above · 19 Nov/ }).click();
+  await expect(above).toHaveCount(2);
+  await calendar.getByRole("button", { name: "Reset" }).click();
+  await expect(date).toHaveAttribute("aria-valuetext", "9 Dec 2022");
+  await expect(calendar.getByRole("radio", { name: "Prorate by days" })).toBeChecked();
+  await expect(calendar.getByRole("combobox")).toHaveValue("3980000");
+});
+
+test("resolve a public file by keyboard and preserve the distinction between published and edited values", async ({
+  page,
+}) => {
+  await page.goto("review/");
+  const open = page.getByRole("button", { name: "Open public file" });
+  const dialog = page.getByRole("dialog", { name: "Open a public file" });
+  await open.press("Enter");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await open.press("Enter");
+  await dialog.getByRole("button", { name: /19 Nov 2025/ }).press("Enter");
+  const result = page.getByRole("region", { name: "Amount test" });
+  const status = result.getByRole("status");
+  await expect(result).toBeFocused();
+  await expect(status).toContainText("Check the completion date");
+  await result.getByRole("button", { name: "Check field" }).press("Enter");
+  const completion = page.getByLabel("Completion date or year");
+  await expect(completion).toBeFocused();
+  await expect(completion).toHaveValue("2022");
+  await completion.fill("31-02-2022");
+  await expect(status).toContainText("More evidence needed");
+  await completion.fill("09-12-2022");
+  await expect(status).toContainText("Check the partial-year rule");
+  await completion.fill("10-12-2022");
+  await expect(status).toContainText("Below the required value");
+  await page.getByRole("button", { name: "View result" }).press("Enter");
+  await expect(result).toBeFocused();
+  const report = await saveReport(page);
+  expect(report.result).toMatchObject({ status: "accept", meets: false });
+  expect(report.draft.works[0]).toMatchObject({
+    gross: { origin: { kind: "published", record: "molvan" } },
+    completion: { text: "10-12-2022", origin: { kind: "manual" } },
+  });
+  expect(Object.keys(report.published).sort()).toEqual(["molvan", "november"]);
+});
+
+test("replace a bad file, crop by keyboard and export manual evidence without pixels", async ({
+  page,
+}) => {
+  await page.goto("review/");
+  const choose = async (button: RegExp, name: string, buffer: Buffer) => {
+    const pending = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: button }).click();
+    const picker = await pending;
+    await picker.setFiles({ name, mimeType: "image/png", buffer });
+  };
+  await choose(/Choose file/, "broken.png", Buffer.from("invalid"));
+  await expect(page.getByRole("alert").filter({ hasText: /Choose a PDF/ })).toBeVisible();
+  const encoded = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 600;
+    canvas.height = 200;
+    const ctx = canvas.getContext("2d")!;
+    ctx.font = "20px sans-serif";
+    ctx.fillText("Synthetic gross: 123456", 160, 106);
+    return canvas.toDataURL().split(",")[1];
+  });
+  const buffer = Buffer.from(encoded, "base64");
+  const sha256 = createHash("sha256").update(buffer).digest("hex");
+  await choose(/^Replace$/, "internal.png", buffer);
+  const editor = page.getByRole("group", { name: "Page 1 crop editor" });
+  await editor.press("Enter");
+  const size = page.getByText(/^\d+ × \d+ px$/);
+  const [width, height] = (await size.innerText()).match(/\d+/g)!.map(Number);
+  await editor.press("Shift+ArrowRight");
+  await expect(size).toHaveText(`${width + 1} × ${height} px`);
+  await editor.press("Escape");
+  await expect(page.getByText("No area selected")).toBeVisible();
+  await editor.press("Enter");
+  await page.getByRole("textbox", { name: /Transcribe this selection/ }).fill("123456");
+  await page.getByRole("button", { name: "Link ₹1,23,456" }).click();
+  await page.getByRole("button", { name: "Remove document" }).click();
+  await page.getByRole("link", { name: "Checked · 1" }).click();
+  await expect(page.getByText(sha256)).toBeVisible();
+  const report = await saveReport(page);
+  expect(report.observations).toEqual([
+    {
+      id: 1,
+      timestamp: expect.any(String),
+      field: "gross",
+      method: "manual",
+      source: {
+        name: "internal.png",
+        sha256,
+        page: 1,
+        pageSize: [600, 200],
+        rotation: 0,
+        box: expect.any(Array),
+        width,
+        height,
+      },
+    },
+  ]);
+  expect(report.draft.works[0].gross).toEqual({ text: "123456", origin: { kind: "verified", ref: 1 } });
+});
