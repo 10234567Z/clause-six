@@ -1,0 +1,134 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { Script } from "node:vm";
+
+const root = join(import.meta.dirname, "..");
+const out = join(root, "out");
+const base = new URL("https://10234567z.github.io/clause-six/");
+const errors = new Set();
+const files = new Set();
+const ids = new Map();
+const links = [];
+const read = (file) => readFileSync(join(out, file));
+
+// Only ship known public files, Next output and the installed PDF.js runtime.
+// In particular, copying a private directory into public/ must fail this check.
+const required = new Set([
+  "index.html",
+  "case/index.html",
+  "review/index.html",
+  "evaluation/index.html",
+  "demo/index.html",
+  "mark.svg",
+  "works.svg",
+  "licenses/notices.txt",
+  "licenses/polyfills.txt",
+  "licenses/liberation-sans-1.07.4-source.tar.gz",
+  "clause-six.pdf",
+  "film/clause-six.mp4",
+  "film/clause-six.vtt",
+  "film/poster.webp",
+  "cpu/read.js",
+  "cpu/simd.wasm",
+  "cpu/fused.wasm",
+]);
+const pdf = join(root, "node_modules/pdfjs-dist");
+const runtime = new Map([["pdf/pdf.worker.min.mjs", join(pdf, "build/pdf.worker.min.mjs")]]);
+for (const dir of ["cmaps", "standard_fonts", "wasm", "iccs"]) {
+  for (const name of readdirSync(join(pdf, dir))) {
+    runtime.set(`pdf/${dir}/${name}`, join(pdf, dir, name));
+  }
+}
+
+const nextPage =
+  /^(?:(?:case|review|evaluation|demo|404|_not-found)\/)?(?:index\.html|index\.txt|__next\.[\w.-]+\.txt)$|^404\.html$/;
+const bundle = /^_next\/static\/[\w./-]+\.(?:js|css|woff2)$/;
+const sensitive =
+  /(?:^|[./_-])(?:private|credentials?|secrets?|records|tokenizer|safetensors|gguf|onnx|pdf)(?:[./_-]|$)/i;
+for (const entry of readdirSync(out, { recursive: true, withFileTypes: true })) {
+  if (entry.isDirectory()) continue;
+  const path = join(entry.parentPath, entry.name);
+  const file = path.slice(out.length + 1);
+  if (file === ".nojekyll" && entry.isFile() && !statSync(path).size) continue;
+  if (!entry.isFile() || !statSync(path).size) {
+    errors.add(`Empty or non-regular file: ${file}`);
+    continue;
+  }
+  if (
+    !required.has(file) &&
+    !runtime.has(file) &&
+    (sensitive.test(file) || (!nextPage.test(file) && !bundle.test(file)))
+  ) {
+    errors.add(`Unexpected export (check for private data): ${file}`);
+    continue;
+  }
+  files.add(file);
+  if (runtime.has(file) && !read(file).equals(readFileSync(runtime.get(file)))) {
+    errors.add(`Does not match installed PDF.js: ${file}`);
+  }
+  if (file.endsWith(".wasm") && !WebAssembly.validate(read(file))) {
+    errors.add(`Invalid WebAssembly: ${file}`);
+  }
+  if (file === "cpu/read.js") {
+    const js = read(file).toString();
+    try {
+      if (!js.trim()) throw Error("blank");
+      new Script(js); // Parse the worker without executing it.
+    } catch {
+      errors.add(`Invalid JavaScript worker: ${file}`);
+    }
+  }
+  if (/\.(?:js|html|txt|css)$/.test(file)) {
+    const text = read(file).toString();
+    if (
+      /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|(?:github_pat_|gh[pousr]_|hf_)[\w-]{30,}|AKIA[A-Z0-9]{16}/.test(
+        text,
+      )
+    ) {
+      errors.add(`Possible embedded credential: ${file}`);
+    }
+    if (file.endsWith(".html")) {
+      // Drop serialized React data but keep the opening script tag's src.
+      const html = text.replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, "<script$1>");
+      ids.set(file, new Set(Array.from(html.matchAll(/\sid=["']([^"']+)["']/gi), (m) => m[1])));
+      for (const [, url] of html.matchAll(/\s(?:href|src|poster)=["']([^"']*)["']/gi))
+        links.push([file, url]);
+    } else if (file.endsWith(".css")) {
+      for (const [, url] of text.matchAll(/url\(["']?([^"')]+)["']?\)/gi)) {
+        if (!url.startsWith("#")) links.push([file, url]);
+      }
+    }
+  }
+}
+for (const file of [...required, ...runtime.keys()]) {
+  if (!files.has(file)) errors.add(`Missing required file: ${file}`);
+}
+
+function checkLink(from, raw) {
+  try {
+    const url = new URL(raw.replaceAll("&amp;", "&"), new URL(from.replace(/index\.html$/, ""), base));
+    if (url.origin !== base.origin) return;
+    const path = decodeURIComponent(url.pathname);
+    if (!path.startsWith(base.pathname)) return errors.add(`${from}: outside ${base.pathname}: ${raw}`);
+    const file = path.slice(base.pathname.length) + (path.endsWith("/") ? "index.html" : "");
+    if (!files.has(file)) {
+      if (!required.has(file)) errors.add(`${from}: missing target ${raw}`);
+    } else if (url.hash && ids.has(file) && !ids.get(file).has(decodeURIComponent(url.hash.slice(1)))) {
+      errors.add(`${from}: missing anchor ${raw}`);
+    }
+  } catch {
+    errors.add(`${from}: invalid URL ${raw}`);
+  }
+}
+
+for (const [file, url] of links) checkLink(file, url);
+for (const anchor of ["november", "january", "calendar", "readings", "sources"]) {
+  checkLink("index.html", `case/#${anchor}`);
+}
+
+if (errors.size) {
+  console.error([...errors].join("\n"));
+  process.exitCode = 1;
+} else {
+  console.log(`Checked ${ids.size} HTML pages and ${files.size} files under ${base.pathname}`);
+}

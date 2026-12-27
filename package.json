@@ -13,6 +13,8 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "build:pages": "NEXT_PUBLIC_BASE_PATH=/clause-six npm run build",
+    "check:pages": "node scripts/check-export.mjs",
+    "serve:pages": "node scripts/serve.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "evaluate": "sh scripts/evaluate.sh",
     "replay": "node scripts/score.ts",
