@@ -133,3 +133,24 @@ the number of bytes actually saved and removes the cache. It also exercises
 missing-file and storage errors in Chromium. This test uses a temporary
 profile, permits at most two tokenizer requests and two 64 MiB ranges, and
 runs no model inference.
+
+### Verify the actual desk
+
+With a local Pages build running (`npm run serve:pages`), use the original
+prospectus to check the exported UI. `--crop-only` loads page 238, verifies
+the selected area and opens setup. Omit it to run Patram from the four
+local files, inspect the token scores, apply both matching proposals,
+verify reuse and check both notice decisions in the downloaded reports.
+
+```sh
+node scripts/browser-desk.ts /private/molvan.pdf --crop-only
+node scripts/browser-desk.ts /private/molvan.pdf
+```
+
+The test uses an offline browser context and proxies only static assets
+from the trusted export. By default it deletes its downloads. Set
+`CLAUSE_SIX_PROOF_DIR` to an existing absolute directory outside the
+checkout to retain control screenshots and the two private JSON reports
+in a fresh subdirectory. These include the PDF filename and readings.
+The [separate citation test](../docs/citations-test.md) exercises the
+three originals without executing Patram.

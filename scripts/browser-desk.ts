@@ -2,11 +2,11 @@
  * Requires an exported site, Chromium and, unless checking only the crop, the
  * four original files in ~/.cache/clause-six-model.
  */
-import { chromium, request, type BrowserContext, type Page } from "@playwright/test";
+import { chromium, request, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { resolve } from "node:path";
+import { isAbsolute, join, resolve, sep } from "node:path";
 import { resize } from "../reader/browser/image.ts";
 import { files, repository, revision } from "../reader/browser/weights.ts";
 import { deskValue, tenderRules } from "../src/desk/draft.ts";
@@ -26,6 +26,25 @@ const checks = [
   { field: "year", target: "completion", expected: "2022" },
 ] as const;
 const timeout = 30 * 60_000;
+
+/** Optional private evidence for the browser run. Only specific controls
+ * are captured. Exclude the document canvas and the selected PDF pixels. */
+function proofDirectory(parent = process.env.CLAUSE_SIX_PROOF_DIR) {
+  if (!parent) return null;
+  assert(isAbsolute(parent), "Use an absolute path to a private directory");
+  const dir = realpathSync(parent);
+  const root = realpathSync(".");
+  assert(dir !== root && !dir.startsWith(root + sep), "Keep browser evidence outside the checkout");
+  const dest = mkdtempSync(join(dir, "browser-"));
+  console.log("Private evidence:", dest);
+  return dest;
+}
+async function capture(name: string, panel: Locator) {
+  if (!proof) return;
+  assert.equal(await panel.locator("canvas, img, iframe").count(), 0);
+  const png = await panel.screenshot({ animations: "disabled", caret: "hide" });
+  writeFileSync(join(proof, name + ".png"), png, { flag: "wx", mode: 0o600 });
+}
 
 function log(message: string) {
   console.log(`[${((performance.now() - started) / 1000).toFixed(1)}s] ${message}`);
@@ -115,6 +134,7 @@ async function selectArea(page: Page, pdf: string) {
   await page.getByRole("button", { name: /Row 4 \+ headings/ }).click();
   const field = page.getByLabel("Field to read");
   await field.waitFor();
+  await capture("filing", page.getByText("Original PDF verified").locator(".."));
   assert.deepEqual(
     await field.locator("option").evaluateAll((options) => options.map((o) => o.getAttribute("value"))),
     checks.map((c) => c.field),
@@ -213,10 +233,32 @@ async function readField(page: Page, i: number, rgb: string) {
   const input = page.locator(`#work-1-${target}`);
   assert.equal(await input.inputValue(), "");
   await page.getByLabel("Field to read").selectOption(field);
+  const options = page.getByLabel("Field to read").locator("../../..");
+  await capture(`${field}-selection`, options);
   log(`Reading ${field}`);
   await page.getByRole("button", { name: "Read with Patram" }).click();
   const id = `#observation-${i + 1}`;
+  if (proof) {
+    const state = page.locator("#model [role=status]");
+    const failedOrDone = page.locator(`#model [role=alert], ${id} > summary`);
+    const stages = [
+      ...(i === 0 ? ["Reading the selected pixels", "Building image context"] : []),
+      "Reading the question · view 1/2",
+      "Reading the question · view 2/2",
+    ];
+    for (const [index, title] of stages.entries()) {
+      await state.filter({ hasText: title }).or(failedOrDone).first().waitFor({ timeout });
+      if (await failedOrDone.count()) break;
+      await capture(`${field}-stage-${index}`, page.locator("#model"));
+    }
+  }
   await waitForReader(page, `${id} > summary`);
+  await capture(
+    `${field}-answers`,
+    page
+      .locator('section[aria-labelledby="reader-heading"] > div[role=status]')
+      .filter({ hasText: "Patram 1.5" }),
+  );
   const data = await report(page);
   assert.equal(data.observations.length, i + 1);
   assert.deepEqual(data.observations[i].applications, []);
@@ -236,6 +278,7 @@ async function readField(page: Page, i: number, rgb: string) {
   await page.getByRole("button", { name: label, exact: true }).click();
   assert.equal(await input.inputValue(), expected);
   assert.match((await logEntry.textContent()) ?? "", /Used proposal/);
+  await capture(`${field}-applied`, page.locator("#works"));
   return true;
 }
 
@@ -261,6 +304,18 @@ async function checkDecision(page: Page, notice: "november" | "january", used: b
     );
   }
   const result = data.result;
+  if (proof) {
+    writeFileSync(join(proof, `${notice}.json`), JSON.stringify(data, null, 2) + "\n", {
+      flag: "wx",
+      mode: 0o600,
+    });
+    await capture(`${notice}-terms`, page.locator("#tender"));
+    await capture(`${notice}-result`, page.locator("#result"));
+    if (result.status !== "abstain") {
+      await page.locator("#result summary").first().click();
+      await capture(`${notice}-calculations`, page.locator("#result"));
+    }
+  }
   assert.equal(await page.locator("#result").getAttribute("data-status"), result.status);
   log(
     `${notice}: ${result.status} · ${await page.locator("#result h2").innerText()} · ${
@@ -279,6 +334,7 @@ async function checkDecision(page: Page, notice: "november" | "january", used: b
 }
 
 const { pdf, model, base } = inputs();
+const proof = proofDirectory();
 const references = sourceTraces().filter((r) => r.selection.record === "molvan");
 for (const [i, { field, expected }] of checks.entries()) {
   assert.equal(references[i].field, field);
@@ -286,7 +342,17 @@ for (const [i, { field, expected }] of checks.entries()) {
 }
 const browser = await chromium.launch();
 try {
-  const context = await browser.newContext({ serviceWorkers: "block", offline: true });
+  const context = await browser.newContext({
+    serviceWorkers: "block",
+    offline: true,
+    ...(proof
+      ? {
+          deviceScaleFactor: 2,
+          viewport: { width: 1360, height: 980 },
+          reducedMotion: "reduce" as const,
+        }
+      : {}),
+  });
   const { client, check } = await guard(context, base);
   try {
     const page = await context.newPage();
@@ -296,10 +362,12 @@ try {
     const rgb = await selectArea(page, pdf);
     check();
     await page.getByRole("button", { name: "Set up Patram to read" }).click();
+    await capture("setup", page.locator("#model"));
     if (model) {
       log(`Verifying local model ${revision}`);
       await page.locator("#model input[type=file]").setInputFiles(model);
       await waitForReader(page, '#model-details:has-text("Running locally from your selected files")');
+      await capture("ready", page.locator("#model"));
       const used = [await readField(page, 0, rgb), await readField(page, 1, rgb)];
       await checkDecision(page, "november", used);
       await checkDecision(page, "january", used);
