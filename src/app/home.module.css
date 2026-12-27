@@ -63,8 +63,9 @@
 .story p:not(:global(.kicker)) {
   max-width: 440px;
 }
-.story a {
+.story :global(.actions) {
   margin-top: 23px;
+  gap: 13px 22px;
 }
 .notices {
   border: 1px solid #bccac1;

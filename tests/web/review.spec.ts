@@ -9,6 +9,37 @@ async function saveReport(page: Page) {
   return JSON.parse(await readFile(await download.path(), "utf8"));
 }
 
+test("inspect the real disagreement and keep checked figures distinct from recorded and live reads", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("link", { name: "See Patram’s missed zero" }).click();
+  const record = page.getByRole("region", { name: "A missing zero on page 3." });
+  await expect(record).toBeInViewport();
+  const active = record.getByLabel("Recorded field");
+  await expect(active).toHaveValue("january-three");
+  await expect(record).toContainText("The readings disagree");
+  await expect(record.getByText("240000", { exact: true })).toBeVisible();
+  await expect(record.getByText("24,00,000/-", { exact: true })).toBeVisible();
+  await record.getByText("Prompts, timing and source area").click();
+  await expect(record).toContainText("For 3 (Three) similar works");
+  await record.getByRole("button", { name: "Molvan filing" }).click();
+  await expect(active).toHaveValue("molvan-value");
+  await expect(record).toContainText("₹3.98 million");
+  await active.selectOption("molvan-completion");
+  await expect(record.getByText("2022", { exact: true })).toHaveCount(3);
+  await page.goto("review/?file=january");
+  await page.getByText("Recorded Patram readings", { exact: true }).click();
+  await expect(page.getByLabel("Recorded field")).toHaveValue("january-three");
+  await expect(page.locator("#rule-three")).toHaveValue("2400000");
+  const report = await saveReport(page);
+  expect(report.recorded).toHaveLength(8);
+  expect(report.observations).toHaveLength(0);
+  expect(
+    report.recorded.find((r: { id: string }) => r.id === "january-three").assessment.reason,
+  ).toEqual("disagree");
+});
+
 test("one day changes only the November result; assumptions and reset update the cutoff", async ({
   page,
 }) => {

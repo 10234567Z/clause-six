@@ -12,6 +12,8 @@ import {
 } from "@/records/case";
 import sources from "@/records/sources.json";
 import { Calendar } from "@/records/Calendar";
+import { Recorded } from "@/records/Recorded";
+import { sourceTraces } from "../../../scripts/source-traces";
 import { day, money } from "@/ui/format";
 import { Status } from "@/ui/Status";
 import { repository } from "@/site";
@@ -128,6 +130,9 @@ export default function PublicCase() {
           <a href="#calendar">
             Try the dates <ArrowDown size={15} />
           </a>
+          <a href="#readings">
+            See Patram’s missed zero <ArrowDown size={15} />
+          </a>
           <a href="#sources">
             View sources <ArrowDown size={15} />
           </a>
@@ -215,6 +220,7 @@ export default function PublicCase() {
           </p>
         </div>
       </section>
+      <Recorded rows={sourceTraces()} />
       <Sources />
     </div>
   );

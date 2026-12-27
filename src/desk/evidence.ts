@@ -4,6 +4,7 @@ import { repository, revision } from "../../reader/browser/weights.ts";
 import type { Crop } from "./DocumentPicker.tsx";
 import sources from "../records/sources.json" with { type: "json" };
 import { citationScale, registeredArea } from "../records/regions.ts";
+import type { PublicReading } from "../../scripts/source-traces.ts";
 
 export type Observation = {
   id: number;
@@ -13,13 +14,23 @@ export type Observation = {
   run?: { kernel: string; seconds: number; pair: Pair; prefixCached: boolean; rgbSha256: string };
 };
 
-export function packet(draft: Draft, observations: Observation[], now: string) {
-  const { input, result } = decide(draft, observations);
+export function publicSources(draft: Draft) {
   const cells = [...Object.values(draft.rules), ...draft.works.flatMap((w) => [w.gross, w.completion])];
   const publicIds = new Set(
     cells.flatMap((c) => (c.origin?.kind === "published" ? [c.origin.record] : [])),
   );
   for (const work of draft.works) if (work.basis) publicIds.add(work.basis);
+  return publicIds;
+}
+
+export function packet(
+  draft: Draft,
+  observations: Observation[],
+  now: string,
+  recorded: PublicReading[] = [],
+) {
+  const { input, result } = decide(draft, observations);
+  const publicIds = publicSources(draft);
   const published = Object.fromEntries([...publicIds].map((key) => [key, sources[key]]));
   return {
     format: "clause-six/1",
@@ -41,6 +52,24 @@ export function packet(draft: Draft, observations: Observation[], now: string) {
       method: "Two questions on the same 378 px RGB image, greedy decoding",
     },
     published,
+    recorded: recorded
+      .filter((r) => publicIds.has(r.selection.record))
+      .map(({ id, selection, sha256, reads, assessment, checked, matches, task, question }) => ({
+        id,
+        selection,
+        renderer: "PDFium",
+        scale: citationScale,
+        pngSha256: sha256,
+        task,
+        prompts: prompts(task, question),
+        reads,
+        minimumTokenGap: fieldGap(task),
+        assessment,
+        checked,
+        matches,
+        scope:
+          "Earlier Linux CPU transcription of a public source. The preset uses the independently checked reference.",
+      })),
     publicComparisons: draft.works.flatMap((w, i) =>
       w.basis ? [{ work: `Work ${i + 1}`, basis: w.basis, note: publicWorkNote(w) }] : [],
     ),

@@ -66,3 +66,18 @@ The verifier prints both raw readings, the automatic status, the normalised
 value where accepted and the checked reference. It never substitutes a
 reference into a declined reading. See the [case calculations](../../src/records/case.ts)
 and [source terms](../../THIRD_PARTY.md).
+
+## Recorded findings
+
+On the [first responses](../../evidence/records/predictions.jsonl), the desk
+proposed eight values and all eight matched the reference: the reported
+amount, calendar year, both deadlines, both lookbacks and both uplift rates.
+The remaining six went to review. Five threshold pairs matched after
+normalization but missed a gap of 2. In the sixth, `january-three`, one
+prompt returned `240000` and the other `24,00,000/-`. The first value
+would lower the three-work minimum by a factor of ten. We use the checked
+₹24,00,000. That alternative cannot affect a one-work comparison.
+
+Run `node scripts/check-sources.ts` to reproduce the status of every field
+from the published trace. This case illustrates the process. It is a
+selected example outside the evaluation sample.

@@ -7,8 +7,10 @@ import { Criteria } from "./Criteria";
 import { SourceLog, SourcePane } from "./SourcePane";
 import { Result } from "./Result";
 import { decide, insert, isWork, openDraft, publicWorkNote, type Draft } from "./draft";
-import { packet, type Observation } from "./evidence";
+import { packet, publicSources, type Observation } from "./evidence";
 import { deadlines, notices, type Notice } from "../records/case";
+import { RecordedInDesk } from "../records/Recorded";
+import type { PublicReading } from "../../scripts/source-traces";
 import { day } from "../ui/format";
 import s from "./Desk.module.css";
 
@@ -17,7 +19,7 @@ function go() {
   result?.scrollIntoView({ block: "start" });
   result?.focus({ preventScroll: true });
 }
-export function Desk() {
+export function Desk({ readings }: { readings: PublicReading[] }) {
   const [draft, change] = useState<Draft>(() => openDraft());
   const [session, newSession] = useState(0);
   const [rows, setRows] = useState<Observation[]>([]);
@@ -33,6 +35,7 @@ export function Desk() {
     !Object.values(draft.rules).some((c) => c.text);
   const { result } = useMemo(() => decide(draft, rows), [draft, rows]);
   const publicWork = draft.works.find((w) => w.basis);
+  const publicIds = publicSources(draft);
   useEffect(() => {
     const file = new URLSearchParams(window.location.search).get("file");
     if (file === "november" || file === "january") change(openDraft(file, true));
@@ -75,7 +78,7 @@ export function Desk() {
   }
   function download() {
     const now = new Date().toISOString();
-    const content = packet(draft, rows, now);
+    const content = packet(draft, rows, now, readings);
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(content, null, 2) + "\n"], { type: "application/json" }),
     );
@@ -141,6 +144,7 @@ export function Desk() {
       )}
       <div className={s.columns}>
         <div className={s.stack}>
+          <RecordedInDesk rows={readings.filter((r) => publicIds.has(r.selection.record))} />
           <SourcePane
             key={session}
             works={draft.works}

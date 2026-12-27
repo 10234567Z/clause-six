@@ -61,9 +61,14 @@ export default function Home() {
             A company filing lists ₹39.80 lakh for a road in Surat. It gives only the completion year,
             2022. Two BARC notices set the same ₹48 lakh minimum, {dateGap} days apart.
           </p>
-          <Link href="/case/" className="textlink">
-            Compare all 365 dates <ArrowRight size={18} />
-          </Link>
+          <div className="actions">
+            <Link href="/case/#calendar" className="textlink">
+              Compare all 365 dates <ArrowRight size={18} />
+            </Link>
+            <Link href="/case/#readings" className="textlink">
+              See Patram’s missed zero <ArrowRight size={18} />
+            </Link>
+          </div>
         </div>
         <div className={s.notices}>
           <div className={s.file}>

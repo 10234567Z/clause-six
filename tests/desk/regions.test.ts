@@ -3,7 +3,31 @@ import assert from "node:assert/strict";
 import sources from "../../src/records/sources.json" with { type: "json" };
 import { fieldsFor, identify, recordIds, registeredArea } from "../../src/records/regions.ts";
 import { questions } from "../../src/desk/draft.ts";
-import { referenceFields } from "../../scripts/source-traces.ts";
+import { referenceFields, sourceTraces } from "../../scripts/source-traces.ts";
+import { openDraft } from "../../src/desk/draft.ts";
+import { packet } from "../../src/desk/evidence.ts";
+
+test("the public trace keeps the lost zero and stays distinct from both current inputs and live reads", () => {
+  const rows = sourceTraces();
+  assert.equal(rows.filter((r) => r.matches).length, 8);
+  assert.equal(rows.filter((r) => r.assessment.reason === "weak").length, 5);
+  assert.deepEqual(
+    rows.filter((r) => r.assessment.reason === "disagree").map((r) => r.id),
+    ["january-three"],
+  );
+  const t = "2026-01-31T12:00:00.000Z";
+  const linked = packet(openDraft("january", true), [], t, rows);
+  assert.equal(linked.recorded.length, 8);
+  assert.equal(linked.observations.length, 0);
+  assert.equal(linked.draft.rules.three.text, "2400000");
+  const threshold = linked.recorded.find((r) => r.id === "january-three")!;
+  assert.equal(threshold.assessment.answer, null);
+  assert.deepEqual(
+    threshold.reads.map((r) => r.text),
+    ["240000", "24,00,000/-"],
+  );
+  assert.equal(packet(openDraft(), [], t, rows).recorded.length, 0);
+});
 
 test("the checked fields match the frozen prompt and crop register", () => {
   const refs = referenceFields();
