@@ -407,3 +407,47 @@ test("crop edits, replacement and rotation guard an unfinished transcription", a
   await box.press("ArrowRight");
   await expect(entry).toHaveValue("");
 });
+
+test("a pasted column cannot become one amount or truncate the last possible reading", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("review/?file=january");
+  const minimum = page.locator("#rule-three");
+  await expect(minimum).toHaveValue("2400000");
+  const paste = async (input: typeof minimum, text: string) => {
+    await input.selectText();
+    await page.evaluate((v) => navigator.clipboard.writeText(v), text);
+    await input.press("Control+v");
+  };
+  for (const mixed of ["24\n0000", "24\t0000", "240000\r\n2400000"]) {
+    await paste(minimum, mixed);
+    await expect(page.getByRole("alert").filter({ hasText: "Paste a single line" })).toBeVisible();
+    await expect(minimum).toHaveValue("2400000");
+  }
+  await paste(minimum, "24,00,000");
+  await expect(minimum).toHaveValue("24,00,000");
+  const input = page.locator("#work-1-gross");
+  const large = Array.from({ length: 7 }, (_, i) =>
+    BigInt(String(i + 1).repeat(30)).toLocaleString("en-IN"),
+  );
+  const values = [...large, "5000000"].join("; ");
+  expect(values.length).toBeGreaterThan(320);
+  await paste(input, values);
+  await expect(input).toHaveValue(values);
+  await page.getByRole("checkbox", { name: /each work is distinct/ }).check();
+  await expect(page.locator("#result")).toContainText("Meets the value test");
+  await paste(input, "1".repeat(1025));
+  await expect(input).toHaveValue(values);
+  await expect(page.getByRole("alert").filter({ hasText: "1024 characters" })).toBeVisible();
+  const png = await page.evaluate(() => document.createElement("canvas").toDataURL().split(",")[1]);
+  await page
+    .locator('input[accept*="pdf"]')
+    .setInputFiles({ name: "paste.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await page.getByRole("group", { name: "Page 1 crop editor" }).press("Enter");
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await paste(entry, "39\n80000");
+  await expect(entry).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Link transcription" })).toBeDisabled();
+});

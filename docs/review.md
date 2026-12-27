@@ -43,6 +43,7 @@ In **Source log**, **File SHA-256** identifies the original bytes. **Model input
 ## Enter uncertain evidence and interpret the result
 
 - Enter positive whole rupees (up to 30 digits), a lookback of 1–100 years and a simple annual rate of 0–100% (up to two decimals). Mark a blank option **Absent** only if omitted by the notice. Supply at least one minimum.
+- Paste one cell at a time. The desk rejects line breaks, tab-separated cells and oversized transfers. Enter `7` for 7%; `0.07` means 0.07%. Convert lakh and crore figures to whole rupees yourself. **Work completed value · ₹ million** takes the printed number in millions, so `3.98` becomes ₹39,80,000. Check the converted amount before linking.
 - Use gross completed value for up to 64 works, excluding estimates, orders and payments. In **Document reader**, **Mark amount unreadable** links the selection. In **Completed work**, **Amount unreadable · test every positive value** clears the amount and its link. Both test every positive whole-rupee amount. The calculations use the lower endpoint of each displayed band as an example.
 - Under **Include this work?**, choose **Unclear · test both ways** if qualification is uncertain. Enter `DD-MM-YYYY` or a single `YYYY` to test every day that year. A possible date after submission requires clarification. Separate up to eight alternative amounts or exact dates per field with semicolons. Confirm only if the works are distinct and all possibilities are complete and independent. Work edits can require fresh confirmation.
 

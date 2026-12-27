@@ -23,6 +23,15 @@
   color: var(--muted);
   line-height: 1.48;
 }
+.block .hint {
+  font-size: 0.85rem;
+  margin-top: 10px;
+}
+.field [role="alert"] {
+  color: #90381b;
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+}
 .field {
   display: flex;
   flex-direction: column;

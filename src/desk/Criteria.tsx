@@ -3,6 +3,7 @@ import { FileCheck2, Plus, Scale, Trash2 } from "lucide-react";
 import { deadlines, notices } from "../records/case";
 import { day } from "../ui/format";
 import { confirmSources, type SourceCheck } from "./source-checks";
+import { ValueInput } from "./ValueInput";
 import {
   amounts,
   emptyWork,
@@ -106,15 +107,7 @@ function TextField({
   return (
     <div className={s.field}>
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        autoComplete="off"
-        type={type}
-        value={cell.text}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        maxLength={320}
-      />
+      <ValueInput {...{ id, type, onChange, disabled }} value={cell.text} />
       <Origin cell={cell} />
     </div>
   );
@@ -180,6 +173,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
           {field("years", "Lookback · years")}
           {field("rate", "Uplift · % a year")}
         </div>
+        <p className={s.hint}>Enter 7 for a 7% annual increase. Enter 0 for no increase.</p>
         <fieldset>
           <legend>Minimum per work, in rupees</legend>
           <p>Enter each minimum. Mark an option absent only if the notice leaves it out.</p>
@@ -222,8 +216,8 @@ export function Criteria({ draft, change, checks, pending }: Props) {
           <summary>Which tenders fit?</summary>
           <p>
             Use for a simple annual increase from completion to submission, a lookback ending the day
-            before submission, and one, two or three qualifying works with a minimum per work. Enter 0
-            for no uplift. Each option is tested separately.
+            before submission, and one, two or three qualifying works with a minimum per work. Each
+            option is tested separately.
           </p>
           <p>
             Exclude joint ventures and duplicate contracts. Check any other formula, grouping, deadline
@@ -237,7 +231,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
         </h2>
         <p>
           Use the gross completed value, excluding estimates, orders and payments. Enter a day as
-          DD-MM-YYYY, or just YYYY if the record gives only a year.
+          DD-MM-YYYY (04/05 means 4 May), or just YYYY if the record gives only a year.
         </p>
         {works.map((w, i) => (
           <div key={w.key} className={s.work}>
@@ -268,13 +262,11 @@ export function Criteria({ draft, change, checks, pending }: Props) {
             </div>
             <div className={s.field}>
               <label htmlFor={`ref-${w.key}`}>Work name or document reference</label>
-              <input
+              <ValueInput
                 id={`ref-${w.key}`}
-                type="text"
-                autoComplete="off"
                 value={w.reference}
-                onChange={(e) => update(w, { reference: e.target.value })}
-                maxLength={256}
+                onChange={(reference) => update(w, { reference })}
+                limit={256}
               />
             </div>
             <div className={s.pair}>

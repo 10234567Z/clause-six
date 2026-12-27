@@ -106,7 +106,8 @@
 .transcribe span {
   font-weight: 520;
 }
-.transcribe p {
+.transcribe p,
+.transcribe [role="alert"] {
   color: var(--orange);
 }
 .unread {

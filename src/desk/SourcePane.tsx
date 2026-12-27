@@ -8,6 +8,7 @@ import { Readings } from "../ui/Readings";
 import { fieldsFor, registeredArea } from "../records/regions";
 import { DocumentPicker, type Crop } from "./DocumentPicker";
 import { Model } from "./Model";
+import { ValueInput } from "./ValueInput";
 import {
   checkedReference,
   deskValue,
@@ -284,13 +285,13 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
                 {title}
                 {task === "date" ? " · DD-MM-YYYY" : ""}
               </span>
-              <input
-                type="text"
-                autoComplete="off"
+              <ValueInput
+                key={field}
                 value={entry}
-                onChange={(e) => {
-                  type(e.target.value);
-                  setPending(!!e.target.value.trim());
+                limit={100}
+                onChange={(text) => {
+                  type(text);
+                  setPending(!!text.trim());
                   notify("");
                 }}
               />
