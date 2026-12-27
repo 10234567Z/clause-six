@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -6,7 +7,13 @@ async function saveReport(page: Page) {
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save report" }).click();
   const download = await pending;
-  return JSON.parse(await readFile(await download.path(), "utf8"));
+  const path = await download.path();
+  const report = JSON.parse(await readFile(path, "utf8"));
+  const output = execFileSync(process.execPath, ["scripts/check-report.ts", path], {
+    encoding: "utf8",
+  });
+  expect(output).toContain(`Reproduced amount test: ${report.result.status}`);
+  return report;
 }
 
 test("inspect the real disagreement and keep checked figures distinct from recorded and live reads", async ({

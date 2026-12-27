@@ -8,6 +8,7 @@ import { deskValue, isWork, questions, type Field } from "../src/desk/draft.ts";
 import type { packet } from "../src/desk/evidence.ts";
 import { citationScale, type RecordId } from "../src/records/regions.ts";
 import records from "../src/records/sources.json" with { type: "json" };
+import { replayReport } from "./check-report.ts";
 
 type Report = ReturnType<typeof packet>;
 const [directory, url = process.env.BASE || "http://127.0.0.1:4173/clause-six/", ...extra] =
@@ -53,7 +54,7 @@ async function report(page: Page): Promise<Report> {
     page.getByRole("button", { name: "Save report" }).click(),
   ]);
   try {
-    return JSON.parse(readFileSync(await file.path(), "utf8"));
+    return replayReport(readFileSync(await file.path(), "utf8"));
   } finally {
     await file.delete();
   }

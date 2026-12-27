@@ -15,6 +15,7 @@ import { assess, fieldGap, prompts } from "../src/reading/protocol.ts";
 import { citationScale } from "../src/records/regions.ts";
 import records from "../src/records/sources.json" with { type: "json" };
 import { money } from "../src/ui/format.ts";
+import { replayReport } from "./check-report.ts";
 import { sha } from "./infer.ts";
 import { sourceTraces } from "./source-traces.ts";
 
@@ -198,7 +199,7 @@ async function report(page: Page): Promise<Report> {
     page.getByRole("button", { name: "Save report" }).click(),
   ]);
   try {
-    const data: Report = JSON.parse(readFileSync(await download.path(), "utf8"));
+    const data = replayReport(readFileSync(await download.path(), "utf8"));
     assert.equal(data.format, "clause-six/1");
     assert.equal(data.reader.repository, repository);
     assert.equal(data.reader.revision, revision);

@@ -332,7 +332,7 @@ export function liveProposal(source: Observation["source"], field: Field, pair: 
   };
 }
 
-function matchesSelection(row: Observation) {
+export function matchesSelection(row: Observation) {
   const { field, source } = row;
   const { citation, width, height, rotation, sha256, page, box } = source;
   if (!citation) return handFields(source)?.includes(field) ?? true;

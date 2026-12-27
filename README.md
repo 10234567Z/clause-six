@@ -28,6 +28,8 @@ Two prompts read the same 378 × 378 RGB selection. Both answers must parse comp
 
 Documents and inference stay in the browser. Downloads contact external hosts. Use only permitted records. **Save report** before leaving the tab; the JSON includes filenames, transcriptions and unused readings. Keep it private.
 
+To [check a download offline](docs/review.md#replay-a-saved-report-offline), run `node scripts/check-report.ts REPORT.json` from a matching checkout. Append original file paths to compare SHA-256 hashes. Replay checks the calculations and source links; the report is unsigned and still requires verification against the records.
+
 ## What the runs show
 
 These [Linux CPU results](evidence/scores.json) count **accepted answers / total**, with errors among accepted answers in parentheses. The other items require review or abstention.

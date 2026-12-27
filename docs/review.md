@@ -80,3 +80,18 @@ To audit the JSON:
 Reports include filenames, transcriptions and unused completed readings. They exclude document pixels. Protect downloads and **Print review** copies.
 
 Documents and inference stay in the browser. Downloads contact external hosts. Cached weights alone cannot guarantee offline use: the site must still supply page, PDF and reader assets. For an isolated check, the [browser desk script](../scripts/browser-desk.ts) allows only specified static assets from a trusted export. Its `--crop-only` mode checks the Molvan selection without running Patram.
+
+### Replay a saved report offline
+
+From a matching checkout of Clause Six with Node.js ≥24.14.0, give the [checker](../scripts/check-report.ts) the **original JSON download**. No package installation, model or network connection is needed.
+
+```sh
+node scripts/check-report.ts REPORT.json
+node scripts/check-report.ts REPORT.json ORIGINAL.pdf SECOND-ORIGINAL.png
+```
+
+Use your own local paths. The second form optionally compares each supplied file’s SHA-256 with the references and observation log, including replaced selections. Supply any subset, once per distinct file. A changed, repeated or unreferenced file fails the check. The output gives the amount result and counts of matched and unchecked originals. Paths from the report are never opened.
+
+The checker validates field links and units, rechecks the recorded and live reading rules, and recomputes the source confirmations required, amount decision, examples and rounding sensitivity. It compares the rebuilt JSON byte for byte with the download. Use the code and archived case evidence from the same version; reformatting, changing line endings or using an older report format can cause a mismatch. Limits: 32 MiB per `clause-six/1` report, 128 MiB per original.
+
+**A pass establishes internal consistency only.** The report is unsigned. Someone could change inputs and regenerate a consistent report. Matching a file hash does not check the selected pixels, the transcription, the origin of a model response or the reviewer’s judgment. Verify those against the actual records.
