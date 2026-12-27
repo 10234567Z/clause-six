@@ -18,7 +18,7 @@ Check the [November watch tower notice](https://www.barc.gov.in/tenders/tender33
 2. For the prospectus, choose **Row 4 + headings · p. 238**. Under **Field to read**, choose **Work completed value · ₹ million**. In **Transcribe this selection**, enter `3.98` and choose **Link ₹39,80,000**. Switch to **Completion year** and choose **Link 2022** for the same work. Use the million setting only when the heading specifies that unit.
 3. Under **Tender terms**, switch **Notice** between the two deadlines. This keeps your work records and source log, replaces the terms and resets **How to count a partial year** to **Unspecified · test both methods**. To transcribe a notice yourself, use **Custom terms**, **Replace** the document with the notice, then use **Bid deadline · p. 2**, **Clause 4 · p. 3** and **Clause 6 · p. 3** to link the six fields individually.
 
-For other PDFs, PNGs, JPEGs or WebP images (up to 128 MB), select a value with its heading. In select mode, focus the page and press Enter, move with arrows, resize with Shift + arrows and clear with Escape. Check **Apply to** when working with multiple records.
+Files can be up to 128 MB. For a still PNG, JPEG or WebP image, the limits are 40 megapixels and 12,000 pixels on either side. For any supported image or PDF, select a value with its heading. In select mode, focus the page and press Enter, move with arrows, resize with Shift + arrows and clear with Escape. Check **Apply to** when working with multiple records.
 
 ### Check which sources are being combined
 

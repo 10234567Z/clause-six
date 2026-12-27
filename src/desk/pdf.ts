@@ -1,4 +1,5 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { imageSize } from "./image-size";
 
 const assets = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/pdf/`;
 
@@ -10,15 +11,18 @@ export type Source = {
 
 export class PickerError extends Error {}
 
+const invalidImage = "Can’t read this image. Export a still PNG, JPEG or WebP and try again.";
+
 function fileType(bytes: Uint8Array) {
-  const starts = (...signature: number[]) => signature.every((v, i) => bytes[i] === v);
-  const header = new TextDecoder().decode(bytes.subarray(0, 1024));
-  if (
-    starts(255, 216, 255) ||
-    starts(137, 80, 78, 71, 13, 10, 26, 10) ||
-    (header.startsWith("RIFF") && String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP")
-  )
+  const size = imageSize(bytes);
+  if (size === "invalid") throw new PickerError(invalidImage);
+  if (size) {
+    // A 600 dpi A4 scan fits; cap the decoded RGBA bitmap at about 160 MB.
+    if (Math.max(size.width, size.height) > 12_000 || size.width * size.height > 40_000_000)
+      throw new PickerError("Resize this image to at most 40 megapixels and 12,000 pixels per side.");
     return "image";
+  }
+  const header = new TextDecoder().decode(bytes.subarray(0, 1024));
   if (header.includes("%PDF-")) return "pdf";
   throw new PickerError("Choose a PDF, PNG, JPEG or WebP file.");
 }
@@ -39,7 +43,13 @@ export async function openFile(file: File, signal: AbortSignal): Promise<Source>
     : await (await import("hash-wasm")).sha256(data);
   signal.throwIfAborted();
   if (type === "image") {
-    const content = await createImageBitmap(file);
+    let content: ImageBitmap;
+    try {
+      content = await createImageBitmap(file);
+    } catch {
+      signal.throwIfAborted();
+      throw new PickerError(invalidImage);
+    }
     if (signal.aborted) content.close();
     signal.throwIfAborted();
     signal.addEventListener("abort", () => content.close(), { once: true });
