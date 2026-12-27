@@ -10,7 +10,9 @@ for (let i = 0, escaped = 256; i < 256; i++) {
   bytes.set(chars[i], i);
 }
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
+// A generated U+FEFF is vocabulary content, even at the start of an answer.
+// Preserve it in the raw trace just as Hugging Face's byte-level decoder does.
+const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
 export class Tokenizer {
   private vocab: Record<string, number>;

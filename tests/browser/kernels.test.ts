@@ -30,6 +30,8 @@ test(
     );
     assert.deepEqual(vocab.encode("₹3,98,000.00"), [16275, 117, 18, 11, 3264, 11, 931, 13, 410]);
     assert.deepEqual(vocab.encode("01/03/2022"), [1721, 14, 2839, 14, 2366, 17]);
+    assert.equal(vocab.decode([3305, 16]), "\ufeff1");
+    assert.equal(vocab.decode([100264, 3305, 3305, 16]), "\ufeff\ufeff1");
     assert.deepEqual(
       vocab.encode("३० मार्च २०२५"),
       [
