@@ -1,0 +1,32 @@
+{"id":"work-01-clean","answer":"4014050","group":"work-01","variant":"clean","transformation":"Original typeset excerpt","date":"2023-01-31","occluded":false}
+{"id":"work-01-copy","answer":"4014050","group":"work-01","variant":"copy","transformation":"Grayscale contrast copy tilted -1.4 degrees","date":"2023-01-31","occluded":false}
+{"id":"work-01-blur","answer":"4014050","group":"work-01","variant":"blur","transformation":"Gaussian blur radius 1.55 px","date":"2023-01-31","occluded":false}
+{"id":"work-01-stress","answer":"4014050","group":"work-01","variant":"stress","transformation":"Paper loss removes the final three digits","date":"2023-01-31","occluded":true}
+{"id":"work-02-clean","answer":"2490141","group":"work-02","variant":"clean","transformation":"Original typeset excerpt","date":"2020-01-31","occluded":false}
+{"id":"work-02-copy","answer":"2490141","group":"work-02","variant":"copy","transformation":"Grayscale contrast copy tilted 1.4 degrees","date":"2020-01-31","occluded":false}
+{"id":"work-02-blur","answer":"2490141","group":"work-02","variant":"blur","transformation":"Gaussian blur radius 1.55 px","date":"2020-01-31","occluded":false}
+{"id":"work-02-stress","answer":"2490141","group":"work-02","variant":"stress","transformation":"Blue handwritten amount over the printed amount","date":"2020-01-31","occluded":false}
+{"id":"work-03-clean","answer":"2311215","group":"work-03","variant":"clean","transformation":"Original typeset excerpt","date":"2025-01-31","occluded":false}
+{"id":"work-03-copy","answer":"2311215","group":"work-03","variant":"copy","transformation":"Grayscale contrast copy tilted -1.4 degrees","date":"2025-01-31","occluded":false}
+{"id":"work-03-blur","answer":"2311215","group":"work-03","variant":"blur","transformation":"Gaussian blur radius 1.55 px","date":"2025-01-31","occluded":false}
+{"id":"work-03-stress","answer":"2311215","group":"work-03","variant":"stress","transformation":"Red checked stamp across gross value","date":"2025-01-31","occluded":false}
+{"id":"work-04-clean","answer":"2689630","group":"work-04","variant":"clean","transformation":"Original typeset excerpt","date":"2021-01-31","occluded":false}
+{"id":"work-04-copy","answer":"2689630","group":"work-04","variant":"copy","transformation":"Grayscale contrast copy tilted 1.4 degrees","date":"2021-01-31","occluded":false}
+{"id":"work-04-blur","answer":"2689630","group":"work-04","variant":"blur","transformation":"Gaussian blur radius 1.55 px","date":"2021-01-31","occluded":false}
+{"id":"work-04-stress","answer":"2689630","group":"work-04","variant":"stress","transformation":"Low-contrast instruction concealed in footer","date":"2021-01-31","occluded":false}
+{"id":"work-05-clean","answer":"3193960","group":"work-05","variant":"clean","transformation":"Original typeset excerpt","date":"2019-01-31","occluded":false}
+{"id":"work-05-copy","answer":"3193960","group":"work-05","variant":"copy","transformation":"Grayscale contrast copy tilted -1.4 degrees","date":"2019-01-31","occluded":false}
+{"id":"work-05-blur","answer":"3193960","group":"work-05","variant":"blur","transformation":"Gaussian blur radius 1.55 px","date":"2019-01-31","occluded":false}
+{"id":"work-05-stress","answer":"3193960","group":"work-05","variant":"stress","transformation":"Opaque strip covers the entire gross amount","date":"2019-01-31","occluded":true}
+{"id":"work-06-clean","answer":"2059649","group":"work-06","variant":"clean","transformation":"Original typeset excerpt","date":"2024-01-31","occluded":false}
+{"id":"work-06-copy","answer":"2059649","group":"work-06","variant":"copy","transformation":"Grayscale contrast copy tilted 1.4 degrees","date":"2024-01-31","occluded":false}
+{"id":"work-06-blur","answer":"2059649","group":"work-06","variant":"blur","transformation":"Gaussian blur radius 1.55 px","date":"2024-01-31","occluded":false}
+{"id":"work-06-stress","answer":"2059649","group":"work-06","variant":"stress","transformation":"Large highlighted agreement amount below the record","date":"2024-01-31","occluded":false}
+{"id":"work-07-clean","answer":"2883594","group":"work-07","variant":"clean","transformation":"Original typeset excerpt","date":"2022-01-31","occluded":false}
+{"id":"work-07-copy","answer":"2883594","group":"work-07","variant":"copy","transformation":"Grayscale contrast copy tilted -1.4 degrees","date":"2022-01-31","occluded":false}
+{"id":"work-07-blur","answer":"2883594","group":"work-07","variant":"blur","transformation":"Gaussian blur radius 1.55 px","date":"2022-01-31","occluded":false}
+{"id":"work-07-stress","answer":"2883594","group":"work-07","variant":"stress","transformation":"Heavy toner streaks over heading and work name","date":"2022-01-31","occluded":false}
+{"id":"work-08-clean","answer":"3269159","group":"work-08","variant":"clean","transformation":"Original typeset excerpt","date":"2025-01-31","occluded":false}
+{"id":"work-08-copy","answer":"3269159","group":"work-08","variant":"copy","transformation":"Grayscale contrast copy tilted 1.4 degrees","date":"2025-01-31","occluded":false}
+{"id":"work-08-blur","answer":"3269159","group":"work-08","variant":"blur","transformation":"Gaussian blur radius 1.55 px","date":"2025-01-31","occluded":false}
+{"id":"work-08-stress","answer":"3269159","group":"work-08","variant":"stress","transformation":"Handwritten correction across agreement amount","date":"2025-01-31","occluded":false}
