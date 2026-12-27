@@ -51,8 +51,7 @@ const server = createServer(async (req, res) => {
     if (!info.isFile()) return missing();
     const range = byteRange(req.headers.range, info.size);
     res.setHeader("Accept-Ranges", "bytes");
-    if (range === null)
-      return res.writeHead(416, { "Content-Range": `bytes */${info.size}` }).end();
+    if (range === null) return res.writeHead(416, { "Content-Range": `bytes */${info.size}` }).end();
     if (range) {
       res.statusCode = 206;
       res.setHeader("Content-Range", `bytes ${range.start}-${range.end}/${info.size}`);

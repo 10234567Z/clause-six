@@ -1,0 +1,322 @@
+/** Opt-in, from the repo root: node scripts/browser-desk.ts /private/molvan.pdf [trusted-site-base] [--crop-only]
+ * Requires an exported site, Chromium and, unless checking only the crop, the
+ * four original files in ~/.cache/clause-six-model.
+ */
+import { chromium, request, type BrowserContext, type Page } from "@playwright/test";
+import assert from "node:assert/strict";
+import { readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { resolve } from "node:path";
+import { resize } from "../reader/browser/image.ts";
+import { files, repository, revision } from "../reader/browser/weights.ts";
+import { deskValue, tenderRules } from "../src/desk/draft.ts";
+import type { packet } from "../src/desk/evidence.ts";
+import { assess, fieldGap, prompts } from "../src/reading/protocol.ts";
+import { citationScale } from "../src/records/regions.ts";
+import records from "../src/records/sources.json" with { type: "json" };
+import { money } from "../src/ui/format.ts";
+import { sha } from "./infer.ts";
+import { sourceTraces } from "./source-traces.ts";
+
+type Report = ReturnType<typeof packet>;
+const started = performance.now();
+const area = records.molvan.regions[0];
+const checks = [
+  { field: "millions", target: "gross", expected: "3980000" },
+  { field: "year", target: "completion", expected: "2022" },
+] as const;
+const timeout = 30 * 60_000;
+
+function log(message: string) {
+  console.log(`[${((performance.now() - started) / 1000).toFixed(1)}s] ${message}`);
+}
+
+function inputs() {
+  const args = process.argv.slice(2);
+  const cropOnly = args.at(-1) === "--crop-only";
+  if (cropOnly) args.pop();
+  const [path, url = process.env.BASE || "http://127.0.0.1:4173/clause-six/", ...extra] = args;
+  if (!path || extra.length)
+    throw Error(
+      "Usage: node scripts/browser-desk.ts /private/molvan.pdf [trusted-site-base] [--crop-only]",
+    );
+  const base = new URL(url);
+  assert(!base.username && !base.password && !base.search && !base.hash, "Expected a clean site URL");
+  assert(
+    base.protocol === "https:" ||
+      (base.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname)),
+    "Use HTTPS or local HTTP",
+  );
+  if (!base.pathname.endsWith("/")) base.pathname += "/";
+  const pdf = statSync(path).isDirectory() ? resolve(path, "molvan.pdf") : resolve(path);
+  assert.equal(sha(readFileSync(pdf)), records.molvan.sha256, "Wrong Molvan issuer PDF SHA-256");
+  const model = cropOnly
+    ? null
+    : files.map(({ name, size }) => {
+        const file = resolve(homedir(), ".cache/clause-six-model", name);
+        assert.equal(statSync(file).size, size, `Wrong size: ${name}`);
+        return file;
+      });
+  return { pdf, model, base };
+}
+
+// Only fetch static export assets. Never forward browser headers, bodies, queries or redirects.
+function asset(url: URL, base: URL) {
+  if (!url.href.startsWith(base.href) || (url.search && !/^\?_rsc=[\w-]+$/.test(url.search)))
+    return false;
+  const path = url.pathname.slice(base.pathname.length);
+  return (
+    /^(review\/|mark\.svg|works\.svg|cpu\/(read\.js|(?:simd|fused)\.wasm))$/.test(path) ||
+    /^_next\/static\/[\w./-]+\.(js|css|woff2?)$/.test(path) ||
+    /^pdf\/(pdf\.worker\.min\.mjs|(?:cmaps|iccs|standard_fonts|wasm)\/[\w.-]+)$/.test(path) ||
+    /^(?:(?:review|case|evaluation|demo)\/)?(?:index|__next[\w.-]*)\.txt$/.test(path)
+  );
+}
+
+async function guard(context: BrowserContext, base: URL) {
+  const client = await request.newContext();
+  const errors: string[] = [];
+  context.on("weberror", (event) => errors.push(`Page error: ${event.error().message.slice(0, 200)}`));
+  await context.routeWebSocket("**/*", (socket) => {
+    errors.push("Blocked WebSocket");
+    return socket.close();
+  });
+  await context.route("**/*", async (route, req) => {
+    const url = new URL(req.url());
+    // A disconnected review never needs the speculative route probes Next
+    // makes for links in the header. Keep the current page and its assets.
+    if (
+      req.method() === "HEAD" &&
+      url.href.startsWith(base.href) &&
+      /^(?:(?:case|evaluation|demo)\/)?$/.test(url.pathname.slice(base.pathname.length))
+    )
+      return route.abort("aborted");
+    if (!["GET", "HEAD"].includes(req.method()) || !asset(url, base)) {
+      const local = url.origin === base.origin ? ` ${url.pathname.slice(0, 120)}` : "";
+      errors.push(`Blocked unexpected ${req.method()} (${req.resourceType()})${local}`);
+      return route.abort();
+    }
+    url.search = "";
+    try {
+      const response = await client.fetch(url.href, { method: req.method(), maxRedirects: 0 });
+      if (!response.ok()) throw Error(`HTTP ${response.status()}`);
+      await route.fulfill({ response });
+    } catch (err) {
+      errors.push(`Static asset ${url.pathname}: ${String(err)}`);
+      await route.abort();
+    }
+  });
+  return { client, check: () => assert.equal(errors.length, 0, errors.join("\n")) };
+}
+
+async function selectArea(page: Page, pdf: string) {
+  await page.locator('input[accept*="pdf"]').setInputFiles(pdf);
+  await page.getByText("Original PDF verified").waitFor();
+  await page.getByRole("button", { name: /Row 4 \+ headings/ }).click();
+  const field = page.getByLabel("Field to read");
+  await field.waitFor();
+  assert.deepEqual(
+    await field.locator("option").evaluateAll((options) => options.map((o) => o.getAttribute("value"))),
+    checks.map((c) => c.field),
+  );
+  const { width, height, pixels } = await page
+    .locator("figure canvas")
+    .evaluate((canvas: HTMLCanvasElement) => {
+      const { width, height } = canvas;
+      const rgba = canvas.getContext("2d")!.getImageData(0, 0, width, height).data;
+      return { width, height, pixels: Array.from(rgba) };
+    });
+  assert.deepEqual([width, height], area.frame);
+  const rgb = sha(Buffer.from(resize(new Uint8ClampedArray(pixels), width, height)));
+  log(`PDF.js p.${area.page} ${width}×${height} PDF=${records.molvan.sha256} RGB=${rgb}`);
+  return rgb;
+}
+
+async function waitForReader(page: Page, ready: string) {
+  const error = page.locator("#model [role=alert]");
+  await page.locator(ready).or(error).first().waitFor({ timeout });
+  if (await error.isVisible()) throw Error(await error.innerText());
+}
+
+async function report(page: Page): Promise<Report> {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Save report" }).click(),
+  ]);
+  try {
+    const data: Report = JSON.parse(readFileSync(await download.path(), "utf8"));
+    assert.equal(data.format, "clause-six/1");
+    assert.equal(data.reader.repository, repository);
+    assert.equal(data.reader.revision, revision);
+    return data;
+  } finally {
+    await download.delete();
+  }
+}
+
+function verifyRead(data: Report, i: number, rgb: string) {
+  const row = data.observations[i];
+  const { field, expected } = checks[i];
+  const published = references[i];
+  const { task, question } = published;
+  assert(row && "pair" in row, `${field}: live observation missing`);
+  assert.equal(row.id, i + 1);
+  assert.equal(row.field, field);
+  assert.equal(row.source.sha256, records.molvan.sha256);
+  assert.equal(row.source.page, area.page);
+  assert.deepEqual([row.source.width, row.source.height], area.frame);
+  assert.deepEqual(row.source.citation, {
+    record: "molvan",
+    region: 0,
+    ...area,
+    scale: citationScale,
+    renderer: "PDF.js",
+  });
+  assert.equal(row.rgbSha256, rgb);
+  assert.equal(row.prefixCached, i === 1);
+  assert.equal(row.task, task);
+  assert.equal(row.question, question);
+  assert.equal(row.minimumTokenGap, fieldGap(task));
+  assert.deepEqual(row.prompts, prompts(task, question));
+  const promptHash = sha(JSON.stringify(row.prompts));
+  assert.equal(row.pair.length, 2);
+  for (const read of row.pair) {
+    assert.equal(read.tokens, read.margins?.length);
+    assert.equal(read.margin, read.tokens ? Math.min(...read.margins!) : null);
+  }
+  const direct = assess(task, row.pair, "direct");
+  const result = assess(task, row.pair);
+  assert.deepEqual(row.assessment, result);
+  const value = result.answer && deskValue(field, result.answer);
+  const pair = row.pair.map((r) => r.text);
+  log(
+    `${field} ${row.kernel} ${row.seconds.toFixed(1)}s cached=${row.prefixCached} prompts=${promptHash}`,
+  );
+  log(
+    JSON.stringify({
+      field,
+      pair,
+      gaps: row.pair.map((r) => r.margin?.toFixed(3)),
+      direct: direct.answer,
+      publishedPDFium: published.reads.map((r) => r.text),
+      status: result.status,
+      reason: result.reason,
+      value,
+      expected,
+    }),
+  );
+  return result.status === "accept" && value === expected;
+}
+
+async function readField(page: Page, i: number, rgb: string) {
+  const { field, target, expected } = checks[i];
+  const input = page.locator(`#work-1-${target}`);
+  assert.equal(await input.inputValue(), "");
+  await page.getByLabel("Field to read").selectOption(field);
+  log(`Reading ${field}`);
+  await page.getByRole("button", { name: "Read with Patram" }).click();
+  const id = `#observation-${i + 1}`;
+  await waitForReader(page, `${id} > summary`);
+  const data = await report(page);
+  assert.equal(data.observations.length, i + 1);
+  assert.deepEqual(data.observations[i].applications, []);
+  const matches = verifyRead(data, i, rgb);
+  const logEntry = page.locator(id);
+  assert.deepEqual(await logEntry.locator("code").allTextContents(), [records.molvan.sha256, rgb]);
+  const { task, question } = references[i];
+  const contents = (await logEntry.textContent()) ?? "";
+  for (const { prompt } of prompts(task, question)) assert(contents.includes(prompt));
+  const use = page.getByRole("button", { name: /^Use / });
+  const label = `Use ${field === "millions" ? money(expected) : expected}`;
+  const offered = await use.allTextContents();
+  if (!matches || offered.length !== 1 || offered[0].trim() !== label) {
+    log(`${field}: left blank; expected "${label}", offered ${JSON.stringify(offered)}`);
+    return false;
+  }
+  await page.getByRole("button", { name: label, exact: true }).click();
+  assert.equal(await input.inputValue(), expected);
+  assert.match((await logEntry.textContent()) ?? "", /Used proposal/);
+  return true;
+}
+
+async function checkDecision(page: Page, notice: "november" | "january", used: boolean[]) {
+  await page.locator("#notice").selectOption(notice);
+  const data = await report(page);
+  assert.deepEqual(data.draft.rules, tenderRules(notice));
+  assert.deepEqual(Object.keys(data.published), [notice]);
+  assert.equal(data.published[notice].sha256, records[notice].sha256);
+  assert.equal(data.recorded.length, 6);
+  assert(data.recorded.every((r) => r.selection.record === notice));
+  assert.equal(data.observations.length, 2);
+  for (const [i, { target, expected }] of checks.entries()) {
+    const row = data.observations[i];
+    const cell = data.draft.works[0][target];
+    const origin = used[i] ? { kind: "patram", ref: i + 1 } : null;
+    assert.deepEqual(cell.origin ?? null, origin);
+    assert.deepEqual(data.fieldSources["Work 1"][i ? "completion" : "amount"], origin);
+    assert.equal(cell.text, used[i] ? expected : "");
+    assert.deepEqual(
+      row.applications.map((a) => [a.method, a.target, a.value]),
+      used[i] ? [["patram", target, expected]] : [],
+    );
+  }
+  const result = data.result;
+  assert.equal(await page.locator("#result").getAttribute("data-status"), result.status);
+  log(
+    `${notice}: ${result.status} · ${await page.locator("#result h2").innerText()} · ${
+      result.status === "abstain" ? result.reason : `${result.interpretations} combinations`
+    }`,
+  );
+  if (!used.every(Boolean)) assert.equal(result.status, "abstain");
+  else if (notice === "november") {
+    assert.equal(result.status, "review");
+    assert.equal(result.check.field, "completionDates");
+    assert(result.pass.meets && !result.fail.meets);
+  } else {
+    assert.equal(result.status, "accept");
+    assert(result.meets);
+  }
+}
+
+const { pdf, model, base } = inputs();
+const references = sourceTraces().filter((r) => r.selection.record === "molvan");
+for (const [i, { field, expected }] of checks.entries()) {
+  assert.equal(references[i].field, field);
+  assert.equal(deskValue(field, references[i].checked), expected);
+}
+const browser = await chromium.launch();
+try {
+  const context = await browser.newContext({ serviceWorkers: "block", offline: true });
+  const { client, check } = await guard(context, base);
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(60_000);
+    await page.goto(new URL("review/", base).href, { waitUntil: "networkidle" });
+    check();
+    const rgb = await selectArea(page, pdf);
+    check();
+    await page.getByRole("button", { name: "Set up Patram to read" }).click();
+    if (model) {
+      log(`Verifying local model ${revision}`);
+      await page.locator("#model input[type=file]").setInputFiles(model);
+      await waitForReader(page, '#model-details:has-text("Running locally from your selected files")');
+      const used = [await readField(page, 0, rgb), await readField(page, 1, rgb)];
+      await checkDecision(page, "november", used);
+      await checkDecision(page, "january", used);
+      assert(
+        used.every(Boolean),
+        "At least one live proposal failed verification; see diagnostics above",
+      );
+    }
+  } finally {
+    await client.dispose();
+    check();
+  }
+} finally {
+  await browser.close();
+}
+log(
+  model
+    ? "Verified two live proposals, source log, image reuse and both notice decisions."
+    : "Verified the original area in the desk. No model executed.",
+);
