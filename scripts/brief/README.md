@@ -16,6 +16,16 @@ before adding a set to the manifest. A mismatch fails closed. Preview leaves
 space for missing rows and shows a scoped replay command for the first set.
 Both modes verify the separate case with `sourceTraces()`.
 
+The holdout comparison uses the replayed first-prompt model seconds and the
+increment to the two-prompt total for the entire batch. To count shared
+selections, rank complete, parseable first answers by descending minimum
+token gap, preserving input order for ties. Equal counts can hide different
+errors. At zero accepts, accuracy is undefined (—) and the expected number
+of random errors is zero. Inspection counts use the exact uniform average
+over check orders, assuming perfect checks on the repeated stress works.
+
 The generator embeds local fonts and the app mark. It checks page layout,
 A4 dimensions, page count, extracted text and PDF link annotations before
-writing. It does not visit citation destinations or run the model.
+writing. It reports space above each footer and checks the table reserve
+against the missing rows at the rendered row height. It does not visit
+citation destinations or run the model.

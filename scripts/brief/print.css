@@ -142,7 +142,7 @@ aside h2 {
 }
 .results h1 {
   font-size: 31pt;
-  margin: 24px 0 10px;
+  margin: 18px 0 8px;
 }
 .results {
   font-size: 10.3pt;
@@ -207,13 +207,20 @@ td:nth-child(6) {
 aside p + p {
   margin-top: 7px;
 }
+.results aside {
+  padding: 11px 16px;
+  margin-top: 11px;
+}
 .results .columns {
-  margin-top: 14px;
+  margin-top: 10px;
+}
+.choice {
+  margin-top: 7px;
 }
 section {
   border-top: 1px solid #9cae9f;
-  margin-top: 14px;
-  padding-top: 10px;
+  margin-top: 10px;
+  padding-top: 7px;
   font-size: 10pt;
 }
 code {

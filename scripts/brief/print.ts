@@ -7,7 +7,7 @@ import { sourceTraces } from "../source-traces.ts";
 import { dateGap } from "../../src/records/case.ts";
 import sources from "../../src/records/sources.json" with { type: "json" };
 import { repository, site, model } from "../../src/site.ts";
-import { minMargin } from "../../src/reading/protocol.ts";
+import { minMargin, normalize } from "../../src/reading/protocol.ts";
 
 const args = process.argv.slice(2);
 const preview = args[0] === "--preview";
@@ -58,7 +58,7 @@ const font = (name: string, style = "normal") =>
     "font/woff2",
   )})}`;
 const header = `<header><img alt="" src="${data("public/mark.svg", "image/svg+xml")}"/>
-  <b>Clause Six</b><small>${preview ? "Preview &nbsp; / &nbsp; " : ""}Patram Innovision Hackathon &nbsp; / &nbsp; Track 3</small></header>`;
+  <b>Clause Six</b><small>${preview ? "Preview &nbsp; / &nbsp; " : ""}BharatGen Patram Innovision Hackathon &nbsp; / &nbsp; Track 3</small></header>`;
 const footer = (n: number, links: string[]) =>
   `<footer>${links.join(" · ")}<small>0${n} / 02</small></footer>`;
 const percent = (x: number | null) => (x === null ? "—" : `${Number((100 * x).toFixed(1))}%`);
@@ -72,11 +72,13 @@ const rows = (Object.keys(labels) as TableId[])
     const first = t.scores.find((r) => r.gate === "direct")!;
     const rule = t.scores.find((r) => r.gate === gate)!;
     const match = t.budget.find((r) => r.gate === gate)!;
+    const expected = rule.accepted ? match.randomErrors : 0;
+    if (expected === null) throw Error(`Missing random expectation: ${key}`);
     return `<tr><th>${labels[key]}</th><td>${rule.total}</td>
     <td>${first.accepted} / ${first.errors}</td><td>${gate}</td>
     <td>${rule.accepted}</td><td>${rule.errors}</td><td>${percent(rule.accuracy)}</td>
     <td>${percent(rule.manualShare)}</td>
-    <td>${match.rankedErrors}</td><td>${match.randomErrors!.toFixed(2)}</td></tr>`;
+    <td>${match.rankedErrors}</td><td>${expected.toFixed(2)}</td></tr>`;
   })
   .join("");
 
@@ -104,8 +106,36 @@ function agreementError() {
     example.reason !== "weak"
   )
     throw Error("Revisit the TableVQA agreement error");
-  return `On ${ref("evidence/public/predictions.jsonl#L66", id)}, both prompts gave 14 instead of 16.
-    Agreement alone accepted 14. Gap ${minMargin} sent it to review.`;
+  return `On ${ref("evidence/public/predictions.jsonl#L66", id)}, both prompts gave 14 for 16. Gap ${minMargin} sent it to review.`;
+}
+
+function holdout() {
+  const t = tables.holdout;
+  if (!t) return "";
+  const first = t.scores.find((r) => r.gate === "direct")!;
+  const pair = t.scores.find((r) => r.gate === 0)!;
+  const match = t.budget.find((r) => r.gate === 0)!;
+  const ranked = t.examples
+    .filter((r, i) => !t.traces[i].details[0].truncated && normalize("rupees", r.raw[0]) !== null)
+    .sort((a, b) => b.margins[0]! - a.margins[0]!)
+    .slice(0, pair.accepted);
+  const shared = ranked.filter((r) => r.status === "accept").length;
+  const miss = t.examples.find((r) => r.id === pair.failures[0]);
+  if (
+    !miss?.wrong ||
+    !miss.answer ||
+    miss.gate !== 0 ||
+    pair.errors !== 1 ||
+    match.rankedErrors !== 1 ||
+    match.failures[0] === miss.id ||
+    shared >= pair.accepted
+  )
+    throw Error("Revisit the holdout comparison");
+  const amount = (s: string) => Number(s).toLocaleString("en-IN");
+  return `<h3>What did a second prompt buy?</h3>
+    <p>On ${first.total} new synthetic works, agreement and ranking each accepted ${pair.accepted} (${shared} in common), with
+    <b>one error each on different works</b>. Both prompts read ${amount(miss.answer)} for ${amount(miss.expected)}.
+    First prompts took ${first.seconds} model seconds; second prompts added ${(pair.seconds - first.seconds).toFixed(3)}.</p>`;
 }
 
 function study() {
@@ -114,24 +144,24 @@ function study() {
   const all = extra.decisions.find((r) => r.gate === 0 && !r.targeted)!;
   const stop = extra.decisions.find((r) => r.gate === 0 && r.targeted)!;
   const planned = extra.decisions.find((r) => r.gate === minMargin && r.targeted)!;
+  const baseline = extra.decisions.find((r) => r.gate === minMargin && !r.targeted)!;
   const strict = tables.rupees.scores.find((r) => r.gate === minMargin)!;
   const claims = tables.fact?.budget.find((r) => r.gate === 0);
   const comparison = claims
-    ? `At ${claims.accepted} automatic answers per method, agreement made <b>${claims.errors} errors</b> versus ${claims.rankedErrors} for ranked first answers. The two sets of table claims overlap only partly.`
+    ? `At ${claims.accepted} claims each, agreement alone made <b>${claims.errors} errors</b> vs ${claims.rankedErrors} for ranking on partly different selections.`
     : "";
   return `<aside><h2>When can the reviewer stop?</h2>
-    <p>Eight synthetic works, four conditions and verified dates give ${stop.total} overlapping value tests.
-    One prompt settled ${direct.accepted} with ${direct.errors} errors. Gap ${minMargin} settled ${planned.accepted}.
-    Requiring agreement on all amounts settled ${all.accepted}; stopping once the outcome was fixed settled
-    ${stop.accepted} (${all.errors} and ${stop.errors} errors).</p>
-    <p>Retrospective simulation with perfect checks: ${all.checks} inspections for all open amounts versus
-    <b>${stop.randomChecks} on average</b> when stopping (${stop.checks} in ID order, ${stop.reversedChecks} reversed). Staff time was not measured.</p></aside>
-    <div class="columns"><div><h3>When both prompts are wrong</h3>
-    <p>${comparison} ${agreementError()}</p></div>
-    <div><h3>Next test</h3><p>Gap ${minMargin} accepted ${strict.accepted} of ${strict.total} stress amounts.
-    We chose agreement for values and years after this run, before follow-up.
-    Small samples and repeated layouts limit transfer.
-    Test new issuers and scripts with reviewer-selected crops. Compare missed errors and minutes per file with manual review.</p></div></div>`;
+    <p>We tested January’s thresholds with verified dates. In each of four image conditions the same eight synthetic stress works yielded 8 singles, 28 pairs and 56 triples.
+    One prompt settled ${direct.accepted} of ${stop.total} correlated cases automatically (${direct.errors} errors).</p>
+    <p>Assume perfect source checks. Stop when no open amount can change the result. Averaging uniformly over all inspection orders,
+    <b>planned gap ${minMargin}</b> took ${planned.randomChecks} checks vs ${baseline.checks} for checking all open amounts (${planned.accepted} automatic).
+    <b>Retrospective agreement</b> took ${stop.randomChecks} vs ${all.checks} (${stop.accepted} vs ${all.accepted} automatic, ${stop.errors} vs ${all.errors} errors).
+    We did not measure staff time.</p></aside>
+    <div class="columns"><div>${holdout()}</div>
+    <div><h3>Can both prompts be wrong?</h3>
+    <p>${comparison} ${agreementError()} Small samples and repeated layouts limit transfer.</p></div></div>
+    <p class="note choice">Gap ${minMargin} accepted ${strict.accepted}/${strict.total} stress amounts. We chose agreement for work values and years after stress, before follow-up.
+    Next: test new issuers and scripts against manual review for errors and minutes per file.</p>`;
 }
 
 const html = `<!doctype html><html lang="en"><meta charset="utf-8">
@@ -174,20 +204,18 @@ ${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sourc
 </article>
 <article class="results">${header}<main>
 <h1>What gets through <em>unchecked?</em></h1>
-<p>We score archived first responses on supplied crops. Accuracy is the share of automatic answers that are correct and supported. Errors include guesses on erased targets. Manual share includes review and abstention. People decide what to apply. A dash means no automatic answers.</p>
+<p>Archived first responses on supplied crops. Accuracy = correct, supported answers / automatic answers (— if none). Guesses on erased targets count as errors. Coverage = auto / N. Manual = review + abstention.</p>
 <div class="matrix">
-<div class="reserve"><table><thead><tr><th colspan="2">Native CPU</th><th>First only</th><th colspan="5">Two readings</th><th colspan="2">Matched errors</th></tr>
+<div class="reserve"><table><thead><tr><th colspan="2">Native CPU</th><th>First only</th><th colspan="5">Two readings</th><th colspan="2">First-only errors</th></tr>
 <tr><th>Field</th><th>N</th><th>Auto / err.</th><th>Gap</th><th>Auto</th><th>Err.</th><th>Acc.</th><th>Manual</th><th>Ranked</th><th>Random</th></tr></thead>
 <tbody>${rows}</tbody></table></div>
-<p class="note">Coverage = auto / N. Gap 0 requires agreement alone. Gap ${minMargin} also requires a top-two logit difference of at least ${minMargin} on every answer token in both readings. This signal is uncalibrated.</p>
-<p class="note"><b>Matched budget.</b> Keep as many valid first answers as the rule accepts, ranked by minimum gap or sampled uniformly (expected errors). This matches manual count retrospectively; a second prompt costs extra compute.</p>
-<p class="note"><b>Sampling.</b> Synthetic rupee sets. Filing fields share rows. People select Goa detail crops.
-Across crops uses prompt one per view versus context alone. TableVQA-Bench and ChartQA use subsets. Do not pool rows.</p>
+<p class="note"><b>Gap 0</b> requires normalized agreement. <b>Gap ${minMargin}</b> also requires the top logit to beat the runner-up by at least ${minMargin} on every content token in both readings. The gap is uncalibrated.</p>
+<p class="note"><b>Matched budget.</b> Rank valid first answers by minimum gap, highest first. Match the two-reading automatic count retrospectively. Random gives expected errors for a uniform subset of that size (zero if empty).</p>
+<p class="note"><b>Sampling.</b> Filing fields share rows. People locate Goa dates for detail crops. Across crops uses prompt one per view vs context alone. TableVQA-Bench (paired claims, short numbers) and ChartQA are subsets. Do not pool rows.</p>
 </div>
 ${study()}
 <section><h3>Reproduce from the ${link(repository, "repository")} &nbsp; / &nbsp; Node 24.14+</h3>
-<p>Offline: <code>npm run replay</code> checks hashes and scores all six sets (complete archive). Case: <code>node scripts/check-sources.ts</code>.<br>
-${preview ? `Preview example (${scopes[0]} only): <code>npm run replay -- evidence ${scopes[0]}</code>.<br>` : ""}
+<p>Offline: ${preview ? `one set, <code>npm run replay -- evidence ${scopes[0]}</code>` : `<code>npm run replay</code> checks hashes and scores all six sets`}. Case: <code>node scripts/check-sources.ts</code>.<br>
 Fresh ${ref("evaluation/README.md", "CPU run")}: <code>npm run evaluate</code> or check one item: <code>npm run evaluate -- --spot work-02-stress stress</code>.</p></section>
 </main>${footer(2, [ref("evaluation/PROTOCOL.md", "Protocol"), ref("evaluation/FOLLOWUP.md", "Follow-up"), ref("evaluation/MATCHED.md", "Matched budget"), ref("evidence/scores.json", "Scores"), ref("scripts/scoring.ts", "Scorer"), link(site + "/review/", "Open desk")])}</article></body></html>`;
 
@@ -196,9 +224,10 @@ try {
   const page = await browser.newPage({ offline: true });
   await page.emulateMedia({ media: "print" });
   await page.setContent(html);
-  const links = await page.evaluate(async () => {
+  const { links, clearance, reserve } = await page.evaluate(async (rowCount) => {
     await document.fonts.ready;
     if ([...document.fonts].some((font) => font.status !== "loaded")) throw Error("Font missing");
+    const clearance = [];
     for (const article of document.querySelectorAll("article")) {
       const gap =
         article.clientHeight -
@@ -208,9 +237,15 @@ try {
         article.getBoundingClientRect().top;
       if (gap < 6 || article.scrollWidth > article.clientWidth)
         throw Error(`Page overflow: ${gap}px to footer`);
+      clearance.push(Math.floor(gap));
     }
-    return [...document.links].map((a) => a.href);
-  });
+    const table = document.querySelector("table")!;
+    const reserve = table.parentElement!.clientHeight - table.getBoundingClientRect().height;
+    const missing = rowCount - table.tBodies[0].rows.length;
+    if (reserve < missing * table.tBodies[0].rows[0].getBoundingClientRect().height - 0.5)
+      throw Error(`Insufficient space for ${missing} missing rows`);
+    return { links: [...document.links].map((a) => a.href), clearance, reserve };
+  }, Object.keys(labels).length);
   const bytes = await page.pdf({
     preferCSSPageSize: true,
     printBackground: true,
@@ -237,7 +272,7 @@ try {
   await task.destroy();
   writeFileSync(args[0], bytes);
   console.log(
-    `${args[0]}: two A4 pages, ${urls.size} links, ${Object.keys(tables).length} result rows`,
+    `${args[0]}: two A4 pages, ${urls.size} links, ${Object.keys(tables).length} result rows, ${reserve} px reserved; footer clearance ${clearance.join(" / ")} px`,
   );
 } finally {
   await browser.close();
