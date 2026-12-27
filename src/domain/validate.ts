@@ -95,6 +95,24 @@ function date(value: string): string {
   return value;
 }
 
+export function calendarDays(year: number) {
+  requireValid(Number.isInteger(year) && year >= 1900 && year <= 9999, "Invalid completion year");
+  const start = Date.UTC(year, 0, 1),
+    end = Date.UTC(year + 1, 0, 1);
+  return Array.from({ length: (end - start) / 86400000 }, (_, i) =>
+    new Date(start + i * 86400000).toISOString().slice(0, 10),
+  );
+}
+
+function completions(raw: DecisionInput["projects"][number]["completionDates"]) {
+  requireValid(raw && typeof raw === "object", "Expected dates or a stated completion year");
+  if ("year" in raw && !Array.isArray(raw)) {
+    record(raw, ["year"], [], "completionDates");
+    return calendarDays(raw.year);
+  }
+  return list(raw, LIMITS.readings, "completionDates").map(date);
+}
+
 export function validate(input: DecisionInput) {
   record(input, ["tender", "projects"], [], "input");
   const { tender, projects } = input;
@@ -144,8 +162,12 @@ export function validate(input: DecisionInput) {
       );
       const id = label(p.id, "work ID");
       const document = label(p.document, "document reference");
-      const amounts = list(p.certifiedGrossRupees, LIMITS.readings, "certifiedGrossRupees").map(money);
-      const dates = list(p.completionDates, LIMITS.readings, "completionDates").map(date);
+      const open = p.certifiedGrossRupees === "unreadable";
+      const amounts =
+        p.certifiedGrossRupees === "unreadable"
+          ? []
+          : list(p.certifiedGrossRupees, LIMITS.readings, "certifiedGrossRupees").map(money);
+      const dates = completions(p.completionDates);
       requireValid(
         dates.every((d) => d <= asOf),
         "Completion later than submission",
@@ -158,6 +180,7 @@ export function validate(input: DecisionInput) {
       return {
         id,
         document,
+        open,
         amounts: unique(amounts, "amount reading").sort((a, b) => (a < b ? -1 : 1)),
         dates: unique(dates, "date reading").sort(),
         flags: unique([...flags], "qualification reading").sort(),

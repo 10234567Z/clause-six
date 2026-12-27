@@ -28,8 +28,11 @@ export type Convention = "completed" | "prorated";
 export interface Project {
   id: string;
   document: string;
-  certifiedGrossRupees: readonly Rupees[];
-  completionDates: readonly string[];
+  /** "unreadable" keeps every positive whole-rupee amount open. Never interpret
+   * an order, estimate, advance or payment as a certified gross value. */
+  certifiedGrossRupees: readonly Rupees[] | "unreadable";
+  /** An explicitly stated calendar year includes every day in that year. */
+  completionDates: readonly string[] | { year: number };
   /** Omission asserts valid similar completed work. */
   qualifies?: readonly boolean[];
 }
@@ -43,6 +46,9 @@ export interface Valuation {
   id: string;
   document: string;
   certifiedGrossRupees: string;
+  /** When present, the numeric value above is the lower endpoint of a mathematical
+   * interval, not a claimed document reading. Null upper limit means unbounded. */
+  band?: AmountBand;
   completionDate: string;
   qualifies: boolean;
   inWindow: boolean;
@@ -51,6 +57,11 @@ export interface Valuation {
   anniversaryDays: number;
   /** Floor to rupees after applying simple uplift; null if excluded. */
   adjustedRupees: string | null;
+}
+
+export interface AmountBand {
+  atLeast: string;
+  atMost: string | null;
 }
 
 export interface Witness {
@@ -67,7 +78,7 @@ export interface Check {
   /** True if every possible resolution settles the test. A null outcome
    * means more checks are required after that particular resolution. */
   settles: boolean;
-  outcomes: { value: string | boolean; meets: boolean | null }[];
+  outcomes: { value: string | boolean; meets: boolean | null; band?: AmountBand }[];
 }
 
 interface Evidence {
@@ -84,3 +95,4 @@ export type Decision =
   | (Evidence & { status: "review"; pass: Witness; fail: Witness; check: Check });
 
 export { evaluate, LIMITS } from "./evaluate.ts";
+export { calendarDays } from "./validate.ts";

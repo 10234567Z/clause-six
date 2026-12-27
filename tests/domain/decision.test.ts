@@ -65,6 +65,7 @@ test("isolates one date; narrowing that date settles either answer", () => {
     invariant(run([first, { ...second, completionDates: [String(value)] }]), meets!);
     assert.equal(run([{ ...first, completionDates: [String(value)] }, second]).status, "review");
   }
+  assert.ok(Array.isArray(second.completionDates));
   assert.deepEqual(
     run([{ ...second, completionDates: [...second.completionDates].reverse() }, first], {
       alternatives: [...tender.alternatives].reverse(),

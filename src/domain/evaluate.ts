@@ -1,11 +1,23 @@
-import type { Check, Convention, Decision, DecisionInput, Valuation, Witness } from "./index.ts";
+import type {
+  AmountBand,
+  Check,
+  Convention,
+  Decision,
+  DecisionInput,
+  Valuation,
+  Witness,
+} from "./index.ts";
 import { LIMITS, requireValid, validate } from "./validate.ts";
 
 export { LIMITS };
 type Case = ReturnType<typeof validate>;
 type Work = Case["works"][number];
 type Choice = { valuation: Valuation; amount: bigint };
-type Axis = Pick<Check, "id" | "document" | "field"> & { values: (string | boolean)[]; stride: number };
+type Axis = Pick<Check, "id" | "document" | "field"> & {
+  values: (string | boolean)[];
+  stride: number;
+  intervals?: AmountBand[];
+};
 
 // ISO dates at UTC midnight. A Feb 29 anniversary falls on Feb 28 in
 // non-leap years, including when shifting submission back for the window.
@@ -28,18 +40,51 @@ function age(date: string, asOf: string) {
   };
 }
 
+function ratio(span: ReturnType<typeof age>, basisPoints: bigint, convention: Convention) {
+  const days = BigInt(span.anniversaryDays);
+  const duration =
+    BigInt(span.completedYears) * days + BigInt(convention === "prorated" ? span.elapsedDays : 0);
+  const denominator = 10000n * days;
+  return { numerator: denominator + basisPoints * duration, denominator };
+}
+
+// The outcome for an unknown positive integer amount changes only when a
+// countable threshold is crossed. Reverse simple uplift and round UP. The
+// union over dates and conventions partitions the full positive line exactly.
+function intervals(work: Work, rule: Case, start: string) {
+  const breaks = new Set([1n]);
+  if (work.flags.includes(true))
+    for (const date of work.dates) {
+      if (date < start || date >= rule.asOf) continue;
+      const span = age(date, rule.asOf);
+      for (const convention of rule.conventions) {
+        const { numerator, denominator } = ratio(span, rule.basisPoints, convention);
+        for (const { minimum, count } of rule.alternatives) {
+          if (count <= rule.works.length)
+            breaks.add((minimum * denominator + numerator - 1n) / numerator);
+        }
+      }
+    }
+  return [...breaks].sort((a, b) => (a < b ? -1 : 1));
+}
+
+function band(amounts: bigint[], i: number): AmountBand {
+  return {
+    atLeast: String(amounts[i]),
+    atMost: i + 1 < amounts.length ? String(amounts[i + 1] - 1n) : null,
+  };
+}
+
 function choices(work: Work, rule: Case, start: string, convention: Convention) {
   const result: Choice[] = [];
   const { id, document } = work;
-  for (const gross of work.amounts)
+  for (const [i, gross] of work.amounts.entries())
     for (const completionDate of work.dates) {
       const span = age(completionDate, rule.asOf);
       const inWindow = completionDate >= start && completionDate < rule.asOf;
-      const days = BigInt(span.anniversaryDays);
-      const duration =
-        BigInt(span.completedYears) * days + BigInt(convention === "prorated" ? span.elapsedDays : 0);
+      const { numerator, denominator } = ratio(span, rule.basisPoints, convention);
       // Floor only at the end; comparisons with whole-rupee minima are exact.
-      const adjusted = gross + (gross * rule.basisPoints * duration) / (10000n * days);
+      const adjusted = (gross * numerator) / denominator;
       for (const qualifies of work.flags) {
         const amount = qualifies && inWindow ? adjusted : 0n;
         result.push({
@@ -48,6 +93,7 @@ function choices(work: Work, rule: Case, start: string, convention: Convention) 
             id,
             document,
             certifiedGrossRupees: String(gross),
+            ...(work.open ? { band: band(work.amounts, i) } : {}),
             completionDate,
             qualifies,
             inWindow,
@@ -78,7 +124,7 @@ function witness(rule: Case, partialYears: Convention, selected: Choice[]): Witn
 function prioritize(axes: Axis[], results: Uint8Array) {
   let best:
     { check: Check; pass: number; fail: number; fraction: number; influence: number } | undefined;
-  for (const { id, document, field, values, stride } of axes) {
+  for (const { id, document, field, values, stride, intervals } of axes) {
     const masks = values.map(() => 0);
     let flips = 0,
       pass = -1,
@@ -112,6 +158,7 @@ function prioritize(axes: Axis[], results: Uint8Array) {
     const outcomes = values.map((value, i) => ({
       value,
       meets: masks[i] === 3 ? null : masks[i] === 2,
+      ...(intervals ? { band: intervals[i] } : {}),
     }));
     best = {
       check: { id, document, field, settles: fraction === 1, outcomes },
@@ -132,20 +179,34 @@ function decide(rule: Case): Decision {
   const window = { start, end: new Date(Date.parse(asOf) - 86400000).toISOString().slice(0, 10) };
   const axes: Axis[] = [];
   let interpretations = 1;
-  function add(id: string | null, document: string, field: Axis["field"], values: Axis["values"]) {
+  function add(
+    id: string | null,
+    document: string,
+    field: Axis["field"],
+    values: Axis["values"],
+    intervals?: AmountBand[],
+  ) {
     if (values.length === 1) return;
-    axes.push({ id, document, field, values, stride: interpretations });
+    axes.push({ id, document, field, values, stride: interpretations, intervals });
     interpretations *= values.length;
     requireValid(
       interpretations <= LIMITS.interpretations,
       `More than ${LIMITS.interpretations} interpretations`,
     );
   }
-  const strides = works.map(({ id, document, amounts, dates, flags }) => {
+  const strides = works.map((work) => {
+    if (work.open) work.amounts = intervals(work, rule, start);
+    const { id, document, amounts, dates, flags } = work;
     const stride = interpretations;
     add(id, document, "qualifies", flags);
     add(id, document, "completionDates", dates);
-    add(id, document, "certifiedGrossRupees", amounts.map(String));
+    add(
+      id,
+      document,
+      "certifiedGrossRupees",
+      amounts.map(String),
+      work.open ? amounts.map((_, i) => band(amounts, i)) : undefined,
+    );
     return stride;
   });
   const perConvention = interpretations;
