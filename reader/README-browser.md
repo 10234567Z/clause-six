@@ -109,6 +109,12 @@ selects the four files there and exercises the worker’s own hash checks.
 Append `--download` to the smoke command to exercise Hugging Face and OPFS
 instead, allowing another 4.56 GB transfer.
 
+`node scripts/browser-cache.ts` checks the download path separately. It
+interrupts the first shard, restarts at the number of bytes actually saved,
+and removes the cache. It also exercises missing-file and storage errors
+in Chromium. This test uses a temporary profile, permits at most two
+tokenizer requests and two 64 MiB ranges, and runs no model inference.
+
 The script verifies the frozen records manifest and crop hashes, serves
 the bundle and one Molvan crop on loopback, then asks for the value and
 completion year. It checks prefix reuse on the second request and token
