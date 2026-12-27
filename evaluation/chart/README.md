@@ -18,6 +18,37 @@ figure in millions stays in millions. Use **exact integer** accuracy, stricter t
 relaxed ChartQA convention. This is not a leaderboard score. Neither model outputs nor
 confidence scores were used to select these examples.
 
+## Measured results
+
+`npm run replay -- evidence chart` checks the [56 recorded responses](../../evidence/chart/predictions.jsonl)
+and recomputes [the report](../../evidence/scores.json). The first prompt took
+1,884.918 model seconds across 28 charts. The second added 464.028 seconds
+with the image context already available.
+
+| Rule              | Accepted | Errors | Review | Abstain | Errors with one ranked prompt at the same count |
+| ----------------- | -------: | -----: | -----: | ------: | ----------------------------------------------: |
+| First prompt      |       25 |      8 |      0 |       3 |                                               8 |
+| Agreement         |       22 |      7 |      4 |       2 |                                               8 |
+| Agreement + gap 1 |       10 |      0 |     16 |       2 |                                               0 |
+| Agreement + gap 2 |        6 |      0 |     20 |       2 |                                               0 |
+
+The fixed gap of 2 accepted only **one of ten years** and **five of eighteen
+quantities**. Ranking first answers by minimum token gap [at the same
+count](../MATCHED.md) also made zero errors. The extra prompt showed no
+advantage at that coverage. The sweep includes gaps 1–5; no rule was changed.
+
+Agreement alone accepted eight years. Four were off by exactly one year:
+both readings gave [2009, 2013 and 2008](../../evidence/chart/predictions.jsonl#L6-L8)
+for 2008, 2012 and 2007, and [2016](../../evidence/chart/predictions.jsonl#L11)
+for 2017. Two abstentions illustrate different failure modes: both readings
+gave [`41 856`](../../evidence/chart/predictions.jsonl#L5) for `41856`,
+which the frozen integer parser rejects because of the internal space, and
+[`58.4`](../../evidence/chart/predictions.jsonl#L9) when the question called
+for a year. The first lost a usable number to formatting; the second supplied
+the wrong kind of answer.
+
+## Prepare the images
+
 `npm run evaluate` obtains a pinned 69 MB Parquet file, verifies the SHA-256 before
 opening it, and writes the questions and embedded images to private storage.
 To prepare separately with the same dependencies as the table sample:

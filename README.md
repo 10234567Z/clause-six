@@ -6,7 +6,7 @@
 
 Krishna Buildspace reports **₹3.98 million** for Molvan Approach Road and gives only **2022** for completion. Does ₹39,80,000 reach a BARC Tarapur tender’s ₹48 lakh minimum after clause 6 adds 7% simple enhancement per year? For the November 2025 notice, even a single day can change the answer.
 
-One missing zero can change the test itself. Asked twice for the January notice’s minimum per work under the three-work option, Patram returned `240000` and `24,00,000/-`. The first answer was ten times too small. [The recorded pair](evidence/records/predictions.jsonl#L12) went to review. The desk uses the independently checked **₹24,00,000**.
+One missing zero can change the test itself. Asked twice for the January notice’s minimum per work under the three-work option, Patram returned `240000` and `24,00,000/-`. The first answer was ten times too small. [The recorded pair](evidence/records/predictions.jsonl#L12) went to review. The desk uses the independently checked **₹24,00,000**. This option does not affect Molvan’s one-work test.
 
 ## Try the public case
 
@@ -18,7 +18,7 @@ The presets load checked figures immediately. You can do this without downloadin
 
 Check [the filing](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf#page=238) (PDF p. 238, row 4) against the [November](https://www.barc.gov.in/tenders/tender335.pdf) and [January](https://www.barc.gov.in/tenders/tender13.pdf) notices (pp. 2–3). Both allow one work at ₹48 lakh, two at ₹36 lakh **each**, or three at ₹24 lakh **each**, within seven years. Because the filing rounds to two decimal places in millions, the desk separately tests whether a ₹5,000 difference could reverse a settled result.
 
-**Scope:** This comparison assumes Molvan counts. The filing establishes neither a bid nor a certified gross value. Verify the bidder, work similarity, certificates, distinct contracts and amendments separately. The desk checks only the amount test. It asks for review when plausible inputs change the outcome and abstains when evidence is insufficient. [Reviewer guide and report format](docs/review.md)
+**Scope:** These are separate notices with different work descriptions. This retrospective comparison assumes Molvan counts. The filing is dated 30 December 2025, after the November deadline. It establishes neither a bid nor a certified gross value. Verify the bidder, work similarity, certificates, distinct contracts and amendments separately. The desk checks only the amount test. It asks for review when plausible inputs change the outcome and abstains when evidence is insufficient. [Reviewer guide and report format](docs/review.md)
 
 ## How Patram reads a field
 
@@ -37,8 +37,9 @@ These [Linux CPU results](evidence/scores.json) count **accepted answers / total
 | [Synthetic work amounts](evaluation/stress/README.md)  |    30/32 (4) |         26/32 (0) |        0/32 (—) |
 | [TableVQA-Bench claims](evaluation/public/README.md)   |   52/52 (15) |        46/52 (14) |        2/52 (0) |
 | [TableVQA-Bench integers](evaluation/public/README.md) |    18/20 (9) |         12/20 (3) |        3/20 (0) |
+| [ChartQA integers](evaluation/chart/README.md)         |    25/28 (8) |         22/28 (7) |        6/28 (0) |
 
-The 32 images show eight fictional works four ways. That development run informed the [rule for amounts and years](evaluation/FOLLOWUP.md). Agreement still let 14 wrong claims through on the table sample. The stricter rule accepted only two claims.
+The 32 images show eight fictional works four ways. That development run informed the [rule for amounts and years](evaluation/FOLLOWUP.md). At 26 accepted amounts, agreement made zero errors; ranking first answers by minimum token gap made one. On table claims, agreement made **14 errors versus 10** for the same ranking at 46 accepted. On ChartQA, the stricter rule and single-prompt ranking each made zero errors at six accepts. These [comparisons](evaluation/MATCHED.md) match manual counts; agreement needs a second prompt.
 
 The [14 public case fields](evaluation/records/README.md) are separate from scoring. In [one Chromium run](evidence/browser/README.md), both prompts returned `3.98` and `2022` for their respective fields, taking about 17 minutes combined after setup. Browser rendering and CPU arithmetic can change answers and timings.
 
@@ -49,6 +50,7 @@ From the repository root with Node.js ≥24.14.0 (`.nvmrc` selects 26), **replay
 ```sh
 npm run replay -- evidence stress
 npm run replay -- evidence public
+npm run replay -- evidence chart
 node scripts/check-sources.ts
 node --test tests/browser/recorded.test.ts
 ```
@@ -56,7 +58,8 @@ node --test tests/browser/recorded.test.ts
 Replay verifies [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader plus datasets and run directories. The [evaluation guide](evaluation/README.md) covers dependencies, private caches and offline preparation.
 
 ```sh
-npm run evaluate -- --spot january-three records  # reproduce the missing zero
+npm run evaluate -- --check                       # host checks only, no downloads
+npm run evaluate -- --spot january-three records   # compare with the archived missing zero
 npm run evaluate -- records                       # all 14 public case fields
 npm run evaluate                                  # six scored sets, 576 answers; allow hours
 ```

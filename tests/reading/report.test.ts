@@ -70,6 +70,40 @@ test("the table benchmark preserves shared errors, low coverage and the stronger
   assert.equal(num.scores.at(-1)!.accuracy, null);
 });
 
+test("ChartQA preserves the shared one-year errors, abstentions and matched manual counts", () => {
+  const { data, tables, extra } = replay(["chart"]);
+  assert.equal(
+    sha(serialize(data)),
+    "c971b3547223f38709a55462f0e311ab29a4c769a82e426d766874cdfcaef0ca",
+  );
+  const { scores, budget, examples } = tables.chart!;
+  assert.deepEqual(
+    scores.map((r) => [r.accepted, r.errors, r.review, r.abstain]),
+    [
+      [25, 8, 0, 3],
+      [22, 7, 4, 2],
+      [10, 0, 16, 2],
+      [6, 0, 20, 2],
+      [4, 0, 22, 2],
+      [1, 0, 25, 2],
+      [0, 0, 26, 2],
+    ],
+  );
+  const { year, quantity } = extra.chartGroups!;
+  assert.deepEqual(year[1].failures, ["chart-0730", "chart-0744", "chart-0752", "chart-0898"]);
+  for (const id of year[1].failures) {
+    const { expected, raw } = examples.find((e) => e.id === id)!;
+    assert.equal(raw[0], raw[1]);
+    assert.equal(Math.abs(Number(raw[0]) - Number(expected)), 1);
+  }
+  assert.deepEqual([year[3].accepted, quantity[3].accepted], [1, 5]);
+  assert.deepEqual([budget[0].rankedErrors, budget[2].rankedErrors], [8, 0]);
+  assert.deepEqual(
+    examples.filter((e) => e.status === "abstain").map((e) => e.id),
+    ["chart-0682", "chart-0764"],
+  );
+});
+
 test("the shared report reproduces the entire first stress sweep and decision study", () => {
   const { data, tables, extra } = replay(["stress"]);
   assert.equal(

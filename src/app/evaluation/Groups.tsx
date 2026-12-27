@@ -214,6 +214,12 @@ export function Groups({ report }: { report: Report }) {
             caption="Chart question types"
             rows={facets(extra.chartGroups, { year: "Year", quantity: "Quantity" }, 2)}
           />
+          <p>
+            Both prompts gave the same wrong year on {extra.chartGroups.year[1].errors} of the{" "}
+            {extra.chartGroups.year[1].accepted} years accepted by agreement. Each missed by one year.
+            One abstention also cost a correct reading: both prompts returned <code>41 856</code> for
+            41856. The integer parser rejects a space between digits.
+          </p>
           <a className="textlink" href={`${repository}/tree/main/evaluation/chart`}>
             ChartQA selection <ArrowUpRight size={16} />
           </a>

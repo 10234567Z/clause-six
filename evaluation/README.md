@@ -8,6 +8,7 @@ build, browser or `npm ci`.
 
 ```sh
 npm run replay -- evidence public      # both TableVQA-Bench tasks
+npm run replay -- evidence chart       # ChartQA and question types
 npm run replay -- evidence stress      # one set, including the decision study
 node scripts/check-sources.ts          # separate, unscored case
 ```
