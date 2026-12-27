@@ -5,6 +5,45 @@ verification and short numeric answers. It has 46 distinct table images. The
 selection favors repeated tables and compact numeric examples; results apply
 only to this subset. No model outputs were used for selection.
 
+## Measured results
+
+`npm run replay -- evidence public` verifies the [144 first responses](../../evidence/public/predictions.jsonl)
+and recomputes the [report](../../evidence/scores.json). The frozen gap of 2
+accepted **2/52 claims** and **3/20 integers**, all correct. This left
+50 claims and 17 integers for manual work, including one abstention. The
+single prompt with the highest minimum gaps kept the same counts with the
+same zero errors. There is little evidence for generalization from five
+accepted answers.
+
+| Task | Rule | Accepted | Errors | Manual | Ranked errors at the same count |
+| --- | --- | ---: | ---: | ---: | ---: |
+| VTabFact | Direct | 52 | 15 | 0 | — |
+| | Agreement | 46 | 14 | 6 | 10 |
+| | Agreement + gap 1 | 25 | 3 | 27 | 1 |
+| | Agreement + gap 2 | 2 | 0 | 50 | 0 |
+| VWTQ_SYN | Direct | 18 | 9 | 2 | — |
+| | Agreement | 12 | 3 | 8 | 3 |
+| | Agreement + gap 1 | 6 | 0 | 14 | 0 |
+| | Agreement + gap 2 | 3 | 0 | 17 | 0 |
+
+Agreement alone missed 14 wrong claims, including 13 false positives.
+It accepted both claims on 10 of the 15 opposite-label tables; both answers
+were correct on just four of those ten. The single-prompt ranking made four
+fewer individual errors at the same manual count. The second prompt raised
+total claim-reading time from 1,958.517 to 2,539.087 seconds in this run.
+
+The three integer errors shared by both prompts were checked against the
+prepared images. They cover three different operations:
+
+- `number-009` (count): four instead of five second-place finishes.
+- `number-013` (subtraction): fourteen instead of 258 − 242 = 16.
+- `number-017` (maximum): 2004 with six medals instead of 2008 with seven.
+
+The labels are unchanged. These are observations about the outputs; the
+traces cannot isolate a misread cell from a reasoning error. See
+[matched budgets](../MATCHED.md) for ranking, tie breaks and uniform random
+selection. The extra thresholds are comparisons only.
+
 ## Prepare privately
 
 From the repository root, in a virtual environment (tested on Linux with

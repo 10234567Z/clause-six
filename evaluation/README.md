@@ -7,16 +7,21 @@ build, browser or `npm ci`.
 ## Replay saved answers offline
 
 ```sh
-npm run replay                         # all six sets
+npm run replay -- evidence public      # both TableVQA-Bench tasks
 npm run replay -- evidence stress      # one set, including the decision study
 node scripts/check-sources.ts          # separate, unscored case
 ```
+
+The [archive manifest](../evidence/SHA256SUMS) lists the available sets.
+Until all six scored sets are archived, use one of the scoped commands above.
+`npm run replay` requires a complete six-set archive.
 
 [The scorer](../scripts/score.ts) takes `[root] [scope]`. Use the literal `evidence`
 for published replay. It needs `evidence/<scope>/predictions.jsonl` for each
 selected set and **`evidence/scores.json` even for one set**. It checks every
 archived response file against [SHA256SUMS](../evidence/SHA256SUMS), validates
-its structure, task, image and prompt hashes, then recomputes the report from the labels. Full replay compares
+its structure, task, image and prompt hashes, then recomputes the report from
+the labels. Full replay compares
 the entire report byte for byte; scoped replay compares the corresponding keys.
 This checks scoring without Python, images, downloads or model execution.
 To independently test decoding, use a fresh run or `--spot` below.

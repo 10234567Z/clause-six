@@ -14,6 +14,40 @@ test("an altered token log probability fails the archived trace fingerprint", ()
   assert.throws(() => publishedRows("stress", bytes), /fingerprint mismatch/);
 });
 
+test("the table benchmark preserves shared errors, low coverage and the stronger matched baseline", () => {
+  const { data, tables, extra } = replay(["public"]);
+  assert.equal(
+    sha(serialize(data)),
+    "cb8abf1aa9cd40bba3bf6820ad4a9e8774d6f6fd0fd4da1a855b977ddaee5b95",
+  );
+  const fact = tables.fact!;
+  assert.deepEqual(
+    fact.scores.slice(0, 4).map((r) => [r.accepted, r.errors]),
+    [
+      [52, 15],
+      [46, 14],
+      [25, 3],
+      [2, 0],
+    ],
+  );
+  assert.equal(fact.budget[0].rankedErrors, 10);
+  assert.deepEqual(extra.pairs![1].opposite, { total: 15, bothAccepted: 10, bothCorrect: 4 });
+  const num = tables.number!;
+  assert.deepEqual(num.scores[1].failures, ["number-009", "number-013", "number-017"]);
+  assert.deepEqual(
+    num.scores.slice(0, 4).map((r) => [r.accepted, r.errors]),
+    [
+      [18, 9],
+      [12, 3],
+      [6, 0],
+      [3, 0],
+    ],
+  );
+  assert.equal(num.scores[3].review, 16);
+  assert.equal(num.scores[3].abstain, 1);
+  assert.equal(num.scores.at(-1)!.accuracy, null);
+});
+
 test("the shared report reproduces the entire first stress sweep and decision study", () => {
   const { data, tables, extra } = replay(["stress"]);
   assert.equal(
