@@ -27,7 +27,7 @@ model and dependency directories; run verification before launch.
 
 Keep one process open. Send one UTF-8 JSON object per line on stdin. Each
 request returns one flushed JSON line on stdout, in order: `id`, `text`,
-`tokens` (generated IDs excluding EOS), `seconds` (wall time including
+`tokens` (count of generated tokens excluding EOS), `seconds` (wall time including
 preprocessing), or `id` and `error`. Invalid JSON gets a null ID. Use
 string IDs, a local `image` path, a nonempty `prompt` and optional integer
 `max_tokens` (default 32, range 1–256). Prompt including chat formatting
