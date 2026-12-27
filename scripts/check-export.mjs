@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Script } from "node:vm";
+import { checkFilm, checkPoster } from "./check-film.mjs";
+import { parseFilmVtt } from "../src/app/demo/film.ts";
 
 const root = join(import.meta.dirname, "..");
 const out = join(root, "out");
@@ -115,6 +117,22 @@ for (const entry of readdirSync(out, { recursive: true, withFileTypes: true })) 
 }
 for (const file of [...required, ...runtime.keys()]) {
   if (!files.has(file)) errors.add(`Missing required file: ${file}`);
+}
+if (required.has("demo/index.html") && !errors.size) {
+  for (const file of [
+    "film/clause-six.mp4",
+    "film/clause-six.vtt",
+    "film/poster.webp",
+    "clause-six.pdf",
+  ]) {
+    if (!read(file).equals(readFileSync(join(root, "public", file)))) {
+      errors.add(`Export differs from the reviewed file: ${file}`);
+    }
+  }
+  const { duration } = checkFilm(read("film/clause-six.mp4"));
+  checkPoster(read("film/poster.webp"));
+  const captions = new TextDecoder("utf8", { fatal: true }).decode(read("film/clause-six.vtt"));
+  parseFilmVtt(captions, duration);
 }
 
 function checkLink(from, raw) {
