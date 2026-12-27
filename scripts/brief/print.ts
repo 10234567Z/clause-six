@@ -93,22 +93,27 @@ function failure() {
 function study() {
   if (!extra.decisions || !tables.rupees) return "";
   const direct = extra.decisions.find((r) => r.gate === "direct")!;
+  const all = extra.decisions.find((r) => r.gate === 0 && !r.targeted)!;
   const stop = extra.decisions.find((r) => r.gate === 0 && r.targeted)!;
+  const planned = extra.decisions.find((r) => r.gate === minMargin && r.targeted)!;
   const strict = tables.rupees.scores.find((r) => r.gate === minMargin)!;
+  const claims = tables.fact?.budget.find((r) => r.gate === 0);
+  const comparison = claims
+    ? `On ${claims.accepted} accepted table claims, agreement made <b>${claims.errors} errors</b> versus ${claims.rankedErrors} with one ranked prompt.`
+    : "";
   return `<aside><h2>When can the reviewer stop?</h2>
-    <p>Eight synthetic works in four conditions yield ${stop.total} overlapping packs.
-    Against independent paise arithmetic, one prompt settled ${direct.accepted} packs with ${direct.errors} errors.
-    Agreement plus stopping once the outcome is fixed settled ${stop.accepted} with ${stop.errors} errors;
-    ${stop.review + stop.abstain} needed review.</p>
-    <p>Assuming perfect inspections, checking every unresolved amount took ${stop.checkAll} checks.
-    Stopping early took <b>${stop.randomChecks} on average</b> over all orders, ${stop.checks} in ID order and
+    <p>Eight synthetic works, four conditions and verified dates give ${stop.total} overlapping value tests.
+    One prompt settled ${direct.accepted} with ${direct.errors} errors. Gap ${minMargin} settled ${planned.accepted}.
+    Requiring agreement on all amounts settled ${all.accepted}; stopping once the outcome was fixed settled
+    ${stop.accepted} (${all.errors} and ${stop.errors} errors).</p>
+    <p>With agreement and perfect inspections, checking every open amount took ${all.checks} checks.
+    Stopping took <b>${stop.randomChecks} on average</b> across orders, ${stop.checks} in ID order and
     ${stop.reversedChecks} in reverse. This retrospective simulation cannot establish time savings.</p></aside>
     <div class="columns"><div><h3>Where it fails</h3>
-    <p>At gap ${minMargin}, ${strict.accepted} of ${strict.total} stress amounts passed.
-    We chose agreement alone for work values and years after this run, before follow-up.
-    Both prompts can still repeat a wrong digit.</p></div>
+    <p>${comparison} Gap ${minMargin} accepted ${strict.accepted} of ${strict.total} stress amounts.
+    We chose agreement for values and years after this run, before follow-up.</p></div>
     <div><h3>Next test</h3><p>Small samples and repeated layouts limit transfer.
-    Test unseen issuers and scripts with reviewer-selected crops. Compare missed errors and minutes per file with manual review.</p></div></div>`;
+    Test new issuers and scripts with reviewer-selected crops. Compare missed errors and minutes per file with manual review.</p></div></div>`;
 }
 
 const html = `<!doctype html><html lang="en"><meta charset="utf-8">
@@ -131,10 +136,10 @@ Clause Six shows a reviewer which fact to verify before accepting a contractor�
 <h2>One road, two deadlines, ${dateGap} days apart</h2>
 <p>Both notices require similar work in seven years: one worth 48 lakh, two worth 36 lakh each or three worth 24 lakh each. Clause 5 counts charged client materials and excludes free supplies. Clause 6 adds 7% a year without compounding. It leaves partial years open.</p>
 <p>Krishna Buildspace reports INR 3.98 million for Molvan Approach Road in Surat, finished in 2022.
-We test all 365 dates under whole anniversaries and day proration. Starting in April, as the filing’s fiscal window suggests, gives the same two conclusions.</p>
+For one work at the printed amount, we test 365 dates under whole anniversaries and day proration. Starting in April, as the filing suggests, gives the same conclusions.</p>
 <div class="columns dates">
 <div><h3>19 Nov 2025 &nbsp; / &nbsp; Check the date</h3>
-<p>A 19 November 2022 finish clears both ways. On 20 November only proration clears the bar. By 10 December both fall short.</p></div>
+<p>A 19 November 2022 finish clears both ways. From 20 November to 9 December only proration clears. From 10 December both fall short.</p></div>
 <div><h3>31 Jan 2026 &nbsp; / &nbsp; Year suffices</h3>
 <p>Even the latest finish earns three years. Testing INR 5,000 below the rounded figure still gives 39.75 × 1.21 = 48.0975 lakh.</p></div></div>
 <p class="note">Historical amount check only. The filing postdates November and rounds to two decimals. It establishes neither a bid nor certified value, similar scope or eligibility.</p>
@@ -142,12 +147,12 @@ We test all 365 dates under whole anniversaries and day proration. Starting in A
 <div class="columns">
 <div><p>${link(model + "/tree/02bef1fe7f87ee19288aacca852a7314567e3d96", "BharatGen Patram1.5-7B")} (02bef1f), via
 ${link("https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/tree/9e18547c423aee9832f3c183c054848e1b052dc0", "marutichintan’s MLX 4-bit release")} (9e18547), encodes a 378 × 378 crop.
-Two greedy prompts share only the image context. Accept matching complete answers; dates and clauses also need gap ${minMargin}. Abstain if neither parses. Otherwise refer unresolved readings for review.</p></div>
+Two greedy prompts share only the image context. Accept matching complete answers; full dates and clauses also need gap ${minMargin}. Abstain if neither parses. Send other cases to review.</p></div>
 <div><p>We measured Linux CPU inference with NumPy and AVX2. WebAssembly runs the same weights locally in a browser; rendering and arithmetic can change answers.
 A person chooses what to apply. Exact arithmetic tests alternatives and flags a field if changing it can reverse the outcome.</p></div></div>
 ${failure()}
 </main>
-${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sources.november.url + "#page=3", "November notice"), link(sources.january.url + "#page=3", "January notice"), ref("evidence/records/predictions.jsonl#L12", "Trace"), ref("docs/model.md", "Model"), link(site + "/case/", "Try the case")])}
+${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sources.november.url + "#page=2", "Nov. deadline"), link(sources.november.url + "#page=3", "Terms"), link(sources.january.url + "#page=2", "Jan. deadline"), link(sources.january.url + "#page=3", "Terms"), ref("evidence/records/predictions.jsonl#L12", "Trace"), ref("docs/model.md", "Model"), link(site + "/case/", "Try the case")])}
 </article>
 <article class="results">${header}<main>
 <h1>What gets through <em>unchecked?</em></h1>
@@ -158,8 +163,8 @@ ${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sourc
 <tbody>${rows}</tbody></table></div>
 <p class="note">Coverage = auto / N. Gap 0 requires agreement alone. Gap ${minMargin} also requires a top-two logit difference of at least ${minMargin} on every answer token in both readings. This signal is uncalibrated.</p>
 <p class="note"><b>Matched budget.</b> Keep as many valid first answers as the rule accepts, ranked by minimum gap or sampled uniformly (expected errors). This matches manual count retrospectively; a second prompt costs extra compute.</p>
-<p class="note"><b>Sampling.</b> Stress and unseen works are synthetic. Filing fields share rows; Goa views share certificates.
-Across crops uses the first prompt twice, once per view; the baseline uses context alone. TableVQA-Bench and ChartQA use selected subsets. Do not pool rows.</p>
+<p class="note"><b>Sampling.</b> Both rupee sets are synthetic. Filing fields share rows. Goa detail adds a human-selected location.
+Across crops uses the first prompt per view; the baseline uses context alone. TableVQA-Bench and ChartQA use selected subsets. Do not pool rows.</p>
 </div>
 ${study()}
 <section><h3>Reproduce offline &nbsp; / &nbsp; Node 24.14+</h3>
