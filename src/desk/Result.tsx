@@ -78,6 +78,13 @@ function options({ field, outcomes }: Check) {
 }
 function Outcomes({ check }: { check: Check }) {
   const rows = options(check);
+  const next = check.followUp;
+  const dependsOnRule = next?.field === "partialYears";
+  const unresolved = dependsOnRule
+    ? "Depends on partial years"
+    : next
+      ? `${next.id} · Check ${fieldTitle[next.field]}`
+      : "More checks needed";
   return (
     <div className={s.outcomes}>
       <h3>
@@ -86,14 +93,16 @@ function Outcomes({ check }: { check: Check }) {
       <p>
         {check.settles
           ? "Checking this field settles the result."
-          : "Some answers need another check. Update this field and the desk will recalculate."}
+          : dependsOnRule
+            ? "Where the partial-year rule matters, prorating by day clears the minimum. Counting only full years falls short."
+            : "Some answers need another check. Update this field and the desk will recalculate."}
       </p>
       <dl>
         {rows.map((r, i) => (
           <div key={i}>
             <dt>{r.label}</dt>
             <dd data-result={String(r.meets)}>
-              {r.meets === null ? "Check again" : r.meets ? "Meets minimum" : "Falls short"}
+              {r.meets === null ? unresolved : r.meets ? "Meets minimum" : "Falls short"}
             </dd>
           </div>
         ))}
@@ -245,7 +254,6 @@ export function Result({
             </p>
           ) : (
             <p>
-              {failed && "Decision status: accept. "}
               {result.bounded
                 ? "The weakest and strongest possible cases give the same result."
                 : result.interpretations !== 1

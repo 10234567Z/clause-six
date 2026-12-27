@@ -66,7 +66,7 @@ Link any pending transcription before changing selections or saving. Use **Save 
 
 To audit the JSON:
 
-1. Read `result.status` and, for `accept`, `result.meets`. Check `sourceChecks` for pending or approved combinations. An unresolved source check gives `input: null` and `abstain`.
+1. Read `result.status` and, for `accept`, `result.meets`. For `review`, `result.check.outcomes` marks answers that still need a check with `meets: null`. When only one other uncertain field remains, `result.check.followUp` names it. Check `sourceChecks` for pending or approved combinations. An unresolved source check gives `input: null` and `abstain`.
 2. Use `draft.rules` for the current tender links and `fieldSources` for each work’s amount and completion. Match a numbered `ref` to `observations[].id`. The `applications` list records past uses, including replaced values. Match `workKey` if work numbers have shifted. Editing a field by hand breaks its link; earlier applications remain in the log.
 3. `published` and `recorded` give public references and earlier Linux readings. Check `publicComparisons` for changes to the Molvan example. Its original filing can remain in the report after you replace both figures.
 

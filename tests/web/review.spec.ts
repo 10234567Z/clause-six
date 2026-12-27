@@ -83,6 +83,7 @@ test("an empty threshold needs confirmation before the desk can rule out that op
   await expect(minimum).toBeDisabled();
   await expect(result).toContainText("Too few qualifying works");
   await expect(result).toContainText("Test not met");
+  await expect(result.getByRole("status")).not.toContainText(/accept/i);
   await absent.uncheck();
   await minimum.fill("4800000");
   await expect(result).toContainText("Meets the value test");
@@ -115,6 +116,11 @@ test("resolve a public file by keyboard and preserve the distinction between pub
   const status = result.getByRole("status");
   await expect(result).toBeFocused();
   await expect(status).toContainText("Check the completion date");
+  await result.getByText("See what changes the result", { exact: false }).click();
+  await expect(result.locator("dl > div").filter({ hasText: "20 Nov – 9 Dec 2022" })).toContainText(
+    "Depends on partial years",
+  );
+  await expect(result).toContainText("prorating by day clears the minimum");
   await result.getByRole("button", { name: "Check field" }).press("Enter");
   const completion = page.getByLabel("Completion date or year");
   await expect(completion).toBeFocused();

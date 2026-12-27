@@ -337,6 +337,13 @@ function prioritize(axes: Axis[], results: Uint8Array) {
   return best;
 }
 
+function withFollowUp(check: Check, axes: Axis[]): Check {
+  if (check.settles || axes.length !== 2) return check;
+  const other = axes.find((a) => a.id !== check.id || a.field !== check.field)!;
+  const { id, document, field } = other;
+  return { ...check, followUp: { id, document, field } };
+}
+
 function decide(rule: Case): Decision {
   const { asOf, works, conventions } = rule;
   const start = new Date(shiftTime(asOf, -rule.lookbackYears)).toISOString().slice(0, 10);
@@ -381,7 +388,10 @@ function decide(rule: Case): Decision {
   )
     conventions.splice(1);
   add(null, "Tender", "partialYears", conventions);
-  if (product > BigInt(LIMITS.interpretations)) return largeProduct(rule, window, product, axes.length);
+  if (product > BigInt(LIMITS.interpretations)) {
+    const result = largeProduct(rule, window, product, axes.length);
+    return result.status === "review" ? { ...result, check: withFollowUp(result.check, axes) } : result;
+  }
   const interpretations = Number(product);
   const evidence = { window, interpretations, uncertainFields: axes.length };
   const tables = conventions.map((c) => works.map((w) => choices(w, rule, start, c)));
@@ -423,7 +433,13 @@ function decide(rule: Case): Decision {
   const { check, pass, fail } = prioritize(axes, results);
   const example = (index: number) =>
     witness(rule, conventions[Math.floor(index / perConvention)]!, select(index));
-  return { ...evidence, status: "review", check, pass: example(pass), fail: example(fail) };
+  return {
+    ...evidence,
+    status: "review",
+    check: withFollowUp(check, axes),
+    pass: example(pass),
+    fail: example(fail),
+  };
 }
 
 /** Accepts plain JSON data. Invalid, unsupported or unbounded inputs abstain. */

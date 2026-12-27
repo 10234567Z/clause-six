@@ -31,6 +31,7 @@ test("all 365 dates and both partial-year treatments match independent anniversa
   const result = evaluate({ tender: original, projects: [project] });
   assert.equal(result.status, "review");
   assert.equal(result.check.field, "completionDates");
+  assert.deepEqual(result.check.followUp, { id: null, document: "Tender", field: "partialYears" });
   assert.equal(result.interpretations, 730);
   const days = result.check.outcomes;
   assert.equal(days.length, 365);

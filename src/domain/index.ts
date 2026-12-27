@@ -79,6 +79,8 @@ export interface Check {
    * means more checks are required after that particular resolution. */
   settles: boolean;
   outcomes: { value: string | boolean; meets: boolean | null; band?: AmountBand }[];
+  /** When just one other field is unresolved, it alone decides the null outcomes. */
+  followUp?: Pick<Check, "id" | "document" | "field">;
 }
 
 interface Evidence {

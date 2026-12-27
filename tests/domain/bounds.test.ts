@@ -35,6 +35,7 @@ test("two reported years: every suggested date matches a separate 365 × 365 × 
   assert.equal(r.bounded, true);
   assert.equal(r.interpretations, 365 * 365 * 2);
   assert.equal(r.check.field, "completionDates");
+  assert.equal(r.check.followUp, undefined);
   const which = r.check.id === "A" ? 0 : 1;
   const days = Array.from({ length: 365 }, (_, i) =>
     new Date(Date.UTC(2022, 0, i + 1)).toISOString().slice(0, 10),
@@ -67,6 +68,23 @@ test("two reported years: every suggested date matches a separate 365 × 365 × 
   assert.equal(r.fail.meets, false);
   assert.equal(r.pass.partialYears, r.fail.partialYears);
   assert.deepEqual(r.pass.valuations[1 - which], r.fail.valuations[1 - which]);
+});
+
+test("only name the other work when a date would leave exactly one other field open", () => {
+  const r = evaluate({
+    tender: {
+      ...notice,
+      partialYears: "completed",
+      alternatives: [{ count: 2, minimumRupees: 3600000 }],
+    },
+    projects: [project("A", 2990000), project("B", 2990000)],
+  });
+  assert.equal(r.status, "review");
+  assert.equal(r.bounded, true);
+  assert.equal(r.uncertainFields, 2);
+  const other = r.check.id === "A" ? "B" : "A";
+  assert.deepEqual(r.check.followUp, { id: other, document: other, field: "completionDates" });
+  assert.ok(r.check.outcomes.some((o) => o.meets === null));
 });
 
 test("a missing amount and a missing day preserve all possible positive rupees", () => {

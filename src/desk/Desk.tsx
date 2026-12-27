@@ -259,8 +259,8 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           <div className={s.explain}>
             <h2>What the status means</h2>
             <p>
-              <strong>Accept</strong> · All supplied possibilities give the same answer. The value test
-              may pass or fall short.
+              <strong>Accept or Test not met</strong> · All supplied possibilities agree. The desk shows
+              whether the works meet the value test or fall short.
             </p>
             <p>
               <strong>Review</strong> · A particular value could change the answer. Check the requested

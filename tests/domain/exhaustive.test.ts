@@ -102,11 +102,18 @@ test("3,969 evidence sets: compare proofs, paired witnesses and every proposed n
       };
       const yes = verify(pass, true);
       const no = verify(fail, false);
+      const remaining = [];
       for (const key of ["left", "right"] as const) {
         for (const name of ["certifiedGrossRupees", "completionDates", "qualifies"] as const) {
           assert.equal(yes[key][name] !== no[key][name], key === id && name === field);
+          if ((key !== id || name !== field) && new Set(worlds.map((w) => w[key][name])).size > 1)
+            remaining.push({ id: key, document: key, field: name });
         }
       }
+      assert.deepEqual(
+        check.followUp,
+        remaining.length === 1 && !check.settles ? remaining[0] : undefined,
+      );
       assert.equal(check.outcomes.length, new Set(worlds.map((w) => w[id][field])).size);
       for (const { value, meets } of check.outcomes) {
         const narrowed: typeof worlds = worlds.filter((w) => w[id][field] === value);
