@@ -1,0 +1,222 @@
+/** Opt in: node scripts/browser-citations.ts /private/originals [local-export-base] */
+import { chromium, expect, type Page } from "@playwright/test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { deskValue, isWork, questions, type Field } from "../src/desk/draft.ts";
+import type { packet } from "../src/desk/evidence.ts";
+import { citationScale, type RecordId } from "../src/records/regions.ts";
+import records from "../src/records/sources.json" with { type: "json" };
+
+type Report = ReturnType<typeof packet>;
+const [directory, url = process.env.BASE || "http://127.0.0.1:4173/clause-six/", ...extra] =
+  process.argv.slice(2);
+assert(
+  directory && !extra.length,
+  "Usage: node scripts/browser-citations.ts /private/originals [local-export-base]",
+);
+const base = new URL(url);
+assert(base.protocol === "http:" && ["127.0.0.1", "[::1]", "localhost"].includes(base.hostname));
+assert(!base.username && !base.password && !base.search && !base.hash);
+if (!base.pathname.endsWith("/")) base.pathname += "/";
+
+const order = ["molvan", "november", "january"] as const;
+const pdf = (id: RecordId) => resolve(directory, `${id}.pdf`);
+for (const id of order) {
+  const digest = createHash("sha256")
+    .update(readFileSync(pdf(id)))
+    .digest("hex");
+  assert.equal(digest, records[id].sha256, `${id}: wrong issuer PDF`);
+}
+
+// Explicit expectations independent of the desk's field/region mapping.
+const areas = [
+  { label: "Bid deadline · p. 2", fields: ["submissionEnd"] },
+  { label: "Clause 4 · p. 3", fields: ["one", "two", "three", "years"] },
+  { label: "Clause 6 · p. 3", fields: ["rate"] },
+] as const;
+const filing = [{ label: "Row 4 + headings · p. 238", fields: ["millions", "year"] }] as const;
+const values = {
+  millions: "3.98",
+  year: "2022",
+  one: "4800000",
+  two: "3600000",
+  three: "2400000",
+  years: "7",
+  rate: "7",
+};
+
+async function report(page: Page): Promise<Report> {
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Save report" }).click(),
+  ]);
+  try {
+    return JSON.parse(readFileSync(await file.path(), "utf8"));
+  } finally {
+    await file.delete();
+  }
+}
+
+async function review(page: Page) {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  const field = page.getByLabel("Field to read");
+  const link = page.getByRole("button", { name: /^Link / });
+  const dialogs: string[] = [];
+  page.on("dialog", async (d) => {
+    dialogs.push(d.message());
+    if (d.message().startsWith("Replace the current field")) await d.accept();
+    else await d.dismiss();
+  });
+  async function cancel(name: string, original: Field, text: string) {
+    await entry.fill(text);
+    await button(name).click();
+    assert.match(dialogs.shift() ?? "", /Discard the unlinked transcription/);
+    await expect(entry).toHaveValue(text);
+    await expect(field).toHaveValue(original);
+  }
+
+  const expected: { record: RecordId; region: number; key: Field; entered: string }[] = [];
+  for (const record of order) {
+    const source = records[record];
+    await page.locator('input[accept*="pdf"]').setInputFiles(pdf(record));
+    await expect(page.getByText("Original PDF verified")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText(`${source.title}. Its file hash matches`)).toBeVisible();
+    if (record === "november") {
+      const editor = page.getByRole("group", { name: "Page 1 crop editor" });
+      await editor.press("Enter");
+      await cancel("Next page", "gross", "123456");
+      await expect(editor).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Page", exact: true })).toHaveValue("1");
+      await entry.fill("");
+    }
+    const shortcuts = record === "molvan" ? filing : areas;
+    assert.equal(shortcuts.length, source.regions.length);
+    for (const [region, { label, fields }] of shortcuts.entries()) {
+      const area = source.regions[region];
+      await button(label).click();
+      await expect(button(label)).toHaveAttribute("aria-pressed", "true");
+      const canvas = page.locator("figure canvas");
+      await expect(canvas).toBeVisible({ timeout: 30000 });
+      await expect(canvas).toHaveAttribute("aria-label", area.location);
+      assert.deepEqual(
+        await canvas.evaluate((c: HTMLCanvasElement) => [c.width, c.height]),
+        area.frame,
+      );
+      await expect(field).toHaveValue(fields[0]);
+      assert.deepEqual(
+        await field.locator("option").evaluateAll((opts) => opts.map((o) => o.getAttribute("value"))),
+        fields,
+      );
+      for (const key of fields) {
+        await field.selectOption(key);
+        const entered =
+          key === "submissionEnd" ? (record === "november" ? "19-11-2025" : "31-01-2026") : values[key];
+        if (record === "january" && key === "three") {
+          await cancel(areas[2].label, key, "240000");
+          await expect(button(label)).toHaveAttribute("aria-pressed", "true");
+          await expect(link).toBeDisabled();
+          await expect(page.getByText(/The checked field is/)).toBeVisible();
+          await expect(page.locator("#rule-three")).toHaveValue("2400000");
+        }
+        await entry.fill(entered);
+        await expect(link).toBeEnabled();
+        await link.click();
+        if (record === "january") assert.match(dialogs.shift() ?? "", /Replace the current field/);
+        expected.push({ record, region, key, entered });
+        if (record === "january" && key === "submissionEnd") {
+          const mixed = await report(page);
+          assert.equal(mixed.sourceChecks.length, 1);
+          const [check] = mixed.sourceChecks;
+          assert(check.incompatible && !check.approved);
+          assert.match(check.reason, /different tenders/);
+          assert.deepEqual(mixed.result, { status: "abstain", reason: check.reason });
+          assert.equal(mixed.input, null);
+          await expect(page.locator("#result")).toHaveAttribute("data-status", "abstain");
+          await expect(page.locator("#tender").getByText(check.reason)).toBeVisible();
+          await expect(page.getByRole("checkbox", { name: /same notice and revision/ })).toHaveCount(0);
+        }
+      }
+    }
+    const data = await report(page);
+    assert.equal(data.observations.length, expected.length);
+    for (const [i, { record: id, region, key, entered }] of expected.entries()) {
+      const row = data.observations[i];
+      const area = records[id].regions[region];
+      assert("method" in row && row.method === "manual");
+      assert.equal(row.field, key);
+      assert.equal(row.source.sha256, records[id].sha256);
+      assert.equal(row.source.page, area.page);
+      assert.deepEqual(row.source.box, area.boxes.at(-1));
+      assert.deepEqual(row.source.citation, {
+        record: id,
+        region,
+        ...area,
+        scale: citationScale,
+        renderer: "PDF.js",
+      });
+      const { target } = questions[key];
+      const value = deskValue(key, entered);
+      assert(value);
+      assert.deepEqual(
+        row.applications.map((a) => [a.target, a.method, a.entered, a.value]),
+        [[target, "verified", entered, value]],
+      );
+      if (id === record || isWork(target)) {
+        const cell = isWork(target) ? data.draft.works[0][target] : data.draft.rules[target];
+        assert.deepEqual(cell, { text: value, origin: { kind: "verified", ref: row.id } });
+      }
+    }
+    assert.deepEqual(data.sourceChecks, []);
+    if (record !== "molvan")
+      assert.equal(data.result.status, record === "november" ? "review" : "accept");
+    assert.deepEqual(dialogs, []);
+    await button("Remove document").click();
+    console.log(
+      `${record}: verified shortcuts, manual links and report (${expected.length} total fields)`,
+    );
+  }
+}
+
+const browser = await chromium.launch();
+try {
+  const context = await browser.newContext({ offline: true, serviceWorkers: "block" });
+  const errors: string[] = [];
+  context.on("weberror", (e) => errors.push(e.error().message));
+  await context.routeWebSocket("**/*", (socket) => {
+    errors.push("Unexpected WebSocket");
+    return socket.close();
+  });
+  // Only proxy static files from the loopback export. Never forward browser data or redirects.
+  await context.route("**/*", async (route, req) => {
+    const url = new URL(req.url());
+    const path = url.pathname.slice(base.pathname.length);
+    if (url.href.startsWith(base.href) && req.method() === "HEAD") return route.abort("aborted");
+    // The desk starts read.js to check local cache size. No inference kernels or weights.
+    if (
+      !url.href.startsWith(base.href) ||
+      req.method() !== "GET" ||
+      !/^(review\/|cpu\/read\.js|(?:mark|works)\.svg|_next\/static\/[\w./-]+\.(?:js|css|woff2?)|pdf\/[\w./-]+|(?:(?:review|demo|case|evaluation)\/)?(?:index|__next[\w.-]*)\.txt)$/.test(
+        path,
+      )
+    ) {
+      errors.push(
+        `Unexpected ${req.method()} (${req.resourceType()}) ${url.origin === base.origin ? path : "external"}`,
+      );
+      return route.abort();
+    }
+    url.search = "";
+    const response = await context.request.get(url.href, { maxRedirects: 0 });
+    if (!response.ok()) errors.push(`${path}: HTTP ${response.status()}`);
+    await route.fulfill({ response });
+    await response.dispose();
+  });
+  const page = await context.newPage();
+  await page.goto(new URL("review/", base).href, { waitUntil: "networkidle" });
+  await review(page);
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}
