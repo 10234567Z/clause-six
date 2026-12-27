@@ -63,6 +63,36 @@ export function sweep(items: Trial[]) {
     return { gate, ...metrics(records), failures, seconds: Math.round(seconds * 1000) / 1000 };
   });
 }
+
+/** At the same automatic count as each two-prompt rule, how many errors would
+ * survive if we kept the strongest first answers? Stable sort preserves input
+ * order on ties. Labels are consulted only after ranking. See MATCHED.md. */
+export function equalBudget(items: Trial[]) {
+  const ranked = items
+    .filter((t) => assess(t.task, t.reads, "direct").status === "accept")
+    .sort((a, b) => b.reads[0].margin! - a.reads[0].margin!);
+  const firstErrors = ranked.map((t) => {
+    const v = field(t, "direct");
+    return v.wrong || v.unsupported ? t.id : null;
+  });
+  const allErrors = firstErrors.filter(Boolean).length;
+  return sweep(items)
+    .filter((row) => row.gate !== "direct")
+    .map(({ gate, accepted, errors }) => {
+      if (accepted > ranked.length) throw Error("Automatic count exceeds valid first answers");
+      const failures = firstErrors.slice(0, accepted).filter((id): id is string => id !== null);
+      return {
+        gate,
+        accepted,
+        errors,
+        rankedErrors: failures.length,
+        rankedAccuracy: ratio(accepted - failures.length, accepted),
+        randomErrors: accepted ? ratio(allErrors * accepted, ranked.length) : 0,
+        failures,
+      };
+    });
+}
+
 export function factPairs(rows: Trial[]) {
   const groups = Map.groupBy(rows, (t) => t.label.group);
   const same: Trial[][] = [],

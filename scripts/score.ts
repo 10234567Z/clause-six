@@ -3,7 +3,15 @@ import { join } from "node:path";
 import { fieldGap } from "../src/reading/protocol.ts";
 import { subsets } from "./traces.ts";
 import { trials } from "./trials.ts";
-import { type Trial, field, sweep, factPairs, filingPairs, decisionStudy } from "./scoring.ts";
+import {
+  type Trial,
+  field,
+  sweep,
+  equalBudget,
+  factPairs,
+  filingPairs,
+  decisionStudy,
+} from "./scoring.ts";
 
 const [root = "evidence", scope = "all"] = process.argv.slice(2);
 if (![...subsets, "all"].includes(scope)) throw Error("Invalid scope");
@@ -12,6 +20,7 @@ const data: Record<string, unknown> = {};
 function show(name: string, rows: Trial[]) {
   const scores = sweep(rows);
   data[name] = scores;
+  data[name + "Budget"] = equalBudget(rows);
   console.log(name);
   console.table(scores.map(({ failures: _, ...summary }) => summary));
   data[name + "ById"] = rows.map((t) => {

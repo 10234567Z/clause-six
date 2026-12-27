@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { metrics } from "../../scripts/scoring.ts";
+import { metrics, equalBudget, type Trial } from "../../scripts/scoring.ts";
 
 test("wrong and unsupported acceptance count once; abstention stays in manual load", () => {
   const m = metrics([
@@ -37,4 +37,58 @@ test("a lucky unsupported answer raises numerical accuracy only", () => {
   const m = metrics([{ status: "accept", wrong: false, unsupported: true }]);
   assert.equal(m.numericalAccuracy, 1);
   assert.equal(m.accuracy, 0);
+});
+
+test("matching the queue skips unusable readings, breaks ties stably and includes unsupported guesses", () => {
+  function item(id: string, margin: number, text: string, other: string, erased = false): Trial {
+    const base = {
+      margin,
+      seconds: 1,
+      tokens: 1,
+      truncated: false,
+      prefixCached: false,
+      margins: [margin],
+      logprobs: [-1],
+    };
+    return {
+      id,
+      task: "rupees",
+      sha256: "",
+      promptHash: "",
+      label: { id, group: id, answer: "100", occluded: erased },
+      reads: [
+        { ...base, text },
+        { ...base, text: other, prefixCached: true },
+      ],
+    };
+  }
+  const rows = [
+    item("empty", 7, "unknown", "100"),
+    item("first", 3, "100", "200", true),
+    item("wrong", 2, "300", "100"),
+    item("tie", 2, "100", "100"),
+    item("last", 0.5, "100", "100"),
+  ];
+  const comparison = equalBudget(rows);
+  assert.deepEqual(comparison[0], {
+    gate: 0,
+    accepted: 2,
+    errors: 0,
+    rankedErrors: 2,
+    rankedAccuracy: 0,
+    randomErrors: 1,
+    failures: ["first", "wrong"],
+  });
+  assert.deepEqual(comparison[2], {
+    gate: 2,
+    accepted: 1,
+    errors: 0,
+    rankedErrors: 1,
+    rankedAccuracy: 0,
+    randomErrors: 0.5,
+    failures: ["first"],
+  });
+  assert.equal(comparison[3].rankedAccuracy, null);
+  assert.equal(equalBudget(rows.slice(0, 1))[0].randomErrors, 0);
+  assert.equal(rows[0].id, "empty");
 });
