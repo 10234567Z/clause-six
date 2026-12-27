@@ -64,6 +64,12 @@ generated tokens. The token limit is an upper bound.
    Each greedy read starts from the image prefix alone. The reported margin
    is the smallest gap between the top two token logits, excluding EOS.
    Check the answer against the crop; the margin is uncalibrated.
+4. The desk proposes a gross rupee amount, printed million-rupee figure
+   or calendar year when both complete readings match after normalization.
+   Full dates and tender clauses also require every token gap to reach 2.
+   See [why the operating rules differ](../evaluation/FOLLOWUP.md).
+   Applying a proposal requires an explicit click. Both prompts can agree
+   on the same wrong value.
 
 The worker tries relaxed SIMD (`fused.wasm`) and falls back to standard
 SIMD (`simd.wasm`) if validation fails. Image rendering and floating-point

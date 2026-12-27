@@ -1,4 +1,4 @@
-import { assess, minMargin, type Pair, type Task } from "../reading/protocol";
+import { assess, fieldGap, minMargin, type Pair, type Task } from "../reading/protocol";
 import { Status } from "./Status";
 import s from "./Readings.module.css";
 
@@ -16,7 +16,11 @@ export function Readings({ pair, task }: { pair: Pair; task: Task }) {
     <div className={s.readings}>
       <div className={s.explanation}>
         <Status kind={verdict.status} />
-        <p>{reasons[verdict.reason]}</p>
+        <p>
+          {verdict.reason === "agree" && !fieldGap(task)
+            ? "Both readings give the same value. For this field the gap is shown for reference only."
+            : reasons[verdict.reason]}
+        </p>
       </div>
       <div className={s.answers}>
         {pair.map((read, i) => (

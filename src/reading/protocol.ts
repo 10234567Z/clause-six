@@ -25,6 +25,12 @@ export type Prompt = { prompt: string; max_tokens: number };
 export type Pair = readonly [Reading, Reading];
 export const grossQuestion = "What is the gross value of the completed work in rupees?";
 export const minMargin = 2;
+// See evaluation/FOLLOWUP.md. The gap is still recorded for every task.
+// Use exact agreement on work amounts and years; retain the additional
+// margin requirement for full dates, clause questions and benchmark QA.
+export function fieldGap(task: Task) {
+  return task === "rupees" || task === "decimal" || task === "year" ? 0 : minMargin;
+}
 
 export function prompts(task: Task, question: string): readonly [Prompt, Prompt] {
   const q = question.trim();
@@ -154,7 +160,11 @@ export type Assessment = {
 
 /** Only automatic decisions include an answer. Conflicting hypotheses remain available for review,
  * never as a promise that the true value is in the list. */
-export function assess(task: Task, reads: Pair, threshold: number | "direct" = minMargin): Assessment {
+export function assess(
+  task: Task,
+  reads: Pair,
+  threshold: number | "direct" = fieldGap(task),
+): Assessment {
   const selected = threshold === "direct" ? reads.slice(0, 1) : reads;
   const parsed = selected.map((r) => (r.truncated ? null : normalize(task, r.text)));
   const values = [...new Set(parsed.filter((v): v is string => v !== null))];

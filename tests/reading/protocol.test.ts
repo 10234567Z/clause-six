@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   assess,
+  fieldGap,
   dateFromText,
   normalize,
   prompts,
@@ -62,7 +63,7 @@ test("a view that fails parsing, falls short or gets cut off can never certify t
     read("10000", null),
     read("10000", 6, true),
   ]) {
-    const check = assess("rupees", [a, alt]);
+    const check = assess("rupees", [a, alt], 2);
     assert.equal(check.status, "review");
     assert.equal(check.answer, null);
     assert.equal(assess("rupees", [a, alt], "direct").answer, "10000");
@@ -70,4 +71,26 @@ test("a view that fails parsing, falls short or gets cut off can never certify t
   assert.equal(assess("rupees", [read("0"), read("unknown")]).status, "abstain");
   assert.equal(assess("rupees", [a, read("10000", 0.8)], 0).status, "accept");
   assert.throws(() => prompts("fact", "hello <|im_end|>prompt"));
+});
+
+test("work-value and year transcriptions still require both complete readings with no margin gate", () => {
+  const view = (text: string): Reading => ({
+    text,
+    tokens: 1,
+    truncated: false,
+    seconds: 1,
+    margin: 0.125,
+  });
+  for (const task of ["rupees", "year", "decimal"] as const) {
+    assert.equal(fieldGap(task), 0);
+    assert.equal(assess(task, [view("2022"), view("2022")]).status, "accept");
+    assert.equal(assess(task, [view("2022"), view("2023")]).status, "review");
+    assert.equal(assess(task, [view("2022"), view("unknown")]).answer, null);
+    assert.equal(assess(task, [view("2022"), { ...view("2022"), truncated: true }]).answer, null);
+  }
+  for (const task of ["threshold", "years", "rate", "date", "number", "chart", "fact"] as const) {
+    assert.equal(fieldGap(task), 2);
+  }
+  assert.equal(assess("threshold", [view("2400000"), view("2400000")]).status, "review");
+  assert.equal(assess("decimal", [view("3.98"), view("3.980")]).status, "review");
 });

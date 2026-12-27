@@ -1,4 +1,4 @@
-import { assess, prompts, minMargin, type Pair } from "../reading/protocol.ts";
+import { assess, prompts, fieldGap, type Pair } from "../reading/protocol.ts";
 import { decide, questions, publicWorkNote, type Draft, type Field } from "./draft.ts";
 import { repository, revision } from "../../reader/browser/weights.ts";
 import type { Crop } from "./DocumentPicker.tsx";
@@ -35,7 +35,9 @@ export function packet(draft: Draft, observations: Observation[], now: string) {
     reader: {
       repository,
       revision,
-      minimumTokenGap: minMargin,
+      minimumTokenGap: Object.fromEntries(
+        Object.entries(questions).map(([key, spec]) => [key, fieldGap(spec.task)]),
+      ),
       method: "Two questions on the same 378 px RGB image, greedy decoding",
     },
     published,
@@ -78,6 +80,7 @@ export function packet(draft: Draft, observations: Observation[], now: string) {
               ...run,
               task,
               question,
+              minimumTokenGap: fieldGap(task),
               prompts: prompts(task, question),
               assessment: assess(task, run.pair),
             }

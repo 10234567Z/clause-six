@@ -196,9 +196,15 @@ export function SourcePane({ works, remember, onApply }: Props) {
               </div>
               <Readings task={task} pair={current.run.pair} />
               {accepted ? (
-                <button className="btn small" type="button" onClick={() => apply("patram")}>
-                  Use {display(field, accepted)} <ArrowRight size={16} />
-                </button>
+                <>
+                  <p>
+                    Both prompts can repeat an error. Check the heading, units and value against the
+                    original before using this answer.
+                  </p>
+                  <button className="btn small" type="button" onClick={() => apply("patram")}>
+                    Use {display(field, accepted)} <ArrowRight size={16} />
+                  </button>
+                </>
               ) : assessment?.answer ? (
                 <p>A positive whole-rupee amount is required. Verify the units and value.</p>
               ) : null}
