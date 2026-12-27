@@ -1,0 +1,68 @@
+# The Molvan and Tarapur readings
+
+The public case is a retrospective calculation, separate from all scored
+benchmarks. It combines one reported completed value and calendar year with
+two original deadlines and two sets of experience terms. No participation,
+similarity of scope, certified value, award or subsequent deadline amendment
+is assumed to be established by these documents.
+
+## Reproduce the inputs
+
+Start in the repository root on the [native reader platform](../../reader/README-native.md).
+Use a private directory outside the repository. The extraction script checks
+the SHA-256 of the **whole** original PDF before rendering any page.
+
+```sh
+reader/native/setup.sh --evaluation
+python3 -B reader/native/fetch.py
+export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
+run=$(mktemp -d)
+python3 -Bs scripts/sources.py --out "$run/records"
+cmp evaluation/records/inputs.jsonl "$run/records/inputs.jsonl"
+node scripts/read-sources.ts "$run/records"
+node scripts/check-sources.ts "$run/records"
+```
+
+If the issuer changes a link, pass `--supplied /path/to/originals` to
+`sources.py` with the matching `molvan.pdf`, `november.pdf` and `january.pdf`.
+The [source register](../../src/records/sources.json) contains the issuer links,
+reference numbers, page numbers, crop coordinates and hashes. Keep the
+documents and page images private. The first-response file is created once
+and cannot be overwritten by the inference script.
+
+## What was read
+
+PDFium renders pages at 1.6 pixels per point. Boxes use zero-based pixels
+from top left, with exclusive right and bottom coordinates. Crops are placed
+in the listed order, centred on white without rescaling. For the filing,
+this places the two column headings over the cells of row 4, skipping other
+rows. No text is transcribed into the image. The [manifest](inputs.jsonl)
+lists the resulting seven PNG hashes and the fourteen field questions.
+Two [prompts](../../src/reading/protocol.ts) are derived from each question.
+Neither source values nor labels enter the reader.
+
+In the browser, choose an original PDF on the review desk. A fingerprint
+match enables shortcuts to the same boxes. The desk uses PDF.js. Its text
+rendering can differ from PDFium, even when the source file, page and
+coordinates match. A local read records the hash of the actual 378 × 378
+RGB model input, along with its answers and elapsed time.
+
+## Independent reference
+
+The amounts and dates in the comparison come from checking the originals.
+They remain separate from the model answers:
+
+- **Krishna Buildspace, PDF p. 238, printed p. 231, row 4.** The reported
+  work-completed value is ₹3.98 million (₹39,80,000), year 2022. A calendar
+  day is absent. The filing, dated 30 December 2025, postdates the November
+  submission window.
+- **BARC Tarapur, both notices, PDF p. 2 item x and p. 3 clauses 4–6.**
+  The original due dates are 19 November 2025 and 31 January 2026. Each
+  requires ₹48 lakh for one work, ₹36 lakh each for two, or ₹24 lakh each
+  for three. A seven-year window ends on the day before submission. The
+  simple annual enhancement rate is 7%. The partial-year treatment is open.
+
+The verifier prints both raw readings, the automatic status, the normalised
+value where accepted and the checked reference. It never substitutes a
+reference into a declined reading. See the [case calculations](../../src/records/case.ts)
+and [source terms](../../THIRD_PARTY.md).

@@ -5,6 +5,7 @@ export const deadlines = { november: "2025-11-19", january: "2026-01-31" } as co
 export type Notice = keyof typeof deadlines;
 export const notices = Object.keys(deadlines) as Notice[];
 export const baseAmount = 3980000;
+export const printedMillions = "3.98";
 export const requirement = 4800000;
 export const filingYear = 2022;
 export const dateGap = (Date.parse(deadlines.january) - Date.parse(deadlines.november)) / 86400000;
