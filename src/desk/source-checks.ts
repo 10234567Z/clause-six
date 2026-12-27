@@ -29,6 +29,7 @@ const labels: Record<Target, string> = {
 export type SourceCheck = {
   workKey: number | null;
   id: string;
+  incompatible: boolean;
   approved: boolean;
   documents: (Document & { fields: string[] })[];
   reason: string;
@@ -68,12 +69,22 @@ export function sourceChecks(draft: Draft, observations: readonly Observation[])
     const pages = [...documents.values()];
     const count = workKey === null ? new Set(pages.map((doc) => doc.sha256)).size : pages.length;
     if (count < 2) return;
+    // The two BARC notices have identical amount rules but different tender
+    // references. No reviewer confirmation can turn them into one notice.
+    const incompatible =
+      workKey === null &&
+      [records.january, records.november].every((record) =>
+        pages.some((doc) => doc.sha256 === record.sha256),
+      );
     const id = JSON.stringify([workKey, reference, links]);
     checks.push({
       workKey,
-      reason,
+      reason: incompatible
+        ? "The November and January BARC notices are different tenders. Choose one notice and replace the conflicting links."
+        : reason,
       id,
-      approved: draft.confirmedSources.includes(id),
+      incompatible,
+      approved: !incompatible && draft.confirmedSources.includes(id),
       documents: pages,
     });
   }
@@ -95,7 +106,10 @@ export function sourceChecks(draft: Draft, observations: readonly Observation[])
 
 export function confirmSources(draft: Draft, check: SourceCheck, approved: boolean): Draft {
   const remaining = draft.confirmedSources.filter((id) => id !== check.id);
-  return { ...draft, confirmedSources: approved ? [...remaining, check.id] : remaining };
+  return {
+    ...draft,
+    confirmedSources: approved && !check.incompatible ? [...remaining, check.id] : remaining,
+  };
 }
 
 /** Drop obsolete approvals even when an edit removes the last mixed link.

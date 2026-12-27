@@ -235,6 +235,10 @@ test("a new document starts in rupees and removing a work never redirects a pend
   await work.selectOption("2");
   const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
   await entry.fill("3980000");
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("button", { name: "Remove work 2" }).click();
+  await expect(entry).toHaveValue("3980000");
+  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Remove work 2" }).click();
   await expect(page.getByText(/That work was removed/)).toBeVisible();
   await expect(entry).toHaveCount(0);
@@ -357,4 +361,41 @@ test("reset protects the unlinked text and still offers a blank new review", asy
   await reset.click();
   await expect(input).toHaveCount(0);
   await expect(page.locator("#result")).toHaveAttribute("data-status", "blank");
+});
+
+test("crop edits, replacement and rotation guard an unfinished transcription", async ({ page }) => {
+  await page.goto("review/");
+  const png = await page.evaluate(() => document.createElement("canvas").toDataURL().split(",")[1]);
+  const choose = (name: string) =>
+    page.locator('input[accept*="pdf"]').setInputFiles({
+      name,
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    });
+  await choose("first.png");
+  const box = page.getByRole("group", { name: "Page 1 crop editor" });
+  await box.press("Enter");
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await entry.fill("95502");
+  for (const attempt of [
+    () => box.press("ArrowLeft"),
+    () => box.press("Shift+ArrowUp"),
+    () => box.press("Escape"),
+    () => box.click({ position: { x: 10, y: 10 } }),
+    () => page.getByRole("button", { name: "Clear selection" }).click(),
+    () => page.getByRole("button", { name: "Use whole image" }).click(),
+    () => page.getByRole("button", { name: "Rotate page clockwise" }).click(),
+    () => choose("second.png"),
+  ]) {
+    const dismissed = page.waitForEvent("dialog").then(async (d) => {
+      expect(d.message()).toMatch(/unlinked transcription/);
+      await d.dismiss();
+    });
+    await Promise.all([attempt(), dismissed]);
+    await expect(entry).toHaveValue("95502");
+    await expect(page.getByText("first.png")).toBeVisible();
+  }
+  page.once("dialog", (d) => d.accept());
+  await box.press("ArrowRight");
+  await expect(entry).toHaveValue("");
 });

@@ -5,8 +5,16 @@ import {
   type DecisionInput,
   type Project,
 } from "../domain/index.ts";
-import { normalize, dateFromText, rupees, grossQuestion, type Task } from "../reading/protocol.ts";
-import { barc, comparison, type Notice } from "../records/case.ts";
+import {
+  assess,
+  normalize,
+  dateFromText,
+  rupees,
+  grossQuestion,
+  type Task,
+} from "../reading/protocol.ts";
+import { barc, baseAmount, comparison, filingYear, type Notice } from "../records/case.ts";
+import records from "../records/sources.json" with { type: "json" };
 import { amountSelections } from "./amount-sources.ts";
 import { sourceChecks } from "./source-checks.ts";
 import type { Observation } from "./evidence.ts";
@@ -246,6 +254,69 @@ export function deskValue(field: Field, text: string) {
   return amount > 0n ? String(amount) : null;
 }
 
+function reference(record: keyof typeof records, target: Target) {
+  if (isWork(target))
+    return record === "molvan" ? String(target === "gross" ? baseAmount : filingYear) : null;
+  return record === "molvan" ? null : tenderRules(record)[target].text;
+}
+
+/** Check against the registered field only after inference. The filing
+ * includes other works; its reference applies to the row shortcut alone.
+ * Each of the two notices has a unique set of these tender terms. */
+export function checkedReference(source: Observation["source"], field: Field) {
+  const { citation, sha256 } = source;
+  const { target } = questions[field];
+  if (citation) return reference(citation.record, target);
+  if (!isWork(target)) {
+    for (const key of ["january", "november"] as const)
+      if (records[key].sha256 === sha256) return reference(key, target);
+  }
+  return null;
+}
+
+function matchesSelection(row: Observation) {
+  const { field, source } = row;
+  const { citation, width, height, rotation, sha256, page, box } = source;
+  if (!citation) return true;
+  const original = records[citation.record];
+  const area = original.regions[citation.region];
+  if (
+    !area ||
+    original.sha256 !== sha256 ||
+    page !== area.page ||
+    rotation !== 0 ||
+    width !== area.frame[0] ||
+    height !== area.frame[1] ||
+    !area.boxes.at(-1)!.every((n, i) => n === box[i])
+  )
+    return false;
+  const { task, question } = questions[field];
+  return area.questions.some(([, t, q]) => t === task && q === question);
+}
+
+export function linkProblem(cell: Cell, target: Target, log: ReadonlyMap<number, Observation>) {
+  const { origin, text } = cell;
+  if (!origin || origin.kind === "manual") return null;
+  const mismatch =
+    "The linked value conflicts with the checked field. Verify the original or enter an unlinked assumption.";
+  if (origin.kind === "published") return text === reference(origin.record, target) ? null : mismatch;
+  const row = log.get(origin.ref);
+  if (!row || questions[row.field].target !== target || !matchesSelection(row))
+    return "Link a valid selection from the source log.";
+  if (origin.kind === "open")
+    return target === "gross" && text === ""
+      ? null
+      : "Only a blank gross value can be marked unreadable.";
+  const expected = checkedReference(row.source, row.field);
+  if (expected !== null && text !== expected) return mismatch;
+  if (origin.kind === "patram") {
+    const answer = row.run && assess(questions[row.field].task, row.run.pair).answer;
+    if (!answer || deskValue(row.field, answer) !== text)
+      return "This link requires a matching, accepted Patram reading. Check the source log.";
+  }
+  return null;
+}
+
 type Answer = { input: DecisionInput | null; result: Decision };
 function decline(reason: string): Answer {
   return { input: null, result: { status: "abstain", reason } };
@@ -287,18 +358,15 @@ export function decide(draft: Draft, observations: readonly Observation[] = []):
   const log = new Map(observations.map((o) => [o.id, o]));
   if (log.size !== observations.length)
     return decline("Duplicate source numbers. Check the source log.");
-  const linked = (cell: Cell, target: Target) => {
-    const origin = cell.origin;
-    if (!origin || !("ref" in origin)) return true;
-    const row = log.get(origin.ref);
-    return !!row && questions[row.field].target === target;
-  };
-  for (const k of ruleKeys)
-    if (!linked(rules[k], k)) return decline(`Link a valid selection for ${questions[k].title}.`);
+  for (const k of ruleKeys) {
+    const problem = linkProblem(rules[k], k, log);
+    if (problem) return decline(`${questions[k].title}: ${problem}`);
+  }
   for (const [i, w] of works.entries()) {
-    if (!linked(w.completion, "completion"))
-      return decline(`Work ${i + 1}: link a valid completion selection.`);
-    if (!linked(w.gross, "gross")) return decline(`Work ${i + 1}: link a valid amount selection.`);
+    for (const key of ["gross", "completion"] as const) {
+      const problem = linkProblem(w[key], key, log);
+      if (problem) return decline(`Work ${i + 1} ${key}: ${problem}`);
+    }
     const origin = w.gross.origin;
     const molvan = w.basis === "molvan" || (origin?.kind === "published" && origin.record === "molvan");
     const ref = origin && "ref" in origin ? origin.ref : undefined;

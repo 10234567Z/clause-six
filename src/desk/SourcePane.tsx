@@ -9,6 +9,7 @@ import { fieldsFor, registeredArea } from "../records/regions";
 import { DocumentPicker, type Crop } from "./DocumentPicker";
 import { Model } from "./Model";
 import {
+  checkedReference,
   deskValue,
   isWork,
   questions,
@@ -28,7 +29,7 @@ type Props = {
   remember: (crop: Crop, field: Field, run?: Observation["run"]) => Observation;
   confirmLink: (target: Target, key: number) => boolean;
   onBusy: (busy: boolean) => void;
-  onPending: (pending: boolean) => void;
+  onPending: (pending: number | "notice" | null) => void;
   onApply: (
     target: Target,
     key: number,
@@ -61,6 +62,14 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
   const assessment = pair ? assess(task, pair) : null;
   const accepted = assessment?.answer ? deskValue(field, assessment.answer) : null;
   const checked = deskValue(field, entry);
+  const expected = crop ? checkedReference(crop, field) : null;
+  const conflict = (value: string | null) => !!value && !!expected && value !== expected;
+  const warning = expected && (
+    <p role="alert">
+      The checked field is {display(field, expected)}. Verify the original before linking. To test
+      another value, edit it directly in {isWork(target) ? "Completed work" : "Tender terms"}.
+    </p>
+  );
   const reading = reader.state === "reading";
   function reset() {
     type("");
@@ -72,7 +81,9 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
     if (missingWork) reset();
   }, [missingWork]);
   useEffect(() => onBusy(reader.busy), [reader.busy, onBusy]);
-  useEffect(() => onPending(pending), [pending, onPending]);
+  useEffect(() => {
+    onPending(pending ? (isWork(target) ? record : "notice") : null);
+  }, [pending, target, record, onPending]);
   function discardEntry() {
     return !pending || window.confirm("Discard the unlinked transcription for this selection?");
   }
@@ -94,7 +105,12 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
     const text = kind === "patram" ? accepted : kind === "verified" ? checked : "";
     // A completed model reading always has a log entry. A manual selection
     // only enters the report if the reviewer actually chooses to link it.
-    if (text === null || (kind !== "verified" && !discardEntry()) || !confirmLink(target, record))
+    if (
+      text === null ||
+      conflict(text) ||
+      (kind !== "verified" && !discardEntry()) ||
+      !confirmLink(target, record)
+    )
       return;
     const obs = current ?? remember(crop, field);
     setCurrent(obs);
@@ -244,7 +260,9 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
                 {current.run.prefixCached ? " · reused image context" : ""}
               </div>
               <Readings task={task} pair={current.run.pair} />
-              {accepted ? (
+              {conflict(accepted) ? (
+                warning
+              ) : accepted ? (
                 <>
                   <p>
                     Both prompts can repeat an error. Check the heading, units and value against the
@@ -277,11 +295,13 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
                 }}
               />
             </label>
-            {pending && (
-              <p>
-                Link this text before changing the selection. Unlinked text stays out of the report.
-              </p>
-            )}
+            {conflict(checked)
+              ? warning
+              : pending && (
+                  <p>
+                    Link this text before changing the selection. Unlinked text stays out of the report.
+                  </p>
+                )}
             {entry && !checked && (
               <p role="alert">
                 Check the format and units. Dates need a full year; amounts must be positive.
@@ -291,7 +311,7 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
               <button
                 className="btn small alt"
                 type="button"
-                disabled={!checked}
+                disabled={!checked || conflict(checked)}
                 onClick={() => apply("verified")}
               >
                 {checked ? `Link ${display(field, checked)}` : "Link transcription"}{" "}

@@ -28,7 +28,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
   const [exported, saved] = useState(false);
   const [dirty, edit] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<number | "notice" | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const empty =
     !rows.length &&
@@ -103,7 +103,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
     edit(false);
     saved(false);
     setBusy(false);
-    setPending(false);
+    setPending(null);
     newSession((s) => s + 1);
     const url = new URL(location.href);
     if (file) url.searchParams.set("file", file);
@@ -265,7 +265,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           </div>
         </div>
         <div className={s.stack}>
-          <Criteria draft={draft} change={modify} checks={checks} />
+          <Criteria draft={draft} change={modify} checks={checks} pending={pending} />
           <div className={s.complete}>
             <p>Results update as you type. Check every source before acting on the comparison.</p>
             <button type="button" className="btn" onClick={go}>

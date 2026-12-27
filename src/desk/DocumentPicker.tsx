@@ -34,7 +34,7 @@ export type Crop = {
   /** If present, box is the last (value) rectangle. The citation includes any extra heading. */
   citation?: Selection;
 };
-type Props = { onChange: (value: Crop | null) => void; disabled: boolean };
+type Props = { onChange: (value: Crop | null) => void; disabled: boolean; canReplace: () => boolean };
 type Box = Crop["box"];
 type Grip = "nw" | "ne" | "se" | "sw";
 type Drag = {
@@ -50,7 +50,7 @@ export function DocumentPicker({
   disabled,
   onReplace,
   canReplace,
-}: Props & { onReplace: () => void; canReplace: () => boolean }) {
+}: Props & { onReplace: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [item, setItem] = useState<{ file: File | null; id: number }>({ file: null, id: 0 });
   const [dragging, setDragging] = useState(false);
@@ -103,7 +103,8 @@ export function DocumentPicker({
             <FolderOpen size={26} strokeWidth={1.7} />
           </span>
           <strong>Drop a document here</strong>
-          <span>PDF, PNG, JPEG or WebP · up to 128 MB</span>
+          <span>PDF or still PNG, JPEG or WebP · up to 128 MB</span>
+          <span>Images: 40 megapixels, 12,000 px per side</span>
           <span className={styles.choose}>Choose file</span>
         </button>
       ) : (
@@ -126,7 +127,7 @@ export function DocumentPicker({
               <X />
             </button>
           </div>
-          <Document key={item.id} file={item.file} disabled={disabled} onChange={onChange} />
+          <Document key={item.id} file={item.file} {...{ disabled, onChange, canReplace }} />
         </>
       )}
       {error && <ErrorText message={error} />}
@@ -153,7 +154,7 @@ function Loading({ label }: { label: string }) {
   );
 }
 
-function Document({ file, disabled, onChange }: Props & { file: File }) {
+function Document({ file, disabled, onChange, canReplace }: Props & { file: File }) {
   const [source, setSource] = useState<Source>();
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
@@ -183,7 +184,7 @@ function Document({ file, disabled, onChange }: Props & { file: File }) {
   function go(next: number) {
     const bad = !Number.isInteger(next) || next < 1 || next > pages;
     setInvalid(bad);
-    if (bad || next === page || disabled) return;
+    if (bad || next === page || disabled || !canReplace()) return;
     onChange(null);
     setPage(next);
     setRotation(0);
@@ -196,7 +197,7 @@ function Document({ file, disabled, onChange }: Props & { file: File }) {
           index={index}
           disabled={disabled}
           choose={(next) => {
-            if (next === index) return;
+            if (next === index || !canReplace()) return;
             onChange(null);
             choose(next);
           }}
@@ -268,6 +269,7 @@ function Document({ file, disabled, onChange }: Props & { file: File }) {
               title="Rotate page clockwise"
               disabled={disabled}
               onClick={() => {
+                if (!canReplace()) return;
                 onChange(null);
                 setRotation((rotation + 90) % 360);
               }}
@@ -280,7 +282,7 @@ function Document({ file, disabled, onChange }: Props & { file: File }) {
           )}
           <Editor
             key={`${page}:${rotation}`}
-            {...{ source, page, rotation, disabled, onChange }}
+            {...{ source, page, rotation, disabled, onChange, canReplace }}
             name={file.name}
           />
         </>
@@ -307,6 +309,7 @@ function Editor({
   name,
   onChange,
   disabled,
+  canReplace,
 }: Props & { source: Source; page: number; rotation: number; name: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
@@ -337,6 +340,9 @@ function Editor({
   }, [source, page, rotation]);
 
   function commit(next: Box | null) {
+    // Pointer edits already cleared the old selection when the drag began.
+    // Buttons and keyboard edits can still have an unlinked transcription.
+    if (!drag.current && !canReplace()) return;
     drag.current = null;
     setNotice("");
     if (next) {
@@ -379,6 +385,7 @@ function Editor({
   }
   function start(e: PointerEvent<HTMLDivElement>) {
     if (disabled || drag.current || e.button !== 0 || !e.isPrimary) return;
+    if (!pan && !canReplace()) return;
     e.currentTarget.focus({ preventScroll: true });
     e.currentTarget.setPointerCapture(e.pointerId);
     if (pan) {

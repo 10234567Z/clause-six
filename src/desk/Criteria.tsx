@@ -19,7 +19,12 @@ import {
 } from "./draft";
 import s from "./Criteria.module.css";
 
-type Props = { draft: Draft; change: (draft: Draft) => void; checks: SourceCheck[] };
+type Props = {
+  draft: Draft;
+  change: (draft: Draft) => void;
+  checks: SourceCheck[];
+  pending: number | "notice" | null;
+};
 function MatchSources({
   check,
   draft,
@@ -36,16 +41,20 @@ function MatchSources({
           {fields.join(", ")}: <bdi>{name}</bdi> · p. {page} · {sha256.slice(0, 10)}
         </p>
       ))}
-      <label className={s.tick}>
-        <input
-          type="checkbox"
-          checked={check.approved}
-          onChange={(e) => change(confirmSources(draft, check, e.target.checked))}
-        />
-        {check.workKey === null
-          ? "I’ve verified that these terms apply to the same notice and revision."
-          : "I’ve verified that these sources describe the same work."}
-      </label>
+      {check.incompatible ? (
+        <p>{check.reason}</p>
+      ) : (
+        <label className={s.tick}>
+          <input
+            type="checkbox"
+            checked={check.approved}
+            onChange={(e) => change(confirmSources(draft, check, e.target.checked))}
+          />
+          {check.workKey === null
+            ? "I’ve verified that these terms apply to the same notice and revision."
+            : "I’ve verified that these sources describe the same work."}
+        </label>
+      )}
     </div>
   );
 }
@@ -110,7 +119,7 @@ function TextField({
     </div>
   );
 }
-export function Criteria({ draft, change, checks }: Props) {
+export function Criteria({ draft, change, checks, pending }: Props) {
   const { rules, works } = draft;
   function choose(notice: Draft["notice"]) {
     if (
@@ -240,8 +249,14 @@ export function Criteria({ draft, change, checks }: Props) {
                   aria-label={`Remove work ${i + 1}`}
                   onClick={() => {
                     if (
-                      (w.reference || w.gross.text || w.completion.text) &&
-                      !window.confirm(`Remove work ${i + 1} from the amount test?`)
+                      (w.reference ||
+                        w.gross.text ||
+                        w.completion.text ||
+                        w.open ||
+                        pending === w.key) &&
+                      !window.confirm(
+                        `Remove work ${i + 1} from the amount test${pending === w.key ? " and discard its unlinked transcription" : ""}?`,
+                      )
                     )
                       return;
                     change({ ...draft, works: works.filter((v) => v !== w), independent: false });

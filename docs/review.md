@@ -22,7 +22,8 @@ Files can be up to 128 MB. For a still PNG, JPEG or WebP image, the limits are 4
 
 ### Check which sources are being combined
 
-- **Different notice files**: verify that every linked term applies to the same notice and revision. The November and January notices are separate tenders, even where their figures match. Replace a mismatched term before proceeding.
+- A cited shortcut must match its checked field. This also applies to notice terms selected by hand from either recognized BARC original. A conflicting transcription or model answer cannot be linked. To explore a hypothetical change, edit the corresponding input under **Tender terms** or **Completed work**. This removes the link. Other hand-selected work rows have no such reference check.
+- **Different notice files**: verify that every linked term applies to the same notice and revision. The desk prevents combining the two recognized BARC notices, even where their figures match. Replace a mismatched term before proceeding.
 - **Different source pages or files**: verify that the amount and completion describe the same work. Check the names, page numbers and file fingerprints beside the checkbox. The desk compares file contents by SHA-256, so renaming a file does not change its identity.
 - Leave a check unticked if you cannot verify it. The desk shows **More evidence needed**. Changing a link, its value or the work’s name requires a fresh confirmation if the sources still differ. Check the row yourself: the desk cannot establish whether two fields on one page belong to the same work or whether a value **Entered by hand** came from the right document.
 - Use a separate amount selection for each work. Reusing an amount selection or substantially overlapping another can block the result. If several works share a page, give each a distinct **Work name or document reference**. After removing a selected work, choose another under **Apply to** before linking.
@@ -33,7 +34,7 @@ Choose **Set up Patram to read** in a recent desktop browser with workers and We
 
 Choose **Read with Patram** for each field. Compare both answers, units and heading with the PDF before clicking **Use**. Two complete readings must agree after normalization; dates and tender terms also require a minimum token gap of 2. Agreement can still be wrong. If no proposal appears, try a clearer selection or **Verify from the original** and link your transcription.
 
-**Stop** interrupts setup or a read and releases the reader. **Close reader** releases a ready reader. Earlier completed readings stay in the log, including proposals you never use. Cancelling a replacement leaves the current field intact. An unlinked manual transcription stays out of the report.
+**Stop** interrupts setup or a read and releases the reader. **Close reader** releases a ready reader. While open, the worker retains the last resized selection and its model context in memory for reuse, even after removing the document. Close the reader to release them. Earlier completed readings stay in the log, including proposals you never use. Cancelling a replacement leaves the current field intact. An unlinked manual transcription stays out of the report.
 
 In **Source log**, **File SHA-256** identifies the original bytes. **Model input SHA-256** identifies the resized 378 × 378 RGB pixels. The [recorded readings](../evaluation/records/README.md) instead hash PNG crops rendered with PDFium. Browser PDF.js rendering can differ even for identical source files. Compare like hashes only.
 
