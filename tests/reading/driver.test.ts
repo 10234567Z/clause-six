@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -63,6 +64,53 @@ test("prerequisite checks never call the downloader or use Python with assertion
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /PYTHONOPTIMIZE|CPython 3\.14|Required command not found/);
   assert.doesNotMatch(result.stderr + result.stdout, /unexpected download|New evaluation directory/);
+});
+
+test("host checks reject unusable cache paths without creating directories", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "clause-six-directory-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const block = join(folder, "file");
+  const cache = join(folder, "new");
+  writeFileSync(block, "keep");
+  const env = { ...process.env, HOME: folder, XDG_CACHE_HOME: cache, PATRAM_DEPS: join(cache, "deps") };
+  for (const [overrides, reason] of [
+    [{ XDG_CACHE_HOME: block }, /accessible directory for downloaded inputs/],
+    [{ PATRAM_DEPS: `${cache}:other` }, /without a colon/],
+  ] as const) {
+    const result = spawnSync("sh", ["scripts/evaluate.sh", "--check"], {
+      env: { ...env, ...overrides },
+      encoding: "utf8",
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, reason);
+    assert.equal(existsSync(cache), false);
+  }
+  assert.equal(readFileSync(block, "utf8"), "keep");
+});
+
+test("offline inference detects a missing runtime before reading any weights or writing answers", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "clause-six-runtime-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const env = {
+    ...process.env,
+    HOME: folder,
+    XDG_CACHE_HOME: folder,
+    PATRAM_DEPS: join(folder, "deps"),
+  };
+  const run = (args: string[], extra = {}) =>
+    spawnSync("sh", ["scripts/evaluate.sh", ...args], {
+      env: { ...env, ...extra },
+      encoding: "utf8",
+    });
+  // The web app and offline score replay do not require the native Linux host.
+  if (run(["--check"]).status !== 0) return t.skip("Unsupported native CPU host");
+  assert.match(run(["--check"], { PYTHONSAFEPATH: "1" }).stderr, /PYTHONSAFEPATH/);
+  assert.match(run(["--check"], { PATRAM_THREADS: "0" }).stderr, /PATRAM_THREADS/);
+  const result = run(["--prepared", folder, "stress"]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Native runtime unavailable/);
+  assert.doesNotMatch(result.stdout, /Using prepared inputs/);
+  for (const name of [".cache", "deps", "stress"]) assert.equal(existsSync(join(folder, name)), false);
 });
 
 test("spot preflight verifies the ID before installing dependencies or launching Patram", () => {

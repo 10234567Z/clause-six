@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 deps=${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}
+case "$deps" in *:*) echo "PATRAM_DEPS must be one directory without a colon" >&2; exit 1 ;; esac
 case "$deps" in /*) ;; *) echo "PATRAM_DEPS must be absolute" >&2; exit 1 ;; esac
 case "${1:-}" in
     --offline-check) tools="python3 grep" ;;
@@ -13,24 +14,12 @@ esac
 for tool in $tools; do
     command -v "$tool" >/dev/null || { echo "Required command not found: $tool" >&2; exit 1; }
 done
-# Check the ABI of the pinned wheels before downloading anything. Python -O
-# disables input assertions in the evaluation generators.
-python3 -Bs - <<'PY'
-import os, sys, sysconfig
-if sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 14) or sysconfig.get_config_var("Py_GIL_DISABLED"):
-    sys.exit("Use standard GIL CPython 3.14 as python3")
-if sys.flags.optimize:
-    sys.exit("Enable Python assertions: unset PYTHONOPTIMIZE")
-if sys.platform != "linux" or os.uname().machine != "x86_64" or sys.maxsize < 2**32:
-    sys.exit("Use 64-bit x86 Linux")
-try:
-    family, version = (os.confstr("CS_GNU_LIBC_VERSION") or "").split()
-    supported = family == "glibc" and tuple(map(int, version.split("."))) >= (2, 28)
-except (AttributeError, OSError, ValueError):
-    supported = False
-if not supported:
-    sys.exit("The pinned wheels require glibc 2.28 or newer")
-PY
+# Verify the installed runtime before offline model verification can take
+# minutes or the driver can create an exclusive predictions file.
+preflight() {
+    PYTHONPATH="$deps" OPENBLAS_NUM_THREADS=1 python3 -Bs preflight.py "$1"
+}
+preflight "${1:-install}"
 grep -qw avx2 /proc/cpuinfo && grep -qw fma /proc/cpuinfo || { echo "Requires AVX2 and FMA" >&2; exit 1; }
 case "${1:-}" in --check|--offline-check) echo "Native CPU and Python prerequisites passed."; exit 0 ;; esac
 mkdir -p "$deps"
@@ -63,3 +52,4 @@ EOF
 export ZIG_GLOBAL_CACHE_DIR="$tmp/cache"
 "$tmp/compiler/ziglang/zig" cc -O3 -mavx2 -mfma -fPIC -shared affine.c -o "$tmp/affine.so"
 mv "$tmp/affine.so" "$deps/affine.so"
+preflight --offline-check

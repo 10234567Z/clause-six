@@ -43,8 +43,17 @@ private_path() {
     case "$1" in /*) ;; *) echo "Use an absolute path for $2" >&2; exit 1 ;; esac
     resolved=$(realpath -m "$1") || { echo "Check $2 and GNU realpath" >&2; exit 1; }
     case "$resolved/" in "$(pwd -P)/"*) echo "Keep $2 outside the checkout" >&2; exit 1 ;; esac
+    # Check the existing parent without creating a cache on --check.
+    parent=$resolved
+    while [ ! -e "$parent" ] && [ "$parent" != "/" ]; do parent=${parent%/*}; parent=${parent:-/}; done
+    if [ ! -d "$parent" ] || [ ! -x "$parent" ] || [ ! -r "$parent" ]; then
+        echo "Use an accessible directory for $2: $parent" >&2; exit 1
+    fi
+    if [ "${3:-write}" = write ] && [ ! -w "$parent" ]; then
+        echo "Use a writable directory for $2: $parent" >&2; exit 1
+    fi
 }
-private_path "$PYTHONPATH" "native dependencies"
+private_path "$PYTHONPATH" "native dependencies" read
 private_path "$HOME/.cache/clause-six-model" "the model cache"
 if [ -n "$prepared" ]; then
     private_path "$prepared" "prepared inputs"

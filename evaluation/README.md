@@ -50,8 +50,9 @@ as `python3`, `sh`, `curl`, `grep` and GNU coreutils (including `sha256sum`,
 `mktemp` and `realpath -m/-e`). The pinned Zig wheel includes C headers. Allow about
 5 GB for the [native reader](../reader/README-native.md) plus space for
 builds, datasets and run directories. Use one worker at a time on an 8 GB
-machine. `PATRAM_THREADS` defaults to 6. Leave Python assertions enabled.
-Check the host and cache paths without downloading files or installing packages:
+machine. `PATRAM_THREADS` defaults to 6. Leave `PYTHONOPTIMIZE` and
+`PYTHONSAFEPATH` unset. Check the host and the nearest existing cache
+directories without downloading files or installing packages:
 
 ```sh
 npm run evaluate -- --check
@@ -81,7 +82,10 @@ A spot check reads the image twice with the specified
 prompts and a fresh visual prefix. It writes `<scope>/spot-ID.jsonl` and
 compares raw text, automatic answer, status and reason with the published
 pair. A difference gives a nonzero exit. It does not compare wall time,
-prefix reuse or floating-point scores. No labels go into inference.
+prefix reuse or floating-point scores. CPU instructions, BLAS and thread
+count can affect FP32 rounding and change a greedy choice, especially at
+small gaps. A spot check fails on a changed answer even when the reference
+score would be the same. No labels go into inference.
 
 [The driver](../scripts/evaluate.sh) installs hash-pinned wheels and builds
 `affine.so` for a new run, then prints a fresh private run directory. It
@@ -125,8 +129,9 @@ Set `run` to that directory and, even after disconnecting, run:
 npm run evaluate -- --prepared "$run"
 ```
 
-This checks the cached model, rechecks the input manifests and image hashes
-and runs inference and scoring. A spot check can use the same directory:
+This imports the installed NumPy, Pillow and tokenizers versions and loads
+`affine.so` before checking the cached model. It then verifies inputs and
+image hashes and runs inference and scoring. A spot check can use the same directory:
 `npm run evaluate -- --prepared "$run" --spot work-02-stress stress`.
 For the unscored walkthrough, use `records` on both preparation and inference
 commands. Do not reuse an output name. A complete second run requires a
@@ -134,16 +139,19 @@ fresh copy of the prepared inputs with no predictions.
 
 ## Caches
 
-Use absolute private paths outside the checkout and a new or empty output
-directory for each issuer set. The driver uses
+Use absolute private paths outside the checkout. The model cache needs write
+access for its lock even offline. New runs and downloaded inputs also need
+writable directories. Use a new or empty output directory for each issuer
+set. The driver uses
 `cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six` for `eval.XXXXXXXX` run
 directories and Parquets. The dependency and model defaults are independent
 of `XDG_CACHE_HOME`.
 
 - **Runtime:** run `reader/native/setup.sh --evaluation` while online. Keep
   `${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}` including `affine.so`.
-  [Setup](../reader/native/setup.sh) pins NumPy, Pillow, tokenizers, DuckDB,
-  PDFium and the build tools.
+  Use a single path without a colon on a filesystem that permits execution.
+  [Setup](../reader/native/setup.sh) pins [specific wheels](../reader/README-native.md#implementation-and-sources)
+  for NumPy, Pillow, tokenizers, DuckDB, PDFium and the build tools.
 - **Model:** populate `$HOME/.cache/clause-six-model` with
   `python3 -B reader/native/fetch.py`. Verify the complete cache offline with
   `python3 -B reader/native/fetch.py --offline`. The benchmark uses this default path.
@@ -166,6 +174,12 @@ Parquets. Set `FONTS` to the directory containing the four files and
 set -eu
 umask 077
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six
+mkdir -p "$cache"
+for path in parquets/vtabfact-00000-of-00001-ecd1dbae37761ddd.parquet \
+            parquets/vwtq_syn-00000-of-00001-2daaa7285aca2c1d.parquet \
+            chartqa/test.parquet; do
+  test -s "$cache/$path" || { echo "Missing $cache/$path" >&2; exit 1; }
+done
 run=$(mktemp -d "$cache/eval.XXXXXXXX")
 echo "$run"
 export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
@@ -205,6 +219,9 @@ If preparing only one set, append its scope after `"$run"` in the last command.
   [original plan](PROTOCOL.md) and [follow-up](FOLLOWUP.md) for gate choices.
   [Scoring](../scripts/scoring.ts) counts wrong or unsupported accepts once
   in `errors`. `accuracy` uses accepted items only (`null` if none);
-  `manualShare` includes both review and abstention. Keep the sets separate.
+  `manualShare` includes both review and abstention. The report key
+  `numericalAccuracy` counts exact matches after parsing, ignoring erasure.
+  For the filing’s printed decimals, `624.2` and `624.20` differ. Keep
+  the sets separate.
   The `*Budget` entries compare the same number of automatic answers
   [with one reading ranked by confidence](MATCHED.md).

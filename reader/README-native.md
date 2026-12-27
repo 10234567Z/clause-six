@@ -16,11 +16,17 @@ EOF
 
 Replace the path with an actual local image. `setup.sh` installs hash-pinned
 wheels and builds the AVX2 helper in `~/.cache/clause-six/reader` without
-system installs. Set `PATRAM_DEPS` to an absolute private directory to
-override this for setup and runtime. `fetch.py` saves the weights in
+system installs. To override this path for setup and runtime, set `PATRAM_DEPS`
+to a single absolute private path without a colon, outside the checkout.
+The filesystem must permit execution of Zig during installation and loading
+native libraries at runtime. Leave `PYTHONOPTIMIZE` and `PYTHONSAFEPATH`
+unset. `reader/native/setup.sh --offline-check` verifies that this installation
+can import the pinned reader packages and load `affine.so`.
+`fetch.py` saves the weights in
 `~/.cache/clause-six-model`. Use `python3 -B reader/native/fetch.py --offline` to verify
 the cached files. Both fetch and run accept `--model /absolute/cache`.
-Fetch checks the pinned release manifest digest and every file's SHA-256.
+Fetch needs write access for its file lock even offline. It checks the pinned
+release manifest digest and every file's SHA-256.
 It resumes interrupted downloads and never overwrites a mismatched final file.
 Inference needs neither credentials nor network access. Use only trusted
 model and dependency directories; run verification before launch.
@@ -83,6 +89,18 @@ Dependencies: [NumPy](https://numpy.org/) with [OpenBLAS](https://www.openblas.n
 (Apache-2.0, local tokenizer API only); build tools
 [pip](https://pip.pypa.io/) and [Zig](https://ziglang.org/) (MIT, with
 bundled compiler components under their respective licenses).
+
+The [installer hashes](native/setup.sh) select these x86-64 PyPI files.
+The evaluation path also installs DuckDB and PDFium. The compiler is temporary.
+
+```text
+numpy-2.5.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+pillow-13.0.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+pypdfium2-5.16.1-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+ziglang-0.14.1-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl
+```
 
 ## Test
 
