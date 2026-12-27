@@ -274,6 +274,9 @@ export function SourceLog({ rows }: { rows: Observation[] }) {
             {r.run && (
               <>
                 <Readings pair={r.run.pair} task={task} />
+                <p>
+                  Model input SHA-256 · <code>{r.run.rgbSha256}</code>
+                </p>
                 <details>
                   <summary>Prompts · {prettySeconds(r.run.seconds)} on device</summary>
                   {prompts(task, question).map((q, i) => (

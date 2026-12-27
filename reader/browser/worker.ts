@@ -1,4 +1,5 @@
 import { bytesOnDisk, clearDisk, openWeights } from "./cache.ts";
+import { sha256 } from "hash-wasm";
 import { resize } from "./image.ts";
 import { Patram } from "./patram.ts";
 import { prompts, type Pair } from "../../src/reading/protocol.ts";
@@ -51,6 +52,7 @@ async function receive(data: Request) {
       const t = performance.now();
       index = 0;
       const rgb = resize(data.rgba, data.width, data.height);
+      const rgbSha256 = await sha256(rgb);
       // Prefix state contains only the fixed visual tokens. Reuse only for
       // byte-identical model inputs, including when reading a second column.
       const prefixCached = !!pixels && pixels.every((b, i) => b === rgb[i]);
@@ -67,7 +69,7 @@ async function receive(data: Request) {
         index++;
         pairs.push([first, second]);
       }
-      post({ kind: "result", pairs, prefixCached, seconds: (performance.now() - t) / 1000 });
+      post({ kind: "result", pairs, prefixCached, rgbSha256, seconds: (performance.now() - t) / 1000 });
     }
   } finally {
     busy = false;

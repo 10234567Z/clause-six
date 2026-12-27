@@ -78,6 +78,7 @@ export function usePatram() {
               seconds: r.seconds,
               pair: r.pairs[0],
               prefixCached: r.prefixCached,
+              rgbSha256: r.rgbSha256,
             });
             setState("ready");
           };

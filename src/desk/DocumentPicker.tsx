@@ -560,6 +560,11 @@ function Editor({
                 ? "Drag to pan"
                 : "No area selected"}
           </span>
+          {!("getPage" in source.content) && (
+            <button type="button" disabled={disabled} onClick={() => commit([0, 0, w, h])}>
+              Use whole image
+            </button>
+          )}
           <button type="button" disabled={!box || disabled} onClick={() => commit(null)}>
             Clear selection
           </button>

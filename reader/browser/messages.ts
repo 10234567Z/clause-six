@@ -15,5 +15,5 @@ export type Reply =
   | { kind: "size"; bytes: number }
   | { kind: "ready"; kernel: string }
   | { kind: "progress"; phase: LoadPhase; done: number; total: number; index: number }
-  | { kind: "result"; pairs: Pair[]; seconds: number; prefixCached: boolean }
+  | { kind: "result"; pairs: Pair[]; seconds: number; prefixCached: boolean; rgbSha256: string }
   | { kind: "failure"; reason: string };

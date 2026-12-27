@@ -94,6 +94,8 @@ try {
   for (const [i, r] of result.slice(1).entries()) {
     assert.equal(r.kind, "result");
     assert.equal(r.prefixCached, !!i);
+    // Pillow 13.0.0 378×378 bilinear resize of this pinned region, packed RGB.
+    assert.equal(r.rgbSha256, "a89cd376a0c20cbaddfed2b8b2e7097299869009684ba2a94ac5267eda401b35");
     assert.equal(r.pairs.length, 1);
     for (const v of r.pairs[0]) {
       assert.equal(v.tokens, v.margins?.length);

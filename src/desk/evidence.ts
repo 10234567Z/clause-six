@@ -9,7 +9,7 @@ export type Observation = {
   field: Field;
   source: Omit<Crop, "rgba">;
   timestamp: string;
-  run?: { kernel: string; seconds: number; pair: Pair; prefixCached: boolean };
+  run?: { kernel: string; seconds: number; pair: Pair; prefixCached: boolean; rgbSha256: string };
 };
 
 export function packet(draft: Draft, observations: Observation[], now: string) {
