@@ -54,3 +54,13 @@ clears the one-work amount. An exact transcription of the obscured digits is sti
 unsupported. Errors are the union of wrong and unsupported acceptances.
 
 The separately sourced Indian public record walkthrough is excluded from these scores.
+
+### Reporting checks
+
+The decision engine breaks equal priorities by work ID. The eight January-anniversary
+works give open amounts symmetric threshold choices. Report the original order, reversed IDs
+and the uniform average over all inspection orders. Use the uniform average to describe
+the effect of stopping early; an advantage from the original ID order cannot establish
+better prioritization. After simulated checks, report both numerical matches and
+supported matches. A pivotal erased amount remains unsupported until the original is checked.
+These checks refine reporting only; they do not change any question, prompt, gate or label.

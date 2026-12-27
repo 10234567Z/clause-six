@@ -1,48 +1,30 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { minMargin, prompts } from "../src/reading/protocol.ts";
-import { type RecordRow, type Item, sha, lines } from "./infer.ts";
+import { minMargin } from "../src/reading/protocol.ts";
+import { type RecordRow, lines } from "./infer.ts";
+import { inputsFor, trace } from "./traces.ts";
 import { type Trial, type Label, field, sweep, factPairs, decisionStudy } from "./scoring.ts";
 
 const [root = "evidence", scope = "both"] = process.argv.slice(2);
 if (!["public", "stress", "both"].includes(scope)) throw Error("Invalid scope");
 const read = (f: string) => readFileSync(f, "utf8");
 const sample = JSON.parse(read("evaluation/public/sample.json"));
+const hashes = JSON.parse(read("evaluation/public/prompts.json"));
 const data: Record<string, unknown> = {};
 function load(name: "public" | "stress") {
   const rows = lines<RecordRow>(read(join(root, name, "predictions.jsonl")));
   const labels: Label[] =
     name === "public" ? sample.labels : lines<Label>(read("evaluation/stress/labels.jsonl"));
-  const stress = name === "stress" ? lines<Item>(read("evaluation/stress/inputs.jsonl")) : null;
-  const source = root === "evidence" ? null : lines<Item>(read(join(root, name, "inputs.jsonl")));
-  if (rows.length !== labels.length) throw Error(`Trace incomplete for ${name}`);
+  const stress = name === "stress" ? inputsFor("evaluation", "stress") : null;
+  const source = root === "evidence" ? null : inputsFor(root, name);
+  if (rows.length !== labels.length || (source && source.length !== labels.length))
+    throw Error(`Trace incomplete for ${name}`);
   return rows.map((r, i): Trial => {
-    const label = labels[i],
-      input = source?.[i] ?? stress?.[i];
+    const label = labels[i];
     const task = name === "stress" ? "rupees" : label.id.startsWith("fact-") ? "fact" : "number";
-    if (
-      r.id !== label.id ||
-      r.task !== task ||
-      r.sha256 !== (stress?.[i].sha256 ?? label.group) ||
-      (input &&
-        (input.id !== r.id ||
-          sha(JSON.stringify(prompts(input.task, input.question))) !== r.promptHash))
-    )
-      throw Error("Mismatched trace: " + label.id);
-    if (r.reads.length !== 2) throw Error("Missing view");
-    for (const v of r.reads) {
-      if (
-        v.tokens !== v.margins.length ||
-        v.tokens !== v.logprobs.length ||
-        !Number.isFinite(v.seconds) ||
-        v.seconds < 0 ||
-        v.margin !== (v.tokens ? Math.min(...v.margins) : null) ||
-        typeof v.text !== "string" ||
-        typeof v.truncated !== "boolean" ||
-        !v.margins.every((m) => Number.isFinite(m) && m >= 0)
-      )
-        throw Error("Bad trace: " + r.id);
-    }
+    trace(r, stress?.[i] ?? { id: label.id, task, sha256: label.group, promptHash: hashes[label.id] });
+    if (r.id !== label.id || r.task !== task) throw Error("Label mismatch: " + r.id);
+    if (source) trace(r, source[i]);
     return { ...r, label };
   });
 }

@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { prompts, type Task } from "../src/reading/protocol.ts";
+import { type RecordRow, type Item, lines, sha } from "./infer.ts";
+
+export const frozen = {
+  public: "c18859e47046370c4a1edf26beaf2b9930809f8e87b9ed829c8f2f9e34b9cb99",
+  stress: "4f4ab804dbc1452c9d6021d0411f5d9f8b46bede5a92060c0f08c0da4813aab8",
+  records: "d6a1ce1f4b1c2874e62b524310097863745791bd83da232d5c91c755b03eaeec",
+};
+
+export function bind(item: Item) {
+  const { id, task, sha256, question } = item;
+  return { id, task, sha256, promptHash: sha(JSON.stringify(prompts(task, question))) };
+}
+export function inputsFor(root: string, name: keyof typeof frozen) {
+  const raw = readFileSync(join(root, name, "inputs.jsonl"), "utf8");
+  if (sha(raw) !== frozen[name]) throw Error(`Manifest differs from the frozen ${name} input`);
+  return lines<Item>(raw).map(bind);
+}
+
+export function trace(row: RecordRow, expected: ReturnType<typeof bind>) {
+  const { id, task, sha256, promptHash } = expected;
+  if (row.id !== id || row.task !== task || row.sha256 !== sha256 || row.promptHash !== promptHash)
+    throw Error(`Mismatched trace: ${id}`);
+  if (!Array.isArray(row.reads) || row.reads.length !== 2) throw Error(`Missing view: ${id}`);
+  // The task fixes both token budgets, regardless of the text of the question.
+  const budgets = prompts(task as Task, "Check").map((q) => q.max_tokens);
+  for (const [view, v] of row.reads.entries()) {
+    if (
+      !Number.isInteger(v.tokens) ||
+      v.tokens < 0 ||
+      v.tokens > budgets[view] ||
+      !Array.isArray(v.margins) ||
+      !Array.isArray(v.logprobs) ||
+      v.tokens !== v.margins.length ||
+      v.tokens !== v.logprobs.length ||
+      !Number.isFinite(v.seconds) ||
+      v.seconds < 0 ||
+      v.margin !== (v.tokens ? Math.min(...v.margins) : null) ||
+      typeof v.text !== "string" ||
+      typeof v.prefixCached !== "boolean" ||
+      v.truncated !== (v.tokens === budgets[view]) ||
+      !v.margins.every((m) => Number.isFinite(m) && m >= 0) ||
+      !v.logprobs.every(Number.isFinite)
+    )
+      throw Error("Bad trace: " + id);
+  }
+}

@@ -113,10 +113,12 @@ function run(items: Trial[], gate: Rule, targeted: boolean) {
     completionDates: [t.label.date!],
     certifiedGrossRupees: readings[i].answer ? [readings[i].answer!] : "unreadable",
   }));
-  function state(mask: number) {
-    const projects = proposals.map((p, i) =>
-      mask & (1 << i) ? { ...p, certifiedGrossRupees: [items[i].label.answer] } : p,
-    );
+  function state(mask: number, reverse = false) {
+    const projects = proposals.map((p, i) => ({
+      ...p,
+      id: reverse ? proposals[items.length - 1 - i].id : p.id,
+      ...(mask & (1 << i) ? { certifiedGrossRupees: [items[i].label.answer] } : {}),
+    }));
     const result = evaluate({ tender, projects });
     if (result.status === "abstain") throw Error(`Unexpected decision abstention: ${result.reason}`);
     return result;
@@ -151,6 +153,15 @@ function run(items: Trial[], gate: Rule, targeted: boolean) {
     if (!rest.length) throw Error("No field can resolve this decision");
     return 1 + rest.reduce((s, i) => s + randomCost(known | (1 << i)), 0) / rest.length;
   }
+  // Exact sensitivity to the lexical tie break. Only IDs change; documents,
+  // amounts, completion dates and grouping stay attached to their original work.
+  function reverseCost(known = 0): number {
+    const result = state(known, true);
+    if (result.status === "accept") return 0;
+    const index = items.length - 1 - proposals.findIndex((p) => p.id === result.check.id);
+    if (!unresolved.includes(index) || known & (1 << index)) throw Error("Invalid reverse inspection");
+    return 1 + reverseCost(known | (1 << index));
+  }
   return {
     status: accepted ? ("accept" as const) : ("review" as const),
     wrong: accepted && auto.meets !== expected,
@@ -159,9 +170,12 @@ function run(items: Trial[], gate: Rule, targeted: boolean) {
     observed: accepted ? auto.meets : null,
     expected,
     checked,
-    afterCorrect: end.meets === expected,
+    afterMatches: end.meets === expected,
+    afterSupportedCorrect:
+      end.meets === expected && (!unsupported || checked.includes("work-05-stress")),
     allCost: unresolved.length,
     random: targeted ? randomCost(0) : null,
+    reversed: targeted ? reverseCost() : null,
   };
 }
 
@@ -194,7 +208,9 @@ export function decisionStudy(rows: Trial[]) {
       checks: outcomes.reduce((s, r) => s + r.checked.length, 0),
       checkAll: outcomes.reduce((s, r) => s + r.allCost, 0),
       randomChecks: targeted ? Number(outcomes.reduce((s, r) => s + r.random!, 0).toFixed(3)) : null,
-      afterCorrect: outcomes.filter((r) => r.afterCorrect).length,
+      reversedChecks: targeted ? outcomes.reduce((s, r) => s + r.reversed!, 0) : null,
+      afterMatches: outcomes.filter((r) => r.afterMatches).length,
+      afterSupportedCorrect: outcomes.filter((r) => r.afterSupportedCorrect).length,
       failures: outcomes.filter((r) => r.wrong || r.unsupported).map((r) => r.id),
     };
   });
