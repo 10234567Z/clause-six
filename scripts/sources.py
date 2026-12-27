@@ -52,8 +52,18 @@ def render(doc, region):
     return out
 
 
+def output_directory(out):
+    directory = out.resolve()
+    if not out.is_absolute() or directory.is_relative_to(ROOT):
+        raise ValueError("Use an absolute directory outside the repository for source crops")
+    if directory.exists() and (not directory.is_dir() or any(directory.iterdir())):
+        raise ValueError("Use a new or empty directory for source crops")
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return directory
+
+
 def prepare(out, supplied):
-    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    out = output_directory(out)
     inputs = []
     for name, entry in SOURCES.items():
         data = original(name, entry, supplied)
@@ -76,6 +86,4 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--supplied", type=Path, help="Use original files molvan.pdf, november.pdf, january.pdf")
     args = parser.parse_args()
-    if args.out.resolve().is_relative_to(ROOT):
-        parser.error("Keep source crops outside the published repository")
     prepare(args.out, args.supplied)

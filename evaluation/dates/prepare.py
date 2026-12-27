@@ -10,7 +10,7 @@ import pypdfium2 as pdf
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from sources import checksum, original
+from sources import checksum, original, output_directory
 
 SOURCE = {
     "url": "https://static.goavidhansabha.gov.in/goalpub/docs/question_docs/file_42e82ea6-6080-468e-b5b6-50e177bbe0fd.pdf",
@@ -37,7 +37,7 @@ def selections():
 
 
 def prepare(out, supplied):
-    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    out = output_directory(out)
     inputs = []
     with pdf.PdfDocument(original("goa", SOURCE, supplied)) as doc:
         if len(doc) != 41:
@@ -70,6 +70,4 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--supplied", type=Path, help="Directory containing goa.pdf")
     args = parser.parse_args()
-    if args.out.resolve().is_relative_to(ROOT):
-        parser.error("Keep certificate crops outside the repository")
     prepare(args.out, args.supplied)

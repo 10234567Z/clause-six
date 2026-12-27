@@ -23,15 +23,21 @@ while [ "$#" -gt 0 ]; do
 done
 if [ "$prepare_only" = 1 ] && [ -n "$prepared$spot" ]; then usage; fi
 if [ "$scope" = all ] && [ -n "$spot" ]; then usage; fi
+if [ -n "$spot" ]; then node scripts/spot.ts --reference "$scope" "$spot"; fi
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six
 export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
+private_path() {
+    case "$1" in /*) ;; *) echo "Use an absolute path for $2" >&2; exit 1 ;; esac
+    case "$(realpath -m "$1")/" in "$(pwd -P)/"*) echo "Keep $2 outside the checkout" >&2; exit 1 ;; esac
+}
+private_path "$PYTHONPATH" "native dependencies"
 if [ -n "$prepared" ]; then
-    case "$prepared" in /*) ;; *) usage ;; esac
+    private_path "$prepared" "prepared inputs"
     run=$(realpath -e "$prepared")
-    case "$run/" in "$PWD/"*) echo "Keep inputs outside the checkout" >&2; exit 1 ;; esac
     echo "Using prepared inputs offline: $run"
     python3 -B reader/native/fetch.py --offline
 else
+    private_path "$cache" "downloaded inputs"
     mkdir -p "$cache"
     run=$(mktemp -d "$cache/eval.XXXXXXXX")
     echo "New evaluation directory: $run"

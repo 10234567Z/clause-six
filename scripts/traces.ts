@@ -37,6 +37,20 @@ export function inputsFor(root: string, name: keyof typeof frozen) {
   return lines<Item>(raw).map(bind);
 }
 
+// The pinned language head has 100,278 rows. With the top logit shifted to
+// zero, one other term of the softmax denominator equals exp(-gap) and
+// none of the others exceed it. Allow for the native FP32 subtraction.
+function possibleLogprob(p: number, gap: number) {
+  const runnerUp = Math.exp(-gap);
+  const tolerance = 1e-6;
+  return (
+    Number.isFinite(p) &&
+    p <= 0 &&
+    p <= -Math.log1p(runnerUp) + tolerance &&
+    p >= -Math.log1p(100277 * runnerUp) - tolerance
+  );
+}
+
 export function trace(row: RecordRow, expected: ReturnType<typeof bind>, previousImage?: string) {
   const { id, task, sha256, promptHash } = expected;
   if (row.id !== id || row.task !== task || row.sha256 !== sha256 || row.promptHash !== promptHash)
@@ -61,7 +75,7 @@ export function trace(row: RecordRow, expected: ReturnType<typeof bind>, previou
       v.prefixCached !== (view === 1 || previousImage === sha256) ||
       v.truncated !== (v.tokens === budgets[view]) ||
       !v.margins.every((m) => Number.isFinite(m) && m >= 0) ||
-      !v.logprobs.every((p) => Number.isFinite(p) && p <= 0)
+      !v.logprobs.every((p, i) => possibleLogprob(p, v.margins[i]))
     )
       throw Error("Bad trace: " + id);
   }

@@ -36,6 +36,8 @@ test("trace validation binds the exact prompt, token count, truncation and per-t
     { tokens: 0 },
     { logprobs: [NaN] },
     { logprobs: [0.01] },
+    { logprobs: [0] }, // A gap of 3 cannot give probability 1.
+    { logprobs: [-10] }, // Even 100,277 runners-up at that gap would be insufficient.
     { margin: 1 },
     { truncated: true },
     { prefixCached: false },
@@ -45,6 +47,19 @@ test("trace validation binds the exact prompt, token count, truncation and per-t
       trace({ ...row, reads: [row.reads[0], { ...row.reads[1], ...change }] }, expected),
     );
   }
+});
+
+test("a tied token cannot claim more than half the probability; validate each token independently", () => {
+  const row: RecordRow = fixtures(false)[0];
+  const first = row.reads[0];
+  Object.assign(first, { tokens: 2, margin: 0, margins: [0, 3], logprobs: [-Math.log(2), -0.1] });
+  trace(row, inputs[0]);
+  first.logprobs[0] = -0.6;
+  assert.throws(() => trace(row, inputs[0]), /Bad trace/);
+  first.logprobs = [-Math.log(100278), -0.1];
+  trace(row, inputs[0]);
+  first.logprobs[1] = 0;
+  assert.throws(() => trace(row, inputs[0]), /Bad trace/);
 });
 
 test("a matching guess behind an erased cell remains unsupported", () => {

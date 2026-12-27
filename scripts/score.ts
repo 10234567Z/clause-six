@@ -1,11 +1,13 @@
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { privateDirectory } from "./infer.ts";
 import { subsets } from "./traces.ts";
 import { analyze, replay, serialize } from "./analysis.ts";
 
 const [root = "evidence", scope = "all"] = process.argv.slice(2);
 const selected = scope === "all" ? subsets : subsets.filter((name) => name === scope);
 if (!selected.length) throw Error("Invalid scope");
+const output = root === "evidence" ? null : privateDirectory(root);
 const { data, tables, extra } = root === "evidence" ? replay(selected) : analyze(root, selected);
 for (const [name, table] of Object.entries(tables)) {
   console.log(name);
@@ -31,10 +33,18 @@ if (extra.dateChanges) {
     })),
   );
 }
-if (root === "evidence") {
+if (!output) {
   console.log(`Replayed scores (${scope}) agree with the public report.`);
 } else {
-  const file = join(root, scope === "all" ? "scores.json" : scope + "-scores.json");
-  writeFileSync(file, serialize(data));
+  const file = join(output, scope === "all" ? "scores.json" : scope + "-scores.json");
+  // Replace a previous report atomically, without following a link at its name.
+  const temporary = mkdtempSync(join(output, ".scores-"));
+  try {
+    const staged = join(temporary, "report");
+    writeFileSync(staged, serialize(data), { mode: 0o600, flag: "wx" });
+    renameSync(staged, file);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
   console.log("Full report including failures:", file);
 }

@@ -9,7 +9,7 @@ import pypdfium2 as pdf
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from sources import SOURCES, checksum, original, render
+from sources import SOURCES, checksum, original, output_directory, render
 
 # PDFium (1.6 px/pt). Edges measured on the original grid, before inference.
 # Keep blank continuation rows out. The first page includes the case row:
@@ -37,7 +37,7 @@ def regions():
 
 
 def prepare(out, supplied):
-    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    out = output_directory(out)
     entry = SOURCES["molvan"]
     data = original("molvan", entry, supplied)
     inputs = []
@@ -63,6 +63,4 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--supplied", type=Path, help="Directory containing the original molvan.pdf")
     args = parser.parse_args()
-    if args.out.resolve().is_relative_to(ROOT):
-        parser.error("Keep source crops outside the repository")
     prepare(args.out, args.supplied)

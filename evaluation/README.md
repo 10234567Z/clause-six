@@ -21,8 +21,9 @@ for published replay. It needs `evidence/<scope>/predictions.jsonl` for each
 selected set and **`evidence/scores.json` even for one set**. It checks every
 archived response file against [SHA256SUMS](../evidence/SHA256SUMS), validates
 its structure, task, image and prompt hashes, then recomputes the report from
-the labels. Full replay compares
-the entire report byte for byte; scoped replay compares the corresponding keys.
+the labels. Each token log probability must also be consistent with its top-two
+gap and the model’s 100,278 output logits. Full replay compares the entire
+report byte for byte; scoped replay compares the corresponding keys.
 This checks scoring without Python, images, downloads or model execution.
 To independently test decoding, use a fresh run or `--spot` below.
 
@@ -52,7 +53,7 @@ npm run evaluate
 ```
 
 This runs all six scored sets, 288 image/question pairs and 576 answers. Allow hours
-on CPU. To run less, name one set, or pass `--spot` and **any** frozen ID:
+on CPU. To run less, name one set, or pass `--spot` and one **archived** ID:
 
 ```sh
 npm run evaluate -- stress
@@ -60,7 +61,8 @@ npm run evaluate -- --spot work-02-stress stress
 npm run evaluate -- --spot january-three records
 ```
 
-Choose IDs in the [first responses](../evidence/). `records` runs the
+Choose IDs in the [first responses](../evidence/). A spot check verifies
+the archived file hash and ID before setup or downloads. `records` runs the
 unscored public case. A spot check reads the image twice with the specified
 prompts and a fresh visual prefix. It writes a separate `spot-ID.jsonl` and
 compares raw text, automatic answer, status and reason with the published
@@ -85,8 +87,8 @@ node scripts/score.ts "$run" chart     # writes chart-scores.json
 ```
 
 Any root other than literal `evidence` selects **write mode** and requires
-each selected set’s original `inputs.jsonl` alongside its predictions. Avoid
-`./evidence` and absolute paths to published evidence. Fresh runs record new
+a private directory outside the checkout with each selected set’s original
+`inputs.jsonl` alongside its predictions. Fresh runs record new
 timings; compare answers and metrics separately from elapsed time.
 
 ## Prepare once and run offline
@@ -114,7 +116,8 @@ fresh copy of the prepared inputs with no predictions.
 
 ## Caches
 
-Use absolute private paths outside the checkout. The driver uses
+Use absolute private paths outside the checkout and a new or empty output
+directory for each issuer set. The driver uses
 `cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six` for `eval.XXXXXXXX` run
 directories and Parquets. The dependency and model defaults are independent
 of `XDG_CACHE_HOME`.

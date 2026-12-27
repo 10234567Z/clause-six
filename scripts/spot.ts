@@ -9,6 +9,18 @@ if (!dir || ![...subsets, "records", "all"].includes(scope) || (id && scope === 
   throw Error("Pass a private input directory, a scope and optionally one field ID.");
 const selected = scope === "all" ? subsets : [scope as keyof typeof frozen];
 for (const name of selected) {
+  // Check availability before setup or a multi-gigabyte download. No
+  // reference text or score is passed to the reader.
+  if (id) {
+    const rows = publishedRows(name);
+    if (rows.filter((r) => r.id === id).length !== 1)
+      throw Error(`Choose an archived ID from evidence/${name}/predictions.jsonl`);
+  }
+  if (dir === "--reference") {
+    if (!id) throw Error("Supply a field ID for the reference check");
+    console.log(`${name}: verified archived response file and ID ${id}`);
+    continue;
+  }
   const root = resolve(dir, name);
   const items = verifyInputs(root, frozen[name]);
   console.log(`${name}: verified ${items.length} questions and their images`);

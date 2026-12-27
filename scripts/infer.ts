@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { appendFileSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { prompts, type Task, type Reading } from "../src/reading/protocol.ts";
 
@@ -29,6 +29,16 @@ export function lines<T>(text: string): T[] {
     .map((s) => JSON.parse(s) as T);
 }
 
+/** Check the actual directory of each new file, including a prepared
+ * dataset that could itself be a link under a private run directory. */
+export function privateDirectory(dir: string) {
+  const checkout = realpathSync(resolve(import.meta.dirname, ".."));
+  const output = realpathSync(dir);
+  if (output === checkout || output.startsWith(checkout + sep))
+    throw Error("Use a private directory outside the checkout for evaluation output.");
+  return output;
+}
+
 export function verifyInputs(root: string, expected?: string) {
   const raw = readFileSync(resolve(root, "inputs.jsonl"), "utf8");
   if (expected && sha(raw) !== expected) throw Error(`Inputs changed in ${root}`);
@@ -46,6 +56,7 @@ export function verifyInputs(root: string, expected?: string) {
 
 /** A new output file for each run. A failed request stops the run; a partial trace cannot be scored. */
 export async function infer(root: string, inputs: Item[], output: string) {
+  privateDirectory(dirname(output));
   writeFileSync(output, "", { flag: "wx", mode: 0o600 });
   const child = spawn(resolve("reader/native/run.sh"), [], { stdio: ["pipe", "pipe", "inherit"] });
   const done = new Promise<number | null>((resolve, reject) => {

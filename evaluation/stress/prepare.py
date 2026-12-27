@@ -223,6 +223,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    if not args.out.is_absolute() or args.out.resolve().is_relative_to(HERE):
-        parser.error("--out must be an absolute directory outside the source folder")
+    if not args.out.is_absolute() or args.out.resolve().is_relative_to(HERE.parents[1]):
+        parser.error("--out must be an absolute directory outside the repository")
     prepare(args.out)
