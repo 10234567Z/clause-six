@@ -1,0 +1,292 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowRight, Check, ScanText, SquareDashedMousePointer } from "lucide-react";
+import { assess, prompts } from "../reading/protocol";
+import { day, money, prettySeconds } from "../ui/format";
+import { Readings } from "../ui/Readings";
+import { DocumentPicker, type Crop } from "./DocumentPicker";
+import { Model } from "./Model";
+import {
+  deskValue,
+  isWork,
+  questions,
+  ruleKeys,
+  type Cell,
+  type Field,
+  type Target,
+  type Work,
+} from "./draft";
+import { usePatram } from "./usePatram";
+import type { Observation } from "./evidence";
+import s from "./SourcePane.module.css";
+
+const workFields: Field[] = ["gross", "completion", "year", "millions"];
+type Props = {
+  works: Work[];
+  remember: (crop: Crop, field: Field, run?: Observation["run"]) => Observation;
+  onApply: (target: Target, key: number, cell: Cell, reference: string) => boolean;
+};
+function display(field: Field, value: string) {
+  if (questions[field].target === "gross" || questions[field].task === "threshold") return money(value);
+  if (questions[field].task === "date") return day(value);
+  return value + (field === "rate" ? "%" : "");
+}
+
+export function SourcePane({ works, remember, onApply }: Props) {
+  const reader = usePatram();
+  const [setup, setSetup] = useState(false);
+  const [crop, select] = useState<Crop | null>(null);
+  const [field, setField] = useState<Field>("gross");
+  const [record, choose] = useState(works[0].key);
+  const [entry, type] = useState("");
+  const [current, setCurrent] = useState<Observation | null>(null);
+  const [message, notify] = useState("");
+  const chosen = works.find((w) => w.key === record) ?? works[0];
+  const workIndex = works.indexOf(chosen);
+  const { task, target, title, question } = questions[field];
+  const pair = current?.run?.pair;
+  const assessment = pair ? assess(task, pair) : null;
+  const accepted = assessment?.answer ? deskValue(field, assessment.answer) : null;
+  const checked = deskValue(field, entry);
+  const reading = reader.state === "reading";
+  function reset() {
+    type("");
+    setCurrent(null);
+    notify("");
+  }
+  function run() {
+    if (!crop) return;
+    if (reader.state !== "ready") {
+      setSetup(true);
+      document.getElementById("model")?.scrollIntoView({ block: "center" });
+      return;
+    }
+    reset();
+    reader.read(crop, field, (result) => {
+      setCurrent(remember(crop, field, result));
+    });
+  }
+  function apply(kind: "patram" | "verified" | "open") {
+    if (!crop) return;
+    const text = kind === "patram" ? accepted : kind === "verified" ? checked : "";
+    if (text === null) return;
+    const obs = current ?? remember(crop, field);
+    setCurrent(obs);
+    const ref = `${crop.name} · p. ${crop.page}`
+      .replace(/[\p{C}<>]/gu, "")
+      .trim()
+      .slice(0, 230);
+    if (onApply(target, chosen.key, { text, origin: { kind, ref: obs.id } }, ref))
+      notify(
+        `${kind === "open" ? "Marked unreadable" : display(field, text) + " applied"} · ${isWork(target) ? `Work ${workIndex + 1}` : "Tender"} · source ${obs.id}`,
+      );
+  }
+  return (
+    <section aria-labelledby="reader-heading" className={s.panel}>
+      <h2 id="reader-heading">
+        <ScanText size={22} /> Document reader
+      </h2>
+      <p className={s.summary}>
+        Select the part of a page that contains a value and its heading. Read it with Patram or link
+        your own transcription.
+      </p>
+      <p className={s.safety}>
+        Use permitted work records only. Exclude real Aadhaar, PAN, bank and medical records.
+      </p>
+      <DocumentPicker
+        disabled={reading}
+        onChange={(value) => {
+          reset();
+          select(value);
+        }}
+      />
+      {crop && (
+        <div className={s.fields}>
+          <div className={s.selection}>
+            <SquareDashedMousePointer size={16} /> Page {crop.page} · {crop.width} × {crop.height} px
+          </div>
+          <div className={s.row}>
+            <label>
+              Field to read
+              <select
+                disabled={reading}
+                value={field}
+                onChange={(e) => {
+                  reset();
+                  setField(e.target.value as Field);
+                }}
+              >
+                <optgroup label="Work record">
+                  {workFields.map((key) => (
+                    <option key={key} value={key}>
+                      {questions[key].title}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Tender notice">
+                  {ruleKeys.map((key) => (
+                    <option key={key} value={key}>
+                      {questions[key].title}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            </label>
+            {isWork(target) && (
+              <label>
+                Apply to
+                <select
+                  disabled={reading}
+                  value={chosen.key}
+                  onChange={(e) => {
+                    notify("");
+                    choose(Number(e.target.value));
+                  }}
+                >
+                  {works.map((w, i) => (
+                    <option key={w.key} value={w.key}>
+                      Work {i + 1}
+                      {w.reference ? ` · ${w.reference}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {field === "millions" && (
+            <p>
+              Only for a column explicitly headed ₹ million. The desk converts the printed figure to
+              whole rupees.
+            </p>
+          )}
+          <button type="button" disabled={reader.busy} className="btn" onClick={run}>
+            <ScanText size={18} />
+            {reading
+              ? "Reading selection…"
+              : reader.state === "ready"
+                ? "Read with Patram"
+                : reader.state === "loading"
+                  ? "Preparing reader…"
+                  : "Set up Patram to read"}
+          </button>
+        </div>
+      )}
+      <Model reader={reader} show={setup} toggle={setSetup} />
+      {crop && !reading && (
+        <>
+          {current?.run && (
+            <div className={s.read} role="status">
+              <div className={s.meta}>
+                <strong>Patram 1.5</strong> · {prettySeconds(current.run.seconds)}
+                {current.run.prefixCached ? " · reused image context" : ""}
+              </div>
+              <Readings task={task} pair={current.run.pair} />
+              {accepted ? (
+                <button className="btn small" type="button" onClick={() => apply("patram")}>
+                  Use {display(field, accepted)} <ArrowRight size={16} />
+                </button>
+              ) : assessment?.answer ? (
+                <p>A positive whole-rupee amount is required. Verify the units and value.</p>
+              ) : null}
+            </div>
+          )}
+          <div className={s.transcribe}>
+            <label>
+              {current?.run ? "Verify from the original" : "Transcribe this selection"}
+              <span>
+                {title}
+                {task === "date" ? " · DD-MM-YYYY" : ""}
+              </span>
+              <input
+                type="text"
+                autoComplete="off"
+                value={entry}
+                onChange={(e) => {
+                  type(e.target.value);
+                  notify("");
+                }}
+              />
+            </label>
+            {entry && !checked && (
+              <p role="alert">
+                Check the format and units. Dates need a full year; amounts must be positive.
+              </p>
+            )}
+            <div>
+              <button
+                className="btn small alt"
+                type="button"
+                disabled={!checked}
+                onClick={() => apply("verified")}
+              >
+                {checked ? `Link ${display(field, checked)}` : "Link transcription"}{" "}
+                <ArrowRight size={15} />
+              </button>
+              {target === "gross" && (
+                <button className={s.unread} type="button" onClick={() => apply("open")}>
+                  Mark amount unreadable
+                </button>
+              )}
+            </div>
+          </div>
+          {message && (
+            <p className={s.applied} role="status">
+              <Check size={16} />
+              {message}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export function SourceLog({ rows }: { rows: Observation[] }) {
+  if (!rows.length) return null;
+  return (
+    <section className={s.log} aria-labelledby="log-heading">
+      <h2 id="log-heading">
+        Source log <span>{rows.length}</span>
+      </h2>
+      <p>
+        Includes unused readings. Each linked field shows its source number. Changing a value by hand
+        replaces that link.
+      </p>
+      {[...rows].reverse().map((r) => {
+        const { title, task, question } = questions[r.field];
+        const { source } = r;
+        return (
+          <details key={r.id} id={`observation-${r.id}`}>
+            <summary>
+              {r.id}. {title} · p. {source.page} · {r.run ? "Patram" : "Manual"}
+            </summary>
+            <p dir="auto">
+              <strong>{source.name}</strong>
+            </p>
+            <p>
+              Selection [{source.box.join(", ")}] · page {source.pageSize.join(" × ")} px, rotated{" "}
+              {source.rotation}°
+            </p>
+            <p>
+              File SHA-256 · <code>{source.sha256}</code>
+            </p>
+            {r.run && (
+              <>
+                <Readings pair={r.run.pair} task={task} />
+                <details>
+                  <summary>Prompts · {prettySeconds(r.run.seconds)} on device</summary>
+                  {prompts(task, question).map((q, i) => (
+                    <p key={i}>
+                      {i + 1}. {q.prompt}
+                    </p>
+                  ))}
+                </details>
+              </>
+            )}
+          </details>
+        );
+      })}
+    </section>
+  );
+}

@@ -1,0 +1,47 @@
+.readings {
+  font-size: 0.9rem;
+}
+.explanation {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: #374f47;
+}
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-block: 13px;
+}
+.answers > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.answers strong {
+  font-size: 1.17rem;
+  line-height: 1.28;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.readings details {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.readings summary {
+  font-weight: 650;
+  color: var(--green);
+}
+.readings details p {
+  margin-top: 7px;
+}
+@media (max-width: 560px) {
+  .explanation {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+}

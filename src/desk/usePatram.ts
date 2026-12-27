@@ -1,0 +1,137 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Reply, Request } from "../../reader/browser/messages";
+import { asset } from "../site";
+import { questions, type Field } from "./draft";
+import type { Crop } from "./DocumentPicker";
+import type { Observation } from "./evidence";
+
+type Progress = Extract<Reply, { kind: "progress" }>;
+type State = "idle" | "loading" | "ready" | "reading" | "clearing";
+type Finished = (run: NonNullable<Observation["run"]>) => void;
+
+export function usePatram() {
+  const ref = useRef<Worker | null>(null);
+  const kernel = useRef("");
+  const done = useRef<Finished | null>(null);
+  const [state, setState] = useState<State>("idle");
+  const [error, setError] = useState("");
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [bytes, setBytes] = useState(0);
+  const [fromDisk, setFromDisk] = useState(false);
+  const stop = useCallback(() => {
+    ref.current?.terminate();
+    ref.current = null;
+    kernel.current = "";
+    done.current = null;
+  }, []);
+  const send = useCallback(
+    (request: Request) => {
+      function fail(reason: string) {
+        stop();
+        setState("idle");
+        setError(reason);
+        setProgress(null);
+      }
+      try {
+        if (!ref.current) {
+          const worker = new Worker(asset("cpu/read.js"));
+          ref.current = worker;
+          worker.onerror = (event) => {
+            if (worker === ref.current)
+              fail(
+                event.message ||
+                  "Couldn’t start the local reader. Reload or try a current desktop browser.",
+              );
+          };
+          worker.onmessageerror = () => {
+            if (worker === ref.current) fail("The reader returned an invalid message.");
+          };
+          worker.onmessage = (event: MessageEvent<Reply>) => {
+            if (worker !== ref.current) return;
+            const r = event.data;
+            if (r.kind === "progress") {
+              setProgress(r);
+              return;
+            }
+            if (r.kind === "size") {
+              setBytes(r.bytes);
+              setState((s) => (s === "clearing" ? "idle" : s));
+              return;
+            }
+            setProgress(null);
+            if (r.kind === "failure") {
+              fail(r.reason);
+              return;
+            }
+            if (r.kind === "ready") {
+              kernel.current = r.kernel;
+              setState("ready");
+              return;
+            }
+            const callback = done.current;
+            done.current = null;
+            if (!callback || r.pairs.length !== 1)
+              return fail("The reader did not return both answers.");
+            callback({
+              kernel: kernel.current,
+              seconds: r.seconds,
+              pair: r.pairs[0],
+              prefixCached: r.prefixCached,
+            });
+            setState("ready");
+          };
+        }
+        ref.current.postMessage(request);
+      } catch (err) {
+        fail(err instanceof Error ? err.message : "This device could not start Patram.");
+      }
+    },
+    [stop],
+  );
+  useEffect(() => {
+    send({ kind: "size" });
+    return stop;
+  }, [send, stop]);
+  const busy = state === "loading" || state === "reading" || state === "clearing";
+  return {
+    state,
+    bytes,
+    error,
+    progress,
+    busy,
+    fromDisk,
+    load(files?: File[]) {
+      if (busy || state === "ready") return;
+      setState("loading");
+      setError("");
+      setProgress(null);
+      setFromDisk(!!files);
+      send({ kind: "init", files });
+    },
+    read(crop: Crop, field: Field, onFinish: Finished) {
+      if (state !== "ready") return;
+      done.current = onFinish;
+      setState("reading");
+      setError("");
+      setProgress(null);
+      const { rgba, width, height } = crop;
+      const { task, question } = questions[field];
+      send({ kind: "read", rgba, width, height, fields: [{ task, question }] });
+    },
+    cancel() {
+      stop();
+      setState("idle");
+      setProgress(null);
+      setError("");
+      send({ kind: "size" });
+    },
+    clear() {
+      if (busy) return;
+      setState("clearing");
+      setProgress(null);
+      setError("");
+      send({ kind: "remove" });
+    },
+  };
+}
