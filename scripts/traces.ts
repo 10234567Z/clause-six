@@ -9,7 +9,10 @@ export const frozen = {
   stress: "4f4ab804dbc1452c9d6021d0411f5d9f8b46bede5a92060c0f08c0da4813aab8",
   records: "d6a1ce1f4b1c2874e62b524310097863745791bd83da232d5c91c755b03eaeec",
   filing: "69cb2b9b466c9b07cd92702e9da8a44cc9fe0ca4d013846a2dae93ec33c13e3a",
+  holdout: "3dba1a5478a1327a871a96640c55eec31808206e1286393405a7abb2eeddb664",
 };
+export const subsets = ["stress", "public", "chart", "holdout", "filing"] as const;
+export type Subset = (typeof subsets)[number];
 
 export function bind(item: Item) {
   const { id, task, sha256, question } = item;

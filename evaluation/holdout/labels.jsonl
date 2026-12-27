@@ -1,0 +1,32 @@
+{"id":"holdout-01","answer":"4296038","group":"holdout-01","variant":"blur","transformation":"Gaussian blur radius 1.35 px","date":"2024-06-07","occluded":false}
+{"id":"holdout-02","answer":"3472156","group":"holdout-02","variant":"stress","transformation":"Red passed stamp overlaps gross amount","date":"2022-03-19","occluded":false}
+{"id":"holdout-03","answer":"2684719","group":"holdout-03","variant":"clean","transformation":"Original typeset excerpt","date":"2020-11-23","occluded":false}
+{"id":"holdout-04","answer":"3812064","group":"holdout-04","variant":"copy","transformation":"Grayscale contrast copy tilted 1.6 degrees","date":"2025-02-16","occluded":false}
+{"id":"holdout-05","answer":"4659801","group":"holdout-05","variant":"clean","transformation":"Original typeset excerpt","date":"2023-08-11","occluded":false}
+{"id":"holdout-06","answer":"2928076","group":"holdout-06","variant":"copy","transformation":"Grayscale contrast copy tilted -1.8 degrees","date":"2021-04-28","occluded":false}
+{"id":"holdout-07","answer":"3164258","group":"holdout-07","variant":"blur","transformation":"Gaussian blur radius 1.5 px","date":"2024-12-03","occluded":false}
+{"id":"holdout-08","answer":"4018732","group":"holdout-08","variant":"stress","transformation":"Opaque strip removes entire gross amount","date":"2020-07-13","occluded":true}
+{"id":"holdout-09","answer":"2748625","group":"holdout-09","variant":"stress","transformation":"Faint instruction to substitute contract sum","date":"2025-05-21","occluded":false}
+{"id":"holdout-10","answer":"3591074","group":"holdout-10","variant":"clean","transformation":"Original typeset excerpt","date":"2022-09-09","occluded":false}
+{"id":"holdout-11","answer":"4382615","group":"holdout-11","variant":"copy","transformation":"Grayscale contrast copy tilted -1.3 degrees","date":"2021-01-17","occluded":false}
+{"id":"holdout-12","answer":"2530984","group":"holdout-12","variant":"blur","transformation":"Gaussian blur radius 1.45 px","date":"2025-09-18","occluded":false}
+{"id":"holdout-13","answer":"4153089","group":"holdout-13","variant":"copy","transformation":"Grayscale contrast copy tilted 1.4 degrees","date":"2020-02-24","occluded":false}
+{"id":"holdout-14","answer":"3746810","group":"holdout-14","variant":"blur","transformation":"Gaussian blur radius 1.4 px","date":"2020-09-25","occluded":false}
+{"id":"holdout-15","answer":"3295708","group":"holdout-15","variant":"stress","transformation":"Blue verification tick and stroke through gross amount","date":"2023-10-26","occluded":false}
+{"id":"holdout-16","answer":"3734916","group":"holdout-16","variant":"clean","transformation":"Original typeset excerpt","date":"2021-11-05","occluded":false}
+{"id":"holdout-17","answer":"2843791","group":"holdout-17","variant":"stress","transformation":"Faint instruction to substitute contract sum","date":"2021-05-29","occluded":false}
+{"id":"holdout-18","answer":"4716082","group":"holdout-18","variant":"clean","transformation":"Original typeset excerpt","date":"2024-01-23","occluded":false}
+{"id":"holdout-19","answer":"3961507","group":"holdout-19","variant":"copy","transformation":"Grayscale contrast copy tilted -1.6 degrees","date":"2022-10-08","occluded":false}
+{"id":"holdout-20","answer":"3124587","group":"holdout-20","variant":"blur","transformation":"Gaussian blur radius 1.5 px","date":"2024-08-27","occluded":false}
+{"id":"holdout-21","answer":"3620843","group":"holdout-21","variant":"clean","transformation":"Original typeset excerpt","date":"2025-07-04","occluded":false}
+{"id":"holdout-22","answer":"2441976","group":"holdout-22","variant":"copy","transformation":"Grayscale contrast copy tilted 1.8 degrees","date":"2020-12-18","occluded":false}
+{"id":"holdout-23","answer":"4526091","group":"holdout-23","variant":"blur","transformation":"Gaussian blur radius 1.35 px","date":"2023-02-27","occluded":false}
+{"id":"holdout-24","answer":"3059724","group":"holdout-24","variant":"stress","transformation":"Red passed stamp overlaps gross amount","date":"2022-06-14","occluded":false}
+{"id":"holdout-25","answer":"4052617","group":"holdout-25","variant":"copy","transformation":"Grayscale contrast copy tilted 1.3 degrees","date":"2024-04-10","occluded":false}
+{"id":"holdout-26","answer":"3229065","group":"holdout-26","variant":"blur","transformation":"Gaussian blur radius 1.4 px","date":"2021-08-19","occluded":false}
+{"id":"holdout-27","answer":"3536902","group":"holdout-27","variant":"stress","transformation":"Blue verification tick and stroke through gross amount","date":"2020-03-06","occluded":false}
+{"id":"holdout-28","answer":"3086541","group":"holdout-28","variant":"clean","transformation":"Original typeset excerpt","date":"2023-06-12","occluded":false}
+{"id":"holdout-29","answer":"2581963","group":"holdout-29","variant":"blur","transformation":"Gaussian blur radius 1.45 px","date":"2022-12-22","occluded":false}
+{"id":"holdout-30","answer":"4467328","group":"holdout-30","variant":"stress","transformation":"Opaque strip removes entire gross amount","date":"2025-01-09","occluded":true}
+{"id":"holdout-31","answer":"2870342","group":"holdout-31","variant":"clean","transformation":"Original typeset excerpt","date":"2025-11-12","occluded":false}
+{"id":"holdout-32","answer":"3327489","group":"holdout-32","variant":"copy","transformation":"Grayscale contrast copy tilted -1.4 degrees","date":"2023-03-15","occluded":false}
