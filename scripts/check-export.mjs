@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Script } from "node:vm";
 
@@ -24,7 +24,6 @@ const required = new Set([
   "case/index.html",
   "review/index.html",
   "evaluation/index.html",
-  "demo/index.html",
   "mark.svg",
   "works.svg",
   "stress/work-02-clean.png",
@@ -32,14 +31,14 @@ const required = new Set([
   "licenses/notices.txt",
   "licenses/polyfills.txt",
   "licenses/liberation-sans-1.07.4-source.tar.gz",
-  "clause-six.pdf",
-  "film/clause-six.mp4",
-  "film/clause-six.vtt",
-  "film/poster.webp",
   "cpu/read.js",
   "cpu/simd.wasm",
   "cpu/fused.wasm",
 ]);
+if (existsSync(join(root, "src/app/demo/page.tsx"))) {
+  required.add("demo/index.html").add("clause-six.pdf");
+  required.add("film/clause-six.mp4").add("film/clause-six.vtt").add("film/poster.webp");
+}
 const pdf = join(root, "node_modules/pdfjs-dist");
 const runtime = new Map([["pdf/pdf.worker.min.mjs", join(pdf, "build/pdf.worker.min.mjs")]]);
 for (const dir of ["cmaps", "standard_fonts", "wasm", "iccs"]) {

@@ -5,14 +5,13 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { Notice } from "../records/case";
-import { ArrowUpRight, Menu, Play, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { asset, repository } from "../site";
 
 const nav = [
   ["/case/", "Case study"],
   ["/review/", "Review desk"],
   ["/evaluation/", "Evaluation"],
-  ["/demo/", "Watch demo"],
 ] as const;
 
 /** Enter the desk as a new document so browser Back can fire beforeunload.
@@ -81,10 +80,8 @@ export function Header() {
               <Link
                 key={href}
                 href={href}
-                className={href === "/demo/" ? "film-link" : undefined}
                 aria-current={path.replace(/\/$/, "") === href.slice(0, -1) ? "page" : undefined}
               >
-                {href === "/demo/" && <Play fill="currentColor" size={13} />}
                 {label}
               </Link>
             ),

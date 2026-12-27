@@ -1,19 +1,18 @@
 // Verify the exact out/ used for deployment. Discover links locally only:
 // never crawl the remote response, external citations or model downloads.
-import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { extname, join } from "node:path";
 
 const out = join(import.meta.dirname, "../out");
 const pages = new URL("https://10234567z.github.io/clause-six/");
-const routes = ["", "case/", "review/", "evaluation/", "demo/"];
+const routes = ["", "case/", "review/", "evaluation/"];
+const hasFilm = existsSync(join(out, "demo/index.html"));
+if (hasFilm) routes.push("demo/");
 const film = "film/clause-six.mp4";
 const required = [
   ...routes.map((route) => `${route}index.html`),
-  film,
-  "film/clause-six.vtt",
-  "film/poster.webp",
-  "clause-six.pdf",
+  ...(hasFilm ? [film, "film/clause-six.vtt", "film/poster.webp", "clause-six.pdf"] : []),
   "mark.svg",
   "works.svg",
   "stress/work-02-clean.png",
@@ -179,7 +178,9 @@ async function check() {
   }
   await Promise.all(Array.from({ length: 4 }, worker));
   if (errors.length) throw Error(`Published release differs from out/:\n${errors.join("\n")}`);
-  console.log(`Verified ${routes.length} routes, ${count - routes.length} assets and film seeking.`);
+  console.log(
+    `Verified ${routes.length} routes, ${count - routes.length} assets${hasFilm ? " and film seeking" : ""}.`,
+  );
 }
 
 check().catch((error) => {
