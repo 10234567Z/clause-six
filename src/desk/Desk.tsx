@@ -84,7 +84,8 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `clause-six-${now.slice(0, 10)}-${result.status}.json`;
+    const outcome = result.status === "accept" ? (result.meets ? "met" : "not-met") : result.status;
+    a.download = `clause-six-${now.slice(0, 10)}-${outcome}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();

@@ -148,6 +148,20 @@ function explain(reason: string) {
     return "The same reading appears twice. Keep each possibility once.";
   return reason;
 }
+function shortfall(proof: Witness[]) {
+  const all = proof.flatMap((w) => w.valuations);
+  if (all.every((v) => !v.qualifies)) return "All works excluded";
+  if (all.every((v) => !v.inWindow)) return "No work in the date window";
+  if (
+    proof.every((w) =>
+      w.alternatives.every(
+        (a) => a.count > w.valuations.filter((v) => v.inWindow && v.qualifies).length,
+      ),
+    )
+  )
+    return "Too few qualifying works";
+  return "Below the required value";
+}
 export function Result({
   result,
   empty,
@@ -159,6 +173,7 @@ export function Result({
 }) {
   const review = result.status === "review";
   const valid = result.status !== "abstain";
+  const failed = result.status === "accept" && !result.meets;
   const title = empty
     ? "Start a value check"
     : !valid
@@ -167,8 +182,8 @@ export function Result({
         ? `Check ${fieldTitle[result.check.field]}`
         : result.meets
           ? "Meets the value test"
-          : "Below the required value";
-  const kind = empty ? "blank" : result.status;
+          : shortfall(result.proof);
+  const kind = empty ? "blank" : failed ? "shortfall" : result.status;
   const Icon = empty
     ? FileSearch
     : !valid
@@ -186,7 +201,8 @@ export function Result({
         </div>
         <div className={s.context} role="status" aria-atomic="true">
           <div className={s.title}>
-            {!empty && <Status kind={result.status} />}
+            {!empty &&
+              (failed ? <span className={s.fail}>Test not met</span> : <Status kind={result.status} />)}
             <h2>{title}</h2>
           </div>
           {empty ? (
@@ -202,6 +218,7 @@ export function Result({
             </p>
           ) : (
             <p>
+              {failed && "Decision status: accept. "}
               {result.interpretations > 1
                 ? `The result holds across all ${digits(result.interpretations)} combinations tested.`
                 : "The entered values give a single result."}{" "}

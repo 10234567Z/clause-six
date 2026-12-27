@@ -78,6 +78,14 @@
 .amounts .field {
   margin-top: 13px;
 }
+.minimum {
+  min-width: 0;
+}
+.minimum .tick {
+  margin-top: 8px;
+  font-size: 0.86rem;
+  gap: 6px;
+}
 .block fieldset {
   min-width: 0;
   border: 0;

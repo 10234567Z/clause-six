@@ -69,6 +69,32 @@ test("one day changes only the November result; assumptions and reset update the
   await expect(calendar.getByRole("combobox")).toHaveValue("3980000");
 });
 
+test("an empty threshold needs confirmation before the desk can rule out that option", async ({
+  page,
+}) => {
+  await page.goto("review/?file=january");
+  const result = page.getByRole("region", { name: "Amount test" });
+  const minimum = page.locator("#rule-one");
+  await expect(result).toContainText("Meets the value test");
+  await minimum.clear();
+  await expect(result).toContainText("More evidence needed");
+  const absent = page.getByRole("checkbox", { name: "1-work option absent from notice" });
+  await absent.check();
+  await expect(minimum).toBeDisabled();
+  await expect(result).toContainText("Too few qualifying works");
+  await expect(result).toContainText("Test not met");
+  await absent.uncheck();
+  await minimum.fill("4800000");
+  await expect(result).toContainText("Meets the value test");
+  await page.locator("#work-1-count").selectOption("no");
+  await expect(result).toContainText("All works excluded");
+  const download = page.waitForEvent("download");
+  const report = await saveReport(page);
+  expect((await download).suggestedFilename()).toMatch(/-not-met\.json$/);
+  expect(report.result).toMatchObject({ status: "accept", meets: false });
+  expect(report.draft.omitted).toEqual([]);
+});
+
 test("resolve a public file by keyboard and preserve the distinction between published and edited values", async ({
   page,
 }) => {

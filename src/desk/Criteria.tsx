@@ -8,6 +8,7 @@ import {
   insert,
   manual,
   needsIndependence,
+  omitOption,
   tenderRules,
   type Cell,
   type Draft,
@@ -86,15 +87,16 @@ export function Criteria({ draft, change }: Props) {
       !window.confirm("Replace your current tender terms? Work records will stay.")
     )
       return;
-    change({ ...draft, notice, rules: tenderRules(notice), convention: "both" });
+    change({ ...draft, notice, rules: tenderRules(notice), omitted: [], convention: "both" });
   }
-  function field(key: RuleKey, label: string, type = "text") {
+  function field(key: RuleKey, label: string, type = "text", disabled = false) {
     return (
       <TextField
         key={key}
         id={`rule-${key}`}
         label={label}
         type={type}
+        disabled={disabled}
         cell={rules[key]}
         onChange={(v) => change(insert(draft, key, 0, manual(v)))}
       />
@@ -140,9 +142,27 @@ export function Criteria({ draft, change }: Props) {
         </div>
         <fieldset>
           <legend>Minimum per work, in rupees</legend>
-          <p>Fill every option the notice allows. Leave the others blank.</p>
+          <p>Enter each minimum. Mark an option absent only if the notice leaves it out.</p>
           <div className={`${s.row} ${s.amounts}`}>
-            {amounts.map((key, i) => field(key, ["One work", "Two · each", "Three · each"][i]))}
+            {amounts.map((key, i) => {
+              const absent = draft.omitted.includes(key);
+              return (
+                <div key={key} className={s.minimum}>
+                  {field(key, ["One work", "Two · each", "Three · each"][i], "text", absent)}
+                  {!rules[key].text.trim() && (
+                    <label className={s.tick}>
+                      <input
+                        type="checkbox"
+                        checked={absent}
+                        aria-label={`${i + 1}-work option absent from notice`}
+                        onChange={(e) => change(omitOption(draft, key, e.target.checked))}
+                      />
+                      Absent
+                    </label>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </fieldset>
         <div className={s.field}>

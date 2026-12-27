@@ -11,6 +11,7 @@ import type { Observation } from "./evidence.ts";
 
 export const ruleKeys = ["deadline", "years", "rate", "one", "two", "three"] as const;
 export const amounts = ["one", "two", "three"] as const;
+export type AmountKey = (typeof amounts)[number];
 export type RuleKey = (typeof ruleKeys)[number];
 export type Entry = "gross" | "completion";
 export type Target = RuleKey | Entry;
@@ -103,6 +104,8 @@ export type Work = {
 export type Draft = {
   notice: Notice | "custom";
   rules: Record<RuleKey, Cell>;
+  /** A blank threshold is unresolved until a reviewer confirms it is absent. */
+  omitted: AmountKey[];
   convention: Convention | "both";
   works: Work[];
   independent: boolean;
@@ -155,7 +158,19 @@ export function openDraft(notice: Draft["notice"] = "custom", includeWork = fals
     work.gross = { text: String(p.certifiedGrossRupees[0]), origin };
     work.completion = { text: String(p.completionDates.year), origin };
   }
-  return { notice, rules: tenderRules(notice), convention: "both", works: [work], independent: false };
+  return {
+    notice,
+    rules: tenderRules(notice),
+    omitted: [],
+    convention: "both",
+    works: [work],
+    independent: false,
+  };
+}
+export function omitOption(draft: Draft, key: AmountKey, omit: boolean): Draft {
+  if (draft.rules[key].text.trim()) throw Error("Remove the entered threshold first.");
+  const others = draft.omitted.filter((v) => v !== key);
+  return { ...draft, notice: "custom", omitted: omit ? [...others, key] : others };
 }
 export function isWork(key: Target): key is Entry {
   return key === "gross" || key === "completion";
@@ -167,7 +182,13 @@ export function insert(
   cell: Cell,
   reference?: string,
 ): Draft {
-  if (!isWork(key)) return { ...draft, notice: "custom", rules: { ...draft.rules, [key]: cell } };
+  if (!isWork(key))
+    return {
+      ...draft,
+      notice: "custom",
+      rules: { ...draft.rules, [key]: cell },
+      omitted: draft.omitted.filter((k) => k !== key),
+    };
   if (!draft.works.some((w) => w.key === workKey)) throw Error("Choose an existing work record");
   return {
     ...draft,
@@ -267,7 +288,12 @@ export function decide(draft: Draft, observations?: readonly Observation[]): Ans
     return decline("Enter a simple annual percentage from 0 to 100, with up to two decimals.");
   const alternatives = [];
   for (const [i, key] of amounts.entries()) {
-    if (!rules[key].text.trim()) continue;
+    const present = rules[key].text.trim();
+    if (draft.omitted.includes(key) && !present) continue;
+    if (!present)
+      return decline(`Enter the ${i + 1}-work minimum or confirm the notice omits that option.`);
+    if (draft.omitted.includes(key))
+      return decline(`Confirm whether the ${i + 1}-work option applies.`);
     const minimumRupees = rupees(rules[key].text);
     if (!minimumRupees) return decline(`Use positive whole rupees for the ${i + 1}-work minimum.`);
     alternatives.push({ count: i + 1, minimumRupees });

@@ -12,6 +12,22 @@
 .result[data-status="abstain"] {
   background: #eef0ed;
 }
+.result[data-status="shortfall"] {
+  background: #fdf2eb;
+  border-color: #e2bcab;
+}
+.fail,
+[data-status="shortfall"] .signal {
+  background: #f7dcd0;
+  color: #8a3215;
+}
+.fail {
+  padding: 7px 10px;
+  border-radius: 5px;
+  font: 500 0.73rem/1.1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .overview,
 .title,
 .controls,

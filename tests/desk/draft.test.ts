@@ -7,6 +7,7 @@ import {
   manual,
   deskValue,
   emptyWork,
+  omitOption,
   type Draft,
 } from "../../src/desk/draft.ts";
 
@@ -21,6 +22,23 @@ test("a blank desk does not assert any tender, reported value, date or result", 
     assert.equal(invalid.notice, "custom");
     assert.equal(decide(invalid).result.status, "abstain");
   }
+});
+test("blank options cannot silently remove an alternative or turn a pass into a failure", () => {
+  const complete = insert(openDraft("november", true), "completion", 1, manual("01-01-2022"));
+  const first = decide(complete).result;
+  assert(first.status === "accept" && first.meets);
+  assert.throws(() => omitOption(complete, "one", true));
+  const missing = insert(complete, "one", 0, manual(""));
+  const r = decide(missing).result;
+  assert.equal(r.status, "abstain");
+  assert.match(r.reason, /1-work minimum/);
+  const absent = omitOption(missing, "one", true);
+  const second = decide(absent).result;
+  assert(second.status === "accept" && !second.meets);
+  assert.equal(decide(omitOption(absent, "one", false)).result.status, "abstain");
+  const restored = insert(absent, "one", 0, manual("4800000"));
+  assert.deepEqual(restored.omitted, []);
+  assert.deepEqual(decide(restored).result, first);
 });
 test("the source presets and a corrected day use the decision engine", () => {
   const a = openDraft("november", true),
