@@ -1,0 +1,247 @@
+.result {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #bacbc0;
+  background: #ebf1e8;
+  min-width: 0;
+}
+.result[data-status="review"] {
+  background: #fff7e9;
+  border-color: #dfc49d;
+}
+.result[data-status="abstain"] {
+  background: #eef0ed;
+}
+.overview,
+.title,
+.controls,
+.details summary,
+.proofHead,
+.options > div,
+.outcomes dl > div {
+  display: flex;
+  align-items: center;
+}
+.overview {
+  padding: 23px 26px;
+  gap: 18px;
+}
+.signal {
+  color: var(--green);
+  background: #d9e9d9;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+[data-status="review"] .signal {
+  color: #873b13;
+  background: #f8e3bf;
+}
+[data-status="abstain"] .signal {
+  color: #475853;
+  background: #dce2dc;
+}
+.context {
+  flex: 1;
+  min-width: 0;
+}
+.title {
+  gap: 7px 12px;
+  flex-wrap: wrap;
+}
+.title h2 {
+  font: 720 clamp(1.21rem, 1.7vw, 1.47rem)/1.22 var(--sans);
+  letter-spacing: -0.027em;
+  text-wrap: pretty;
+}
+.context p,
+.detailBody > p,
+.outcomes p {
+  color: #405750;
+  font-size: 0.96rem;
+  line-height: 1.43;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.controls {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.details summary {
+  list-style: none;
+  gap: 8px;
+  border-top: 1px solid #112f2a29;
+  color: var(--green);
+  font-weight: 660;
+  font-size: 0.96rem;
+  padding: 13px 26px;
+}
+.details summary:focus-visible {
+  outline-offset: -4px;
+}
+.details summary:hover {
+  background: #0c564508;
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details[open] summary svg {
+  transform: rotate(180deg);
+}
+.details summary span {
+  font: 500 0.74rem var(--mono);
+  margin-left: auto;
+}
+.detailBody {
+  padding: 22px 26px 24px;
+  background: var(--white);
+  border-top: 1px solid var(--line);
+}
+.detailBody h3 {
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+.proofs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 18px;
+  margin-bottom: 16px;
+}
+.proof {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 18px 20px;
+  border-radius: 8px;
+  min-width: 0;
+}
+.proofHead,
+.options > div,
+.outcomes dl > div {
+  justify-content: space-between;
+  gap: 12px;
+}
+.proofHead {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.proofHead span {
+  font-weight: 540;
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+.step {
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+}
+.step strong {
+  font-size: 1rem;
+}
+.step p,
+.step b {
+  font-size: 0.93rem;
+  line-height: 1.43;
+  margin-top: 4px;
+}
+.step p {
+  color: var(--muted);
+}
+.step b {
+  display: block;
+  color: var(--green);
+}
+.options {
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+  font-size: 0.91rem;
+}
+.options > div {
+  padding-top: 6px;
+}
+.options span:last-child {
+  text-align: right;
+}
+.result [data-result="true"] {
+  color: var(--green);
+  font-weight: 660;
+}
+.outcomes {
+  margin-bottom: 22px;
+}
+.outcomes dl {
+  margin-top: 14px;
+  max-height: 300px;
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+}
+.outcomes dl > div {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.96rem;
+}
+.outcomes dt,
+.outcomes dd,
+.options span {
+  overflow-wrap: anywhere;
+}
+.outcomes dd {
+  font-weight: 680;
+  text-align: right;
+}
+.outcomes [data-result="null"] {
+  color: #954214;
+}
+.detailBody > p {
+  font-size: 0.91rem;
+}
+.detailBody > button {
+  font-size: 0.94rem;
+  margin-top: 16px;
+}
+@media (max-width: 920px) {
+  .signal {
+    display: none;
+  }
+  .overview {
+    flex-wrap: wrap;
+  }
+  .context {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .overview,
+  .detailBody {
+    padding: 19px;
+  }
+  .details summary {
+    padding: 13px 19px;
+  }
+  .details summary span {
+    display: none;
+  }
+  .title {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .proof {
+    padding: 14px;
+  }
+}
+@media print {
+  .signal,
+  .controls,
+  .details summary,
+  .detailBody > button {
+    display: none;
+  }
+  .outcomes dl {
+    max-height: none;
+  }
+  .proof {
+    break-inside: avoid;
+  }
+}

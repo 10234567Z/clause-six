@@ -1,0 +1,264 @@
+import {
+  ArrowDown,
+  CheckCircle2,
+  ChevronDown,
+  Download,
+  FileSearch,
+  Printer,
+  TriangleAlert,
+} from "lucide-react";
+import type { AmountBand, Check, Decision, Witness } from "../domain/index";
+import { day, digits, money } from "../ui/format";
+import { Status } from "../ui/Status";
+import s from "./Result.module.css";
+
+export const fieldTitle = {
+  certifiedGrossRupees: "the completed value",
+  completionDates: "the completion date",
+  qualifies: "whether this work counts",
+  partialYears: "the partial-year rule",
+};
+function focus(check: Check) {
+  const suffix = {
+    certifiedGrossRupees: "gross",
+    completionDates: "completion",
+    qualifies: "count",
+    partialYears: "",
+  }[check.field];
+  const key = check.id ? `work-${check.id.slice(5)}-${suffix}` : "rule-convention";
+  const element = document.getElementById(key);
+  const field =
+    element instanceof HTMLInputElement && element.disabled
+      ? document.getElementById(key.replace(/gross$/, "unreadable"))
+      : element;
+  field?.scrollIntoView({ block: "center" });
+  field?.focus({ preventScroll: true });
+}
+function band(v: AmountBand) {
+  if (v.atMost === null) return `At least ${money(v.atLeast)}`;
+  if (v.atLeast === "1") return `Up to ${money(v.atMost)}`;
+  if (v.atLeast === v.atMost) return money(v.atLeast);
+  return `${money(v.atLeast)} – ${money(v.atMost)}`;
+}
+type Outcome = Check["outcomes"][number];
+function options({ field, outcomes }: Check) {
+  if (field === "completionDates" && outcomes.length > 8) {
+    // The domain emits a dense year only for an explicitly stated year.
+    const groups: { from: string; to: string; meets: boolean | null }[] = [];
+    for (const x of outcomes) {
+      const prev = groups.at(-1);
+      if (prev?.meets === x.meets) prev!.to = String(x.value);
+      else groups.push({ from: String(x.value), to: String(x.value), meets: x.meets });
+    }
+    return groups.map((g) => ({
+      label: g.from === g.to ? day(g.from) : `${day(g.from, false)} – ${day(g.to)}`,
+      meets: g.meets,
+    }));
+  }
+  const human = (o: Outcome) => {
+    if (o.band) return band(o.band);
+    if (field === "completionDates") return day(String(o.value));
+    if (field === "partialYears") return o.value === "prorated" ? "Prorate by days" : "Full years only";
+    if (field === "qualifies") return o.value ? "Include work" : "Exclude work";
+    return money(String(o.value));
+  };
+  return outcomes.map((o) => ({ label: human(o), meets: o.meets }));
+}
+function Outcomes({ check }: { check: Check }) {
+  const rows = options(check);
+  return (
+    <div className={s.outcomes}>
+      <h3>
+        {check.id ?? "Tender"} · {check.document}
+      </h3>
+      <p>
+        {check.settles
+          ? "Checking this field settles the result."
+          : "Some answers need another check. Update this field and the desk will recalculate."}
+      </p>
+      <dl>
+        {rows.map((r, i) => (
+          <div key={i}>
+            <dt>{r.label}</dt>
+            <dd data-result={String(r.meets)}>
+              {r.meets === null ? "Check again" : r.meets ? "Meets minimum" : "Falls short"}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+function Proof({ witness: w }: { witness: Witness }) {
+  return (
+    <section className={s.proof}>
+      <div className={s.proofHead}>
+        <h3>{w.meets ? "Meets a minimum" : "Falls short"}</h3>
+        <span>{w.partialYears === "completed" ? "Completed years" : "Prorated"}</span>
+      </div>
+      {w.valuations.map((v) => (
+        <div key={v.id} className={s.step}>
+          <strong>
+            {v.id} · {day(v.completionDate)}
+          </strong>
+          <p>{v.document}</p>
+          {v.band && (
+            <p>Open amount · {band(v.band)}. Using the lower endpoint for this calculation.</p>
+          )}
+          {v.adjustedRupees === null ? (
+            <p>{!v.inWindow ? "Outside the date window" : "Excluded from the test"}</p>
+          ) : (
+            <>
+              <p>
+                {money(v.certifiedGrossRupees)} · {v.completedYears} full{" "}
+                {v.completedYears === 1 ? "year" : "years"}
+                {w.partialYears === "prorated" && ` + ${v.elapsedDays}/${v.anniversaryDays} year`}
+              </p>
+              <b>{money(v.adjustedRupees)} adjusted</b>
+            </>
+          )}
+        </div>
+      ))}
+      <div className={s.options}>
+        {w.alternatives.map((a) => (
+          <div key={a.count}>
+            <span>
+              {a.count} × {money(a.minimumRupees)}
+            </span>
+            <span data-result={a.meets}>
+              {a.matchingIds.length} of {a.count} needed {a.meets ? "✓" : ""}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function explain(reason: string) {
+  if (reason.includes("More than 65536"))
+    return "Over 65,536 combinations. Confirm a date, amount or partial-year rule to narrow the possibilities.";
+  if (reason.includes("Completion later"))
+    return "A possible completion day comes after the bid deadline. Check the year or supply the exact date.";
+  if (reason.startsWith("Duplicate document"))
+    return "Two work references match. Verify identity and count each work once.";
+  if (reason.includes("readings or entries"))
+    return "Use up to eight independent readings per field. Separate them with semicolons.";
+  if (reason.startsWith("Duplicate"))
+    return "The same reading appears twice. Keep each possibility once.";
+  return reason;
+}
+export function Result({
+  result,
+  empty,
+  download,
+}: {
+  result: Decision;
+  empty: boolean;
+  download: () => void;
+}) {
+  const review = result.status === "review";
+  const valid = result.status !== "abstain";
+  const title = empty
+    ? "Start a value check"
+    : !valid
+      ? "More evidence needed"
+      : review
+        ? `Check ${fieldTitle[result.check.field]}`
+        : result.meets
+          ? "Meets the value test"
+          : "Below the required value";
+  const kind = empty ? "blank" : result.status;
+  const Icon = empty
+    ? FileSearch
+    : !valid
+      ? TriangleAlert
+      : review
+        ? FileSearch
+        : result.meets
+          ? CheckCircle2
+          : TriangleAlert;
+  return (
+    <section id="result" tabIndex={-1} className={s.result} aria-label="Amount test" data-status={kind}>
+      <div className={s.overview}>
+        <div className={s.signal}>
+          <Icon size={24} />
+        </div>
+        <div className={s.context} role="status" aria-atomic="true">
+          <div className={s.title}>
+            {!empty && <Status kind={result.status} />}
+            <h2>{title}</h2>
+          </div>
+          {empty ? (
+            <p>
+              Add a tender and a work record. You can type values directly or read them from a document.
+            </p>
+          ) : !valid ? (
+            <p>{explain(result.reason)}</p>
+          ) : review ? (
+            <p>
+              {result.check.id ?? "Tender"} · {result.check.document}. The possible readings give
+              different results.
+            </p>
+          ) : (
+            <p>
+              {result.interpretations > 1
+                ? `The result holds across all ${digits(result.interpretations)} combinations tested.`
+                : "The entered values give a single result."}{" "}
+              This covers the amount only.
+            </p>
+          )}
+        </div>
+        {!empty && (
+          <div className={s.controls}>
+            {review && (
+              <button type="button" className="btn small" onClick={() => focus(result.check)}>
+                Check field <ArrowDown size={16} />
+              </button>
+            )}
+            <button type="button" className="btn alt small" onClick={download}>
+              <Download size={16} /> Save report
+            </button>
+          </div>
+        )}
+      </div>
+      {valid && (
+        <details className={s.details} key={kind}>
+          <summary>
+            <ChevronDown size={17} /> {review ? "See what changes the result" : "Show calculations"}{" "}
+            <span>
+              {digits(result.interpretations)}{" "}
+              {result.interpretations === 1 ? "combination" : "combinations"}
+            </span>
+          </summary>
+          <div className={s.detailBody}>
+            {review && <Outcomes check={result.check} />}
+            <div className={s.proofs}>
+              {(review ? [result.pass, result.fail] : result.proof).map((w, i) => (
+                <Proof key={i} witness={w} />
+              ))}
+            </div>
+            <p>
+              {review
+                ? "These two examples differ only in the requested field."
+                : result.meets
+                  ? "The lowest countable values still meet a minimum."
+                  : "Even the highest countable values fall short."}{" "}
+              Window: {day(result.window.start)} to {day(result.window.end)}, inclusive. Adjusted values
+              are shown rounded down to whole rupees.
+            </p>
+            <p>
+              Simple uplift = gross value × annual percentage × years ÷ 100. Proration adds elapsed days
+              since the last anniversary divided by days between anniversaries. Do not infer an actual
+              date or amount from a possible combination.
+            </p>
+            <button className="textlink" type="button" onClick={() => window.print()}>
+              <Printer size={16} />
+              Print review
+            </button>
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}
