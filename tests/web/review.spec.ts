@@ -147,6 +147,9 @@ test("resolve a public file by keyboard and preserve the distinction between pub
 test("replace a bad file, crop by keyboard and export manual evidence without pixels", async ({
   page,
 }) => {
+  // Also exercise the small, lazy SHA-256 fallback. Other picker tests
+  // use Web Crypto in Chromium's secure loopback context.
+  await page.addInitScript(() => Object.defineProperty(crypto, "subtle", { value: undefined }));
   await page.goto("review/");
   const choose = async (button: RegExp, name: string, buffer: Buffer) => {
     const pending = page.waitForEvent("filechooser");

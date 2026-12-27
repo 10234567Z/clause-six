@@ -10,6 +10,12 @@ const files = new Set();
 const ids = new Map();
 const links = [];
 const read = (file) => readFileSync(join(out, file));
+const wasmModules = (text) => text.match(/AGFzbQE[A-Za-z0-9+/=]+/g) ?? [];
+const [sha256, ...others] = wasmModules(
+  readFileSync(join(root, "node_modules/hash-wasm/dist/sha256.umd.min.js"), "utf8"),
+);
+if (!sha256 || others.length || !WebAssembly.validate(Buffer.from(sha256, "base64")))
+  throw Error("Check the installed hash-wasm SHA-256 module");
 
 // Only ship known public files, Next output and the installed PDF.js runtime.
 // In particular, copying a private directory into public/ must fail this check.
@@ -82,6 +88,12 @@ for (const entry of readdirSync(out, { recursive: true, withFileTypes: true })) 
   }
   if (/\.(?:js|html|txt|css)$/.test(file)) {
     const text = read(file).toString();
+    if (file.endsWith(".js") && wasmModules(text).some((module) => module !== sha256)) {
+      errors.add(`Review additional embedded Wasm and its notices in ${file}`);
+    }
+    if (file === "licenses/notices.txt" && !text.includes("Copyright 2017 Google Inc.")) {
+      errors.add("Missing the PDF.js Brotli decoder notice");
+    }
     if (
       /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|(?:github_pat_|gh[pousr]_|hf_)[\w-]{30,}|AKIA[A-Z0-9]{16}/.test(
         text,

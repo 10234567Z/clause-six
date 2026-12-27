@@ -16,15 +16,18 @@ when updating dependencies.
 - Next.js, React, React DOM, Scheduler and styled-jsx use MIT terms. The
   notices include Next’s bundled React runtime, webpack, browser shims,
   Web Vitals and SWC helpers. Lucide includes ISC icons and MIT-licensed
-  Feather derivatives. The reader worker uses hash-wasm (MIT); the notices
-  include the separate permission statement for its SHA-256 implementation.
+  Feather derivatives. The reader worker and document fingerprint fallback
+  use hash-wasm (MIT); the notices include the separate permission statement
+  for its SHA-256 implementation.
 - Fontsource supplies Hanken Grotesk, Newsreader and IBM Plex Mono under
   SIL OFL 1.1. Keep each family’s copyright and license with the fonts.
   “Plex” is a reserved font name.
 - PDF.js (Mozilla Foundation, Apache 2.0) includes a separate worker.
   Preserve the license files copied with `pdf/{cmaps,iccs,standard_fonts,wasm}`
   for Adobe CMaps, ICC profiles, Foxit and Liberation fonts, JBIG2, OpenJPEG,
-  qcms, QuickJS and the PDF.js wrappers.
+  qcms, QuickJS and the PDF.js wrappers. The notices include Google’s
+  [MIT-licensed Brotli decoder](https://github.com/google/brotli/blob/master/LICENSE)
+  bundled in the worker.
 - The four PDF.js **Liberation Sans 1.07.4** fonts carry GPLv2 with the
   exceptions in `LICENSE_LIBERATION`. The exception for embedding in documents
   does not replace the terms for distributing the font files. Keep the

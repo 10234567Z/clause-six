@@ -40,7 +40,7 @@ export async function openFile(file: File, signal: AbortSignal): Promise<Source>
     ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buffer)), (b) =>
         b.toString(16).padStart(2, "0"),
       ).join("")
-    : await (await import("hash-wasm")).sha256(data);
+    : await (await import("hash-wasm/dist/sha256.umd.min.js")).default.sha256(data);
   signal.throwIfAborted();
   if (type === "image") {
     let content: ImageBitmap;

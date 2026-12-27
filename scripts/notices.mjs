@@ -25,6 +25,20 @@ const header = sha.match(/^\/\*[\s\S]*?\*\//)?.[0];
 if (!header?.includes("Copyright")) throw new Error("Review hash-wasm SHA-256 attribution");
 include("hash-wasm: embedded SHA-256 implementation", header);
 
+const workerMap = JSON.parse(await modules("pdfjs-dist/build/pdf.worker.mjs.map"));
+const decoder = workerMap.sources.findIndex((name) => name.endsWith("/external/brotli/decode.js"));
+const brotli = workerMap.sourcesContent[decoder];
+if (!brotli?.startsWith("/* Copyright 2017 Google Inc.") || !brotli.includes("Distributed under MIT"))
+  throw new Error("Review the PDF.js Brotli decoder and license");
+const mit = (await text("LICENSE")).split("\n\n").slice(2).join("\n\n");
+include(
+  "PDF.js: Brotli decoder — https://github.com/google/brotli/blob/master/LICENSE",
+  `Copyright 2017 Google Inc. All Rights Reserved.
+Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
+
+${mit}`,
+);
+
 // Next also ships private copies of packages, including the App Router runtime.
 for (const name of [
   "@babel/runtime",
