@@ -1,0 +1,292 @@
+import Link from "next/link";
+import { FileCheck2, Plus, Scale, Trash2 } from "lucide-react";
+import { deadlines, notices } from "../records/case";
+import { day } from "../ui/format";
+import {
+  amounts,
+  emptyWork,
+  insert,
+  manual,
+  needsIndependence,
+  tenderRules,
+  type Cell,
+  type Draft,
+  type Work,
+  type RuleKey,
+} from "./draft";
+import s from "./Criteria.module.css";
+
+type Props = { draft: Draft; change: (draft: Draft) => void };
+function Origin({ cell }: { cell: Cell }) {
+  const origin = cell.origin;
+  if (!origin || origin.kind === "manual") return null;
+  if (origin.kind === "published")
+    return (
+      <Link
+        className={s.origin}
+        href={`/case/#source-${origin.record}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Source: {origin.record === "molvan" ? "filing" : "BARC"}
+      </Link>
+    );
+  const ref = `observation-${origin.ref}`;
+  return (
+    <a
+      className={s.origin}
+      href={`#${ref}`}
+      onClick={() => {
+        const details = document.getElementById(ref);
+        if (details instanceof HTMLDetailsElement) details.open = true;
+      }}
+    >
+      {origin.kind === "patram" ? "Patram" : origin.kind === "open" ? "Unreadable" : "Checked"} ·{" "}
+      {origin.ref}
+    </a>
+  );
+}
+function TextField({
+  id,
+  label,
+  cell,
+  onChange,
+  type = "text",
+  disabled = false,
+}: {
+  id: string;
+  label: string;
+  cell: Cell;
+  onChange: (s: string) => void;
+  type?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div className={s.field}>
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        autoComplete="off"
+        type={type}
+        value={cell.text}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        maxLength={320}
+      />
+      <Origin cell={cell} />
+    </div>
+  );
+}
+export function Criteria({ draft, change }: Props) {
+  const { rules, works } = draft;
+  function choose(notice: Draft["notice"]) {
+    if (
+      Object.values(rules).some((c) => c.text && c.origin?.kind !== "published") &&
+      !window.confirm("Replace your current tender terms? Work records will stay.")
+    )
+      return;
+    change({ ...draft, notice, rules: tenderRules(notice), convention: "both" });
+  }
+  function field(key: RuleKey, label: string, type = "text") {
+    return (
+      <TextField
+        key={key}
+        id={`rule-${key}`}
+        label={label}
+        type={type}
+        cell={rules[key]}
+        onChange={(v) => change(insert(draft, key, 0, manual(v)))}
+      />
+    );
+  }
+  function update(w: Work, patch: Partial<Work>) {
+    change({
+      ...draft,
+      independent: false,
+      works: works.map((v) => (v.key === w.key ? { ...v, ...patch } : v)),
+    });
+  }
+  function add() {
+    const key = Math.max(...works.map((w) => w.key)) + 1;
+    change({ ...draft, works: [...works, emptyWork(key)], independent: false });
+    requestAnimationFrame(() => document.getElementById(`ref-${key}`)?.focus());
+  }
+  return (
+    <>
+      <section className={s.block} id="tender" aria-labelledby="tender-heading">
+        <h2 id="tender-heading">
+          <Scale size={22} /> Tender terms
+        </h2>
+        <div className={s.field}>
+          <label htmlFor="notice">Notice</label>
+          <select
+            id="notice"
+            value={draft.notice}
+            onChange={(e) => choose(e.target.value as Draft["notice"])}
+          >
+            <option value="custom">Custom terms</option>
+            {notices.map((n) => (
+              <option key={n} value={n}>
+                BARC Tarapur · {day(deadlines[n])}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className={s.row}>
+          {field("deadline", "Bid deadline", "date")}
+          {field("years", "Lookback · years")}
+          {field("rate", "Uplift · % a year")}
+        </div>
+        <fieldset>
+          <legend>Minimum per work, in rupees</legend>
+          <p>Fill every option the notice allows. Leave the others blank.</p>
+          <div className={`${s.row} ${s.amounts}`}>
+            {amounts.map((key, i) => field(key, ["One work", "Two · each", "Three · each"][i]))}
+          </div>
+        </fieldset>
+        <div className={s.field}>
+          <label htmlFor="rule-convention">How to count a partial year</label>
+          <select
+            id="rule-convention"
+            value={draft.convention}
+            onChange={(e) => change({ ...draft, convention: e.target.value as Draft["convention"] })}
+          >
+            <option value="both">Unspecified · test both methods</option>
+            <option value="completed">Completed years only</option>
+            <option value="prorated">Prorate by days between anniversaries</option>
+          </select>
+        </div>
+        <details>
+          <summary>Which tenders fit?</summary>
+          <p>
+            Use for a simple annual increase from completion to submission, a lookback ending the day
+            before submission, and one, two or three qualifying works with a minimum per work. Enter 0
+            for no uplift. Each option is tested separately.
+          </p>
+          <p>
+            Exclude joint ventures and duplicate contracts. Check any other formula, grouping, deadline
+            amendment or eligibility condition separately with the issuer.
+          </p>
+        </details>
+      </section>
+      <section className={s.block} aria-labelledby="works-heading" id="works">
+        <h2 id="works-heading">
+          <FileCheck2 size={22} /> Completed work
+        </h2>
+        <p>
+          Use the gross completed value, excluding estimates, orders and payments. Enter a day as
+          DD-MM-YYYY, or just YYYY if the record gives only a year.
+        </p>
+        {works.map((w, i) => (
+          <div key={w.key} className={s.work}>
+            <div className={s.head}>
+              <h3>Work {i + 1}</h3>
+              {works.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Remove work ${i + 1}`}
+                  onClick={() => {
+                    if (
+                      (w.reference || w.gross.text || w.completion.text) &&
+                      !window.confirm(`Remove work ${i + 1} from the amount test?`)
+                    )
+                      return;
+                    change({ ...draft, works: works.filter((v) => v !== w), independent: false });
+                  }}
+                >
+                  <Trash2 size={15} /> Remove
+                </button>
+              )}
+            </div>
+            <div className={s.field}>
+              <label htmlFor={`ref-${w.key}`}>Work name or document reference</label>
+              <input
+                id={`ref-${w.key}`}
+                type="text"
+                autoComplete="off"
+                value={w.reference}
+                onChange={(e) => update(w, { reference: e.target.value })}
+                maxLength={256}
+              />
+            </div>
+            <div className={s.pair}>
+              <TextField
+                id={`work-${i + 1}-gross`}
+                label="Completed value · ₹"
+                cell={w.gross}
+                disabled={w.open}
+                onChange={(v) => update(w, { gross: manual(v) })}
+              />
+              <TextField
+                id={`work-${i + 1}-completion`}
+                label="Completion date or year"
+                cell={w.completion}
+                onChange={(v) => update(w, { completion: manual(v) })}
+              />
+            </div>
+            <label className={s.tick}>
+              <input
+                id={`work-${i + 1}-unreadable`}
+                type="checkbox"
+                checked={w.open}
+                onChange={(e) => {
+                  const open = e.target.checked;
+                  if (
+                    open &&
+                    w.gross.text &&
+                    !window.confirm(
+                      "Remove the entered amount and test every positive whole-rupee value?",
+                    )
+                  )
+                    return;
+                  update(w, { open, gross: manual("") });
+                }}
+              />
+              Amount unreadable · test every positive value
+            </label>
+            {w.open && <p>If too many combinations remain, verify the date or value first.</p>}
+            <div className={s.field}>
+              <label htmlFor={`work-${i + 1}-count`}>Include this work?</label>
+              <select
+                id={`work-${i + 1}-count`}
+                value={w.count}
+                onChange={(e) => update(w, { count: e.target.value as Work["count"] })}
+              >
+                <option value="yes">Yes · assume it qualifies for this comparison</option>
+                <option value="unclear">Unclear · test with and without it</option>
+                <option value="no">No · exclude it</option>
+              </select>
+            </div>
+          </div>
+        ))}
+        <details>
+          <summary>Two records disagree</summary>
+          <p>
+            Separate possible amounts or exact dates with a semicolon (;). Enter up to eight
+            alternatives per field. Only do this if the possibilities are exhaustive and independent. If
+            other amounts may be correct, mark the value unreadable.
+          </p>
+        </details>
+        <button
+          className={`btn alt small ${s.add}`}
+          type="button"
+          onClick={add}
+          disabled={works.length >= 64}
+        >
+          <Plus size={16} /> Add another work
+        </button>
+        {needsIndependence(draft) && (
+          <label className={`${s.tick} ${s.confirm}`}>
+            <input
+              type="checkbox"
+              checked={draft.independent}
+              onChange={(e) => change({ ...draft, independent: e.target.checked })}
+            />
+            I’ve checked that each work is distinct and all listed possibilities are complete and
+            independent.
+          </label>
+        )}
+      </section>
+    </>
+  );
+}

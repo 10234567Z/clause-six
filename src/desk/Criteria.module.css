@@ -1,0 +1,207 @@
+.block {
+  padding: clamp(20px, 2.3vw, 32px);
+  border: 1px solid var(--line);
+  background: var(--white);
+  border-radius: 10px;
+  min-width: 0;
+}
+.block h2,
+.head,
+.head button,
+.tick {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.block h2 {
+  font: 710 1.33rem/1.2 var(--sans);
+  letter-spacing: -0.027em;
+  margin-bottom: 14px;
+}
+.block p {
+  font-size: 0.94rem;
+  color: var(--muted);
+  line-height: 1.48;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 17px;
+}
+.field label,
+.block legend,
+.tick {
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.block input:not([type="checkbox"]),
+.block select {
+  border: 1px solid #a2b2aa;
+  border-radius: 6px;
+  padding: 9px 10px;
+  font-size: 1rem;
+  line-height: 1.44;
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.block input[type="date"] {
+  appearance: none;
+  text-align: left;
+}
+.block input:disabled {
+  opacity: 0.6;
+  background: var(--paper);
+}
+.block select {
+  text-overflow: ellipsis;
+}
+.row,
+.pair {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 13px;
+  align-items: start;
+}
+.pair {
+  grid-template-columns: 1fr 1fr;
+}
+.amounts {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.amounts .field {
+  margin-top: 13px;
+}
+.block fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin-top: 22px;
+}
+.block legend {
+  padding: 0;
+  font-size: 1rem;
+  margin-bottom: 5px;
+}
+.block fieldset p,
+.block details p,
+.work p {
+  font-size: 0.88rem;
+}
+.origin {
+  font-size: 0.78rem;
+  align-self: flex-start;
+  color: var(--green);
+  font-weight: 600;
+}
+.block details {
+  margin-top: 17px;
+}
+.block details p,
+.work p {
+  margin-top: 8px;
+}
+.block summary,
+.head button {
+  font-size: 0.9rem;
+  color: var(--green);
+  font-weight: 650;
+}
+.block summary:hover,
+.head button:hover {
+  color: var(--orange);
+}
+.head {
+  justify-content: space-between;
+}
+.head button {
+  gap: 6px;
+}
+.head h3 {
+  font-size: 1.1rem;
+}
+.work {
+  border-block-start: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 20px;
+}
+.work .field {
+  margin-top: 13px;
+}
+.tick {
+  font-weight: 540;
+  align-items: flex-start;
+  cursor: pointer;
+  margin-top: 14px;
+}
+.tick input {
+  margin: 1px 0 0;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.add {
+  margin-top: 18px;
+}
+.confirm {
+  padding: 16px;
+  background: #f3f4ed;
+  border-radius: 7px;
+  margin-top: 18px;
+  line-height: 1.48;
+}
+@media (min-width: 881px) and (max-width: 1130px), (max-width: 540px) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+  }
+  .row .field:first-child {
+    grid-column: span 2;
+  }
+  .amounts .field:first-child {
+    grid-column: auto;
+  }
+  .amounts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .field label {
+    font-size: 0.87rem;
+  }
+}
+@media (max-width: 480px) {
+  .block {
+    padding: 18px;
+  }
+  .amounts {
+    grid-template-columns: 1fr;
+  }
+  .block select {
+    padding-inline: 7px;
+  }
+  .tick {
+    font-size: 0.87rem;
+  }
+}
+@media print {
+  .block {
+    border: none;
+    padding: 0;
+  }
+  .block button,
+  .block details {
+    display: none;
+  }
+  .work {
+    break-inside: avoid;
+  }
+}
