@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { assess } from "../src/reading/protocol.ts";
 import { infer, lines, verifyInputs, type RecordRow } from "./infer.ts";
-import { bind, frozen, subsets, trace } from "./traces.ts";
+import { bind, frozen, publishedRows, subsets, trace } from "./traces.ts";
 
 const [dir, scope, id] = process.argv.slice(2);
 if (!dir || ![...subsets, "records", "all"].includes(scope) || (id && scope === "all"))
@@ -21,7 +21,7 @@ for (const name of selected) {
   // A single field starts cold even if the main run reused its image context.
   const [row] = lines<RecordRow>(readFileSync(dest, "utf8"));
   trace(row, bind(item));
-  const recorded = lines<RecordRow>(readFileSync(`evidence/${name}/predictions.jsonl`, "utf8"));
+  const recorded = publishedRows(name);
   const index = items.indexOf(item);
   const previous = recorded[index];
   trace(previous, bind(item), recorded[index - 1]?.sha256);

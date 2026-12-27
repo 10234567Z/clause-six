@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type RecordRow, lines } from "./infer.ts";
-import { inputsFor, trace, type Subset } from "./traces.ts";
+import { inputsFor, publishedRows, trace, type Subset } from "./traces.ts";
 import type { Trial, Label } from "./scoring.ts";
 import { dateFromText } from "../src/reading/protocol.ts";
 
@@ -53,7 +53,10 @@ export function dateLabels(): Label[] {
 /** Only the scorer loads labels. A local run is additionally checked against
  * its own reconstructed input manifest. Public replay needs no document bytes. */
 export function trials(root: string, name: Subset): Trial[] {
-  const rows = lines<RecordRow>(read(join(root, name, "predictions.jsonl")));
+  const rows =
+    root === "evidence"
+      ? publishedRows(name)
+      : lines<RecordRow>(read(join(root, name, "predictions.jsonl")));
   const labels: Label[] =
     name === "public"
       ? JSON.parse(read("evaluation/public/sample.json")).labels

@@ -14,11 +14,12 @@ node scripts/check-sources.ts          # separate, unscored case
 
 [The scorer](../scripts/score.ts) takes `[root] [scope]`. Use the literal `evidence`
 for published replay. It needs `evidence/<scope>/predictions.jsonl` for each
-selected set and **`evidence/scores.json` even for one set**. It checks the
-recorded answers against the frozen task, image and prompt hashes, validates
-token traces, then recomputes the report from the labels. Full replay compares
+selected set and **`evidence/scores.json` even for one set**. It checks every
+archived response file against [SHA256SUMS](../evidence/SHA256SUMS), validates
+its structure, task, image and prompt hashes, then recomputes the report from the labels. Full replay compares
 the entire report byte for byte; scoped replay compares the corresponding keys.
 This checks scoring without Python, images, downloads or model execution.
+To independently test decoding, use a fresh run or `--spot` below.
 
 | Scope                        | What is scored                                                                            |
 | ---------------------------- | ----------------------------------------------------------------------------------------- |

@@ -6,7 +6,7 @@ import { recordIds, fieldsFor, registeredArea } from "../src/records/regions.ts"
 import { printedMillions } from "../src/records/case.ts";
 import records from "../src/records/sources.json" with { type: "json" };
 import { lines, type RecordRow } from "./infer.ts";
-import { bind, inputsFor, trace } from "./traces.ts";
+import { bind, inputsFor, publishedRows, trace } from "./traces.ts";
 
 /** For the independent public case only. A changed issuer crop or prompt
  * must fail the build, even if the two transcriptions would be identical. */
@@ -43,7 +43,10 @@ export function referenceFields() {
 }
 
 export function sourceTraces(dir = "evidence/records") {
-  const rows = lines<RecordRow>(readFileSync(join(dir, "predictions.jsonl"), "utf8"));
+  const rows =
+    dir === "evidence/records"
+      ? publishedRows("records")
+      : lines<RecordRow>(readFileSync(join(dir, "predictions.jsonl"), "utf8"));
   const fields = referenceFields();
   if (rows.length !== fields.length) throw Error("All fourteen first-response pairs are required");
   return rows.map((row, i) => {

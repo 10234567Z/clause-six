@@ -15,6 +15,18 @@ export const frozen = {
 export const subsets = ["stress", "public", "chart", "holdout", "filing", "dates"] as const;
 export type Subset = (typeof subsets)[number];
 
+/** A score replay alone cannot detect changes to a non-minimum token gap,
+ * log probability or individual request time. Check the entire archived file. */
+export function publishedRows(name: keyof typeof frozen, bytes?: Buffer) {
+  const file = `${name}/predictions.jsonl`;
+  const rows = bytes ?? readFileSync(join("evidence", file));
+  const manifest = readFileSync("evidence/SHA256SUMS", "utf8").trimEnd().split("\n");
+  const entries = manifest.filter((entry) => entry.endsWith(`  ${file}`));
+  if (entries.length !== 1 || entries[0] !== `${sha(rows)}  ${file}`)
+    throw Error(`Published trace fingerprint mismatch: ${name}`);
+  return lines<RecordRow>(rows.toString("utf8"));
+}
+
 export function bind(item: Item) {
   const { id, task, sha256, question } = item;
   return { id, task, sha256, promptHash: sha(JSON.stringify(prompts(task, question))) };

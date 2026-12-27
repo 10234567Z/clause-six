@@ -27,7 +27,22 @@ function summarize(rows: FieldTrial[]) {
       ...field(t, gate),
     };
   });
-  return { scores: sweep(rows), budget: equalBudget(rows), examples };
+  // Supply the web inspector with the remaining fields needed to assess
+  // each answer at a chosen gate. Keep the published JSON format stable.
+  const traces = rows.map(({ task, reads, label }) => {
+    const info = (r: FieldTrial["reads"][number]) => ({
+      seconds: r.seconds,
+      tokens: r.tokens,
+      truncated: r.truncated,
+      cached: r.prefixCached,
+    });
+    return {
+      task,
+      erased: label.occluded === true,
+      details: [info(reads[0]), info(reads[1])] as const,
+    };
+  });
+  return { scores: sweep(rows), budget: equalBudget(rows), examples, traces };
 }
 export type Summary = ReturnType<typeof summarize>;
 export type TableId =

@@ -3,6 +3,16 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { replay, serialize } from "../../scripts/analysis.ts";
 import { sha } from "../../scripts/infer.ts";
+import { assess } from "../../src/reading/protocol.ts";
+import { publishedRows } from "../../scripts/traces.ts";
+
+test("an altered token log probability fails the archived trace fingerprint", () => {
+  const rows = publishedRows("stress");
+  assert.ok(rows[0].reads[0].logprobs[0] < 0);
+  rows[0].reads[0].logprobs[0] = 0;
+  const bytes = Buffer.from(rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  assert.throws(() => publishedRows("stress", bytes), /fingerprint mismatch/);
+});
 
 test("the shared report reproduces the entire first stress sweep and decision study", () => {
   const { data, tables, extra } = replay(["stress"]);
@@ -15,12 +25,22 @@ test("the shared report reproduces the entire first stress sweep and decision st
     "3fe582c221818db85a056d98d27a858feed3c759e58e01480fcc8a856521a755",
   );
   assert.deepEqual(Object.keys(tables), ["rupees"]);
-  const { scores, examples, budget } = tables.rupees!;
+  const { scores, examples, budget, traces } = tables.rupees!;
   assert.equal(scores.length, 7);
   for (const row of scores) {
     assert.equal(row.total, examples.length);
     assert.equal(row.accepted + row.review + row.abstain, row.total);
     assert.equal(row.failures.length, row.errors);
+    const failures = examples.filter((item, index) => {
+      const { task, erased, details } = traces[index];
+      const read = (i: 0 | 1) => ({ ...details[i], text: item.raw[i], margin: item.margins[i] });
+      const verdict = assess(task, [read(0), read(1)], row.gate);
+      return verdict.status === "accept" && (erased || verdict.answer !== item.expected);
+    });
+    assert.deepEqual(
+      failures.map((item) => item.id),
+      row.failures,
+    );
     if (row.gate === "direct") continue;
     const control = budget.find((item) => item.gate === row.gate)!;
     assert.equal(control.accepted, row.accepted);

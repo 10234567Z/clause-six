@@ -305,14 +305,14 @@ function packs(rows: Trial[]) {
 export function decisionStudy(rows: Trial[]) {
   const cases = packs(rows);
   return [
-    { gate: "direct", targeted: false },
+    { gate: "direct" as const, targeted: false },
     { gate: 0, targeted: false },
     { gate: minMargin, targeted: false },
     { gate: minMargin, targeted: true },
     // Retrospective follow-up, evaluated on the same eight works. See FOLLOWUP.md.
     { gate: 0, targeted: true },
   ].map(({ gate, targeted }) => {
-    const outcomes = cases.map((items) => run(items, gate as Rule, targeted));
+    const outcomes = cases.map((items) => run(items, gate, targeted));
     return {
       gate,
       targeted,
