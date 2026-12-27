@@ -4,6 +4,10 @@ Eight fictional English civil works extracts, each rendered four ways. These are
 paired observations of eight works. They contain no real organisations, people
 or source scans. The set is evaluation-only and independent of the product.
 
+The [two example inputs](../../public/stress/) on the evaluation page are
+the exact original and overwritten PNGs for work 02. The site build checks
+both against the frozen image manifest. They never populate a desk review.
+
 ## Reproduce from the repository root
 
 Use CPython 3.14 and the Linux x86-64 Pillow **13.0.0** wheel (FreeType 2.14.3,

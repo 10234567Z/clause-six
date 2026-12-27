@@ -21,6 +21,8 @@ const required = new Set([
   "demo/index.html",
   "mark.svg",
   "works.svg",
+  "stress/work-02-clean.png",
+  "stress/work-02-stress.png",
   "licenses/notices.txt",
   "licenses/polyfills.txt",
   "licenses/liberation-sans-1.07.4-source.tar.gz",

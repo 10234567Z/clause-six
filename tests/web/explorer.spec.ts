@@ -1,0 +1,97 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { inputsFor } from "../../scripts/traces.ts";
+
+test("the stress comparison shows the two actual test images and their first responses", async ({
+  page,
+}) => {
+  await page.goto("evaluation/");
+  const region = page.getByRole("region", { name: "Synthetic stress comparison" });
+  const samples = inputsFor("evaluation", "stress");
+  for (const [variant, control, amount, line] of [
+    ["stress", "Handwriting", "₹2,49,98,741", 8],
+    ["clean", "Clean print", "₹24,90,141", 5],
+  ] as const) {
+    await region.getByRole("button", { name: control }).click();
+    await expect(region.locator("dd").nth(1)).toHaveText(amount);
+    await expect(region.getByRole("link", { name: /raw answers/ })).toHaveAttribute(
+      "href",
+      new RegExp(`#L${line}$`),
+    );
+    const image = region.getByRole("img");
+    const href = await image.getAttribute("src");
+    expect(href).toContain(`work-02-${variant}.png`);
+    const bytes = await (await page.request.get(href!)).body();
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(samples[line - 1].sha256);
+    await expect(region.getByRole("link", { name: /Download test input/ })).toHaveAttribute(
+      "href",
+      href!,
+    );
+  }
+});
+
+async function stress(page: Page) {
+  await page.goto("evaluation/");
+  const explorer = page.getByRole("region", { name: "Field explorer" });
+  await explorer.getByRole("combobox", { name: "Field set" }).selectOption("rupees");
+  return explorer;
+}
+
+// Regression checks against the serialized stress sweep and its equal-budget comparison.
+test("stress sweep separates accepted accuracy, manual load and matched errors", async ({ page }) => {
+  const explorer = await stress(page);
+  const agreement = explorer.getByRole("radio", { name: "Agreement" });
+  await expect(agreement).toBeChecked();
+  await expect(explorer.getByRole("row", { name: /Agreement/ }).getByRole("cell")).toHaveText([
+    "26",
+    "0",
+    "100%",
+    "5",
+    "1",
+    "18.8%",
+    "1",
+    "3.47",
+  ]);
+  const summary = explorer.getByRole("status");
+  await expect(summary).toContainText("6 manual (5 review + 1 abstain)");
+  await agreement.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(summary).toContainText("3 of 32 accepted");
+  await page.keyboard.press("ArrowDown");
+  await expect(summary).toContainText("No accepted answers to assess");
+  await expect(explorer.getByRole("row", { name: /Gap ≥ 2/ }).getByRole("cell")).toHaveText([
+    "0",
+    "0",
+    "—",
+    "31",
+    "1",
+    "100%",
+    "0",
+    "0.00",
+  ]);
+});
+
+test("direct failures retain the recorded default verdict on narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const explorer = await stress(page);
+  await explorer.getByRole("radio", { name: "Direct" }).check();
+  await expect(explorer.getByRole("status")).toContainText("4 errors (4 wrong, 1 unsupported");
+  const filter = explorer.getByRole("combobox", { name: "Show fields" });
+  await expect(filter.locator("option:checked")).toHaveText("Direct errors (4)");
+  await expect(explorer.locator("strong").filter({ hasText: "work-01-copy" })).toBeVisible();
+  await expect(explorer.locator("code")).toHaveText(['"40140450"', '"₹ 40,14,050"', "4014050", "—"]);
+  await expect(explorer.getByText("Default · Agreement")).toBeVisible();
+  await expect(explorer.getByText(/review · disagree/)).toBeVisible();
+  await expect(explorer.getByText(/40140450 · wrong answer/)).toBeVisible();
+  await filter.selectOption({ label: "Disagreements (3)" });
+  await explorer.getByRole("combobox", { name: "Field ID" }).selectOption({ label: "work-02-stress" });
+  await expect(explorer.locator("strong").filter({ hasText: "work-02-stress" })).toBeVisible();
+  await expect(explorer.getByText(/24998741 · wrong answer/)).toBeVisible();
+  await explorer.getByRole("radio", { name: "Agreement" }).check();
+  await filter.selectOption({ label: "Rank errors (1)" });
+  await expect(explorer.getByText(/· Rank error/)).toBeVisible();
+  await filter.selectOption({ label: "Agreement errors (0)" });
+  await expect(explorer.getByText("No fields match this filter.")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

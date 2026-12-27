@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-for (const route of ["./", "case/", "review/"]) {
+for (const route of ["./", "case/", "review/", "evaluation/"]) {
   test(`WCAG A/AA checks: ${route}`, async ({ page }) => {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -1,0 +1,464 @@
+"use client";
+
+import { useId, useRef, useState } from "react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import type { Summary, TableId } from "../../../scripts/analysis";
+import { assess } from "@/reading/protocol";
+import { prettySeconds } from "@/ui/format";
+import { repository } from "@/site";
+import { catalog, percent, rule } from "./catalog";
+import s from "./explorer.module.css";
+
+export type FieldSet = Summary & {
+  id: TableId;
+  title: string;
+  description: string;
+};
+
+type Score = FieldSet["scores"][number];
+type Gate = Score["gate"];
+
+const segments = [
+  ["Correct", s.correct],
+  ["Error", s.error],
+  ["Review", s.review],
+  ["Abstain", s.abstain],
+];
+
+export function FieldExplorer({ sets }: { sets: FieldSet[] }) {
+  const [id, setId] = useState<string>(sets[0]?.id);
+  const select = useRef<HTMLSelectElement>(null);
+  const set = sets.find((item) => item.id === id);
+  if (!set?.examples.length) throw Error("Missing field results");
+  return (
+    <>
+      {sets.length > 1 && (
+        <div className={s.overview}>
+          <div className={s.scroll} tabIndex={0} role="region" aria-label="Default field results">
+            <table className={s.overviewTable}>
+              <caption className="sr">
+                Choose a task to inspect all first responses and thresholds. Errors count wrong or
+                unsupported automatic answers once.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Task</th>
+                  <th scope="col">Rule</th>
+                  <th scope="col">Accepted</th>
+                  <th scope="col">Errors</th>
+                  <th scope="col">Accuracy</th>
+                  <th scope="col">Manual</th>
+                  <th scope="col">Direct errors</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sets.map((item) => {
+                  const score = item.scores.find((r) => r.gate === item.examples[0].gate)!;
+                  const direct = item.scores[0];
+                  return (
+                    <tr key={item.id}>
+                      <th scope="row">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setId(item.id);
+                            select.current?.focus({ preventScroll: true });
+                            document.getElementById("explore")?.scrollIntoView({ block: "start" });
+                          }}
+                        >
+                          {item.title} <ArrowDownRight size={15} />
+                        </button>
+                      </th>
+                      <td>{rule(score.gate)}</td>
+                      <td>
+                        {score.accepted} / {score.total}
+                      </td>
+                      <td className={score.errors ? s.negative : undefined}>{score.errors}</td>
+                      <td>{percent(score.accuracy)}</td>
+                      <td>{percent(score.manualShare)}</td>
+                      <td>
+                        {direct.errors} / {direct.accepted}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Choose a task to inspect it below. Direct errors are out of parseable first answers. The Goa
+            comparison across views uses the paragraph as its baseline. A dash means no answers were
+            accepted.
+          </p>
+        </div>
+      )}
+      <section id="explore" className={s.explorer} aria-label="Field explorer">
+        <div className={s.header}>
+          <label>
+            Field set
+            <select ref={select} value={id} onChange={(event) => setId(event.target.value)}>
+              {sets.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>
+            <strong>
+              {set.examples.length} fields · Default: {rule(set.examples[0].gate)}
+            </strong>
+            {set.description}{" "}
+            <a
+              href={`${repository}/tree/main/evaluation/${catalog[set.id].study}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Sampling notes
+            </a>
+          </p>
+        </div>
+        <Comparison key={id} set={set} />
+      </section>
+    </>
+  );
+}
+
+function Tradeoff({ set, active }: { set: FieldSet; active: Score }) {
+  const defined = set.scores.filter((r) => r.accuracy !== null);
+  const missing = set.scores.filter((r) => r.accuracy === null);
+  const x = (share: number | null) => {
+    if (share === null) throw Error("Missing manual share");
+    return 50 + 288 * share;
+  };
+  const y = (accuracy: number) => 148 - 128 * accuracy;
+  const selected = active.accuracy !== null;
+  return (
+    <figure className={s.plot}>
+      <svg viewBox="0 0 364 200" aria-hidden="true">
+        {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+          <g key={v}>
+            <path d={`M50 ${y(v)}H338M${x(v)} 20V148`} stroke="var(--line)" strokeWidth="0.8" />
+            <text x={39} y={y(v) + 4} textAnchor="end">
+              {percent(v)}
+            </text>
+            <text x={x(v)} y={169} textAnchor="middle">
+              {percent(v)}
+            </text>
+          </g>
+        ))}
+        <text x={194} y={193} textAnchor="middle">
+          Manual share
+        </text>
+        {selected && (
+          <path
+            d={`M50 ${y(active.accuracy!)}H${x(active.manualShare)}V148`}
+            fill="none"
+            stroke="var(--orange)"
+            strokeDasharray="3 3"
+          />
+        )}
+        {defined.map((row) => (
+          <circle
+            key={row.gate}
+            cx={x(row.manualShare)}
+            cy={y(row.accuracy!)}
+            r={4.5}
+            fill="var(--green)"
+            stroke="var(--white)"
+            strokeWidth={1.2}
+          />
+        ))}
+        {selected && (
+          <circle
+            cx={x(active.manualShare)}
+            cy={y(active.accuracy!)}
+            r={7.5}
+            strokeWidth={2}
+            stroke="var(--orange)"
+            fill="none"
+          />
+        )}
+      </svg>
+      <figcaption>
+        <span className="eyeline">{rule(active.gate)}</span>
+        <h3>Accepted accuracy vs. manual share</h3>
+        <p>
+          {selected ? (
+            <>
+              <b>
+                {active.accepted - active.errors} of {active.accepted}
+              </b>{" "}
+              accepted answers were correct and supported ({percent(active.accuracy)}). Exact answer
+              match alone: {percent(active.numericalAccuracy)}.
+            </>
+          ) : (
+            "Accuracy is undefined: every field needs a person."
+          )}{" "}
+          The manual queue covers{" "}
+          <b>
+            {active.review + active.abstain} of {active.total}
+          </b>{" "}
+          fields ({percent(active.manualShare)}).
+        </p>
+        <p>
+          Each dot is one rule with at least one acceptance. Equal results overlap.
+          {missing.length > 0 &&
+            ` ${missing.length} ${missing.length === 1 ? "rule had" : "rules had"} no coverage.`}
+        </p>
+      </figcaption>
+    </figure>
+  );
+}
+
+function Comparison({ set }: { set: FieldSet }) {
+  const group = useId();
+  const [gate, select] = useState<Gate>(set.examples[0].gate);
+  const score = set.scores.find((row) => row.gate === gate)!;
+  const across = set.id === "dateAcross";
+  return (
+    <>
+      <Tradeoff set={set} active={score} />
+      <div className={s.legend}>
+        {segments.map(([name, style]) => (
+          <span key={name}>
+            <i className={style} />
+            {name}
+          </span>
+        ))}
+      </div>
+      <p className={s.hint}>Scroll across for manual load and matched error counts →</p>
+      <div className={s.scroll} tabIndex={0} role="region" aria-label="Gate comparison">
+        <table className={s.table}>
+          <caption className="sr">
+            Select a gate to inspect {set.title}. Accuracy is among accepted fields. A dash means
+            unavailable.
+          </caption>
+          <thead>
+            <tr>
+              {[
+                "Gate",
+                "Accept",
+                "Errors",
+                "Accuracy",
+                "Review",
+                "Abstain",
+                "Manual",
+                "Rank errors",
+                "Random errors",
+              ].map((title) => (
+                <th key={title} scope="col">
+                  {title}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {set.scores.map((row) => {
+              const budget = set.budget.find((item) => item.gate === row.gate);
+              const counts = [row.accepted - row.errors, row.errors, row.review, row.abstain];
+              return (
+                <tr key={row.gate} className={row.gate === gate ? s.selected : undefined}>
+                  <th scope="row">
+                    <label>
+                      <span>
+                        <input
+                          type="radio"
+                          name={group}
+                          checked={row.gate === gate}
+                          onChange={() => select(row.gate)}
+                        />
+                        {rule(row.gate)}
+                      </span>
+                      <span className={s.bar} aria-hidden="true">
+                        {segments.map(([name, style], index) => (
+                          <i key={name} className={style} style={{ flex: counts[index] }} />
+                        ))}
+                      </span>
+                    </label>
+                  </th>
+                  <td>{row.accepted}</td>
+                  <td className={row.errors ? s.negative : undefined}>{row.errors}</td>
+                  <td>{percent(row.accuracy)}</td>
+                  <td>{row.review}</td>
+                  <td>{row.abstain}</td>
+                  <td>{percent(row.manualShare)}</td>
+                  <td>{budget?.rankedErrors ?? "—"}</td>
+                  <td>{budget?.randomErrors?.toFixed(2) ?? "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className={s.notes}>
+        <p>
+          <strong>Accuracy</strong> counts correct, supported answers among accepted fields. A dash
+          means no estimate. Manual work includes reviews and abstentions.
+        </p>
+        <p>
+          <strong>At the same accepted count,</strong> rank keeps the largest first-read gaps; random
+          gives expected errors from sampling valid first reads uniformly.
+          {across && " Both crops use the first prompt. Direct, rank and random use the context crop."}
+        </p>
+      </div>
+      <p role="status" className={s.summary}>
+        <strong>{rule(gate)}</strong>
+        <span>
+          {score.accepted} of {score.total} accepted ({percent(score.coverage)})
+        </span>
+        <span>
+          {score.review + score.abstain} manual ({score.review} review + {score.abstain} abstain)
+        </span>
+        <span>
+          {score.accepted
+            ? `${score.errors} ${score.errors === 1 ? "error" : "errors"} (${score.wrong} wrong, ${score.unsupported} unsupported${score.wrong && score.unsupported ? "; may overlap" : ""})`
+            : "No accepted answers to assess"}
+        </span>
+        <span>Model time · {prettySeconds(score.seconds)}</span>
+      </p>
+      <Examples key={gate} set={set} score={score} />
+    </>
+  );
+}
+
+const feedback = {
+  agree: "Both complete readings agree.",
+  disagree: "The two readings disagree.",
+  weak: "At least one answer token falls below the chosen minimum gap.",
+  incomplete: "Only one complete reading is usable.",
+  unreadable: "No complete, parseable reading.",
+  direct: "Using the first reading alone.",
+};
+
+function FieldVerdict({ set, index, score }: { set: FieldSet; index: number; score: Score }) {
+  const item = set.examples[index];
+  const { task, erased, details } = set.traces[index];
+  const view = (i: 0 | 1) => ({ ...details[i], text: item.raw[i], margin: item.margins[i] });
+  const active = assess(task, [view(0), view(1)], score.gate);
+  return (
+    <div className={s.verdict}>
+      <p>
+        <strong>
+          {rule(score.gate)} · {active.status}
+        </strong>
+        {active.answer !== null &&
+          ` ${active.answer} · ${active.answer === item.expected ? "matches the reference" : "wrong answer"}`}
+        . {feedback[active.reason]} {erased && "Erased digits: any automatic value is unsupported."}
+      </p>
+      <a
+        className="textlink"
+        href={`${repository}/blob/main/evidence/${catalog[set.id].study}/predictions.jsonl`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Token scores <ArrowUpRight size={14} />
+      </a>
+    </div>
+  );
+}
+
+function Examples({ set, score }: { set: FieldSet; score: Score }) {
+  const { examples } = set;
+  const ranked = set.budget.find((item) => item.gate === score.gate);
+  const failures = new Set(score.failures);
+  const rankFailures = new Set(ranked?.failures);
+  const groups = [
+    { name: `${rule(score.gate)} errors`, rows: examples.filter((item) => failures.has(item.id)) },
+    { name: "Disagreements", rows: examples.filter((item) => item.reason === "disagree") },
+    ...(ranked
+      ? [{ name: "Rank errors", rows: examples.filter((item) => rankFailures.has(item.id)) }]
+      : []),
+    { name: "Default reviews", rows: examples.filter((item) => item.status === "review") },
+    { name: "Default abstentions", rows: examples.filter((item) => item.status === "abstain") },
+    { name: "All fields", rows: examples },
+  ];
+  const [filter, setFilter] = useState(groups.findIndex((group) => group.rows.length));
+  const [index, setIndex] = useState(0);
+  const rows = groups[filter].rows;
+  const item = rows[index];
+  const sourceIndex = examples.indexOf(item);
+  const labels =
+    set.id === "dateAcross" ? ["Context crop", "Detail crop"] : ["First prompt", "Second prompt"];
+  return (
+    <div className={s.inspector}>
+      <div className={s.controls}>
+        <h3>Raw answers</h3>
+        <label>
+          <span className="sr">Show fields</span>
+          <select
+            value={filter}
+            onChange={(event) => {
+              setFilter(Number(event.target.value));
+              setIndex(0);
+            }}
+          >
+            {groups.map((group, i) => (
+              <option key={group.name} value={i}>
+                {group.name} ({group.rows.length})
+              </option>
+            ))}
+          </select>
+        </label>
+        {item && (
+          <label>
+            <span className="sr">Field ID</span>
+            <select value={index} onChange={(event) => setIndex(Number(event.target.value))}>
+              {rows.map((row, i) => (
+                <option key={row.id} value={i}>
+                  {row.id}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        {item ? (
+          <>
+            <p className={s.source}>
+              <strong>{item.id}</strong>
+              {item.source && ` · ${item.source}`}
+              {failures.has(item.id) && <b className={s.negative}> · {rule(score.gate)} error</b>}
+              {rankFailures.has(item.id) && <b className={s.negative}> · Rank error</b>}
+            </p>
+            <dl className={s.answers}>
+              {labels.map((label, i) => {
+                const detail = set.traces[sourceIndex].details[i];
+                return (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>
+                      <code>{JSON.stringify(item.raw[i])}</code>Gap {item.margins[i]?.toFixed(3) ?? "—"}
+                      {detail.truncated && " · cut off"}
+                      <br />
+                      {prettySeconds(detail.seconds)} · {detail.cached ? "reused image" : "fresh image"}
+                    </dd>
+                  </div>
+                );
+              })}
+              <div>
+                <dt>Expected</dt>
+                <dd>
+                  <code>{item.expected}</code>
+                </dd>
+              </div>
+              <div>
+                <dt>Default · {rule(item.gate)}</dt>
+                <dd>
+                  <code>{item.answer ?? "—"}</code>
+                  {item.status} · {item.reason}
+                  {item.wrong && " · wrong"}
+                  {item.unsupported && " · unsupported"}
+                </dd>
+              </div>
+            </dl>
+            <FieldVerdict set={set} index={sourceIndex} score={score} />
+          </>
+        ) : (
+          <p>No fields match this filter.</p>
+        )}
+      </div>
+    </div>
+  );
+}

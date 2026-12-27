@@ -32,6 +32,8 @@ test("live release verification stays inside the local export", async (t) => {
     "clause-six.pdf",
     "mark.svg",
     "works.svg",
+    "stress/work-02-clean.png",
+    "stress/work-02-stress.png",
     "licenses/notices.txt",
     "licenses/polyfills.txt",
     "licenses/liberation-sans-1.07.4-source.tar.gz",
@@ -59,6 +61,7 @@ test("live release verification stays inside the local export", async (t) => {
     ".pdf": "application/pdf",
     ".vtt": "text/vtt",
     ".svg": "image/svg+xml",
+    ".png": "image/png",
     ".txt": "text/plain",
     ".gz": "application/gzip",
   };

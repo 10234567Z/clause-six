@@ -1,0 +1,338 @@
+.page {
+  padding-bottom: clamp(52px, 7vw, 108px);
+  --space: clamp(42px, 5vw, 76px);
+  --pad: clamp(20px, 3.5vw, 50px);
+}
+.page h2 {
+  font-size: clamp(35px, 3.9vw, 54px);
+  margin-top: 16px;
+}
+.references,
+.references a,
+.commands h3 {
+  display: flex;
+  align-items: center;
+}
+.references {
+  margin-top: 23px;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+}
+.references a {
+  gap: 6px;
+  font-weight: 660;
+  font-size: 0.96rem;
+  color: var(--green);
+}
+.references a:hover {
+  color: var(--orange);
+}
+.failure,
+.pair,
+.explain,
+.method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px clamp(36px, 5.2vw, 90px);
+}
+.failure {
+  background: #103c33;
+  border-radius: 12px;
+  padding: var(--pad);
+  color: var(--paper);
+  align-items: center;
+  margin-bottom: var(--space);
+}
+.failure h2 {
+  font-size: clamp(33px, 3.65vw, 53px);
+}
+.story > div > p {
+  color: #e1ebe4;
+  margin: 15px 0;
+  font-size: 1.07rem;
+}
+.failure a,
+.failure a:hover,
+.story > p:first-child {
+  color: var(--butter);
+}
+.story > a {
+  margin-top: 16px;
+}
+.sample {
+  width: min(100%, 460px);
+  justify-self: center;
+}
+.sample > div {
+  display: flex;
+  background: #092f28;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  padding: 4px;
+}
+.sample button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 5px;
+  font-size: 0.97rem;
+  font-weight: 620;
+}
+.sample button[aria-pressed="true"] {
+  background: var(--butter);
+  color: var(--ink);
+}
+.sample button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.failure :focus-visible {
+  outline-color: var(--white);
+}
+.sample img {
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.sample figcaption {
+  margin-top: 12px;
+  text-align: center;
+}
+.sample a {
+  font-size: 0.92rem;
+}
+.failure a:hover {
+  text-decoration: underline;
+}
+.failure dl {
+  min-width: 0;
+  background: var(--white);
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 6px clamp(15px, 2vw, 30px);
+}
+.failure dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 13px 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.failure dl div + div {
+  border-top: 1px solid var(--line);
+}
+.failure dt {
+  color: var(--muted);
+  font-weight: 580;
+}
+.failure dd {
+  font-size: clamp(1.2rem, 1.6vw, 1.42rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.finding {
+  grid-column: 1/-1;
+  border-top: 1px solid #5a796f;
+  padding-top: 23px;
+  margin-top: 6px;
+  line-height: 1.56;
+  color: #dae8e2;
+}
+.finding strong {
+  color: white;
+}
+.pair {
+  align-items: center;
+  margin-bottom: 22px;
+}
+.pair > p,
+.groups > p:nth-of-type(2),
+.method > div:first-child > p:not(:first-child) {
+  color: var(--muted);
+  font-size: 1.07rem;
+  max-width: 65ch;
+}
+.pair strong {
+  color: var(--ink);
+}
+.rules {
+  margin-bottom: 24px;
+}
+.rules summary,
+.groups summary {
+  color: var(--green);
+  font-weight: 680;
+  font-size: 1.04rem;
+}
+.rules summary:hover,
+.groups summary:hover {
+  color: var(--orange);
+}
+.rules ol {
+  padding: 13px 0 3px 23px;
+}
+.rules li,
+.rules p,
+.groups details p,
+.explain p,
+.commands p {
+  max-width: 82ch;
+  margin-block: 9px;
+  line-height: 1.55;
+  color: #36514a;
+}
+.groups,
+.method,
+.decisions {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space);
+  margin-top: var(--space);
+}
+.groups > p:nth-of-type(2) {
+  margin: 14px 0 25px;
+}
+.groups details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+}
+.groups details + details {
+  margin-top: 11px;
+}
+.groups details[open] {
+  padding-bottom: 24px;
+}
+.groups details p,
+.groups details a,
+.groups summary {
+  margin-inline: clamp(16px, 2.4vw, 32px);
+}
+.groups summary {
+  padding: 18px 0;
+}
+.groups details a {
+  margin-top: 12px;
+}
+.scroll {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  margin: 20px 0 15px;
+}
+.scroll:focus-visible {
+  outline-offset: -3px;
+}
+.scroll table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.96rem;
+}
+.scroll th,
+.scroll td {
+  padding: 12px clamp(11px, 1.4vw, 20px);
+  border-bottom: 1px solid var(--line);
+}
+.scroll th:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--white);
+}
+.decisions .scroll th:first-child {
+  background: var(--paper);
+}
+.scroll thead th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.91rem;
+  border-block: 1px solid var(--line);
+}
+.scroll [data-exploratory="true"],
+.decisions .scroll [data-exploratory="true"] th:first-child {
+  background: var(--mint);
+}
+.foot {
+  color: var(--muted);
+  font-size: 0.93rem;
+  max-width: 95ch;
+}
+.explain {
+  margin-top: 32px;
+}
+.explain h3 {
+  font-size: 1.36rem;
+}
+.method {
+  padding-bottom: 25px;
+}
+.method h2 {
+  margin-bottom: 15px;
+}
+.method p + p {
+  margin-top: 15px;
+}
+.commands {
+  padding: clamp(18px, 2.4vw, 32px);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.commands h3 {
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.commands code {
+  display: block;
+  padding: 11px 14px;
+  color: var(--green);
+  background: var(--mint);
+  font: 500 0.9rem/1.65 var(--mono);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  margin: 8px 0 19px;
+  user-select: all;
+}
+@media (max-width: 865px) {
+  .scroll th:first-child {
+    border-right: 1px solid var(--line);
+  }
+  .sample {
+    justify-self: start;
+  }
+  .failure,
+  .pair,
+  .explain,
+  .method {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .failure dl {
+    max-width: 540px;
+  }
+  .pair {
+    gap: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .story > p:first-child {
+    letter-spacing: 0.05em;
+  }
+  .references {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .failure dl div {
+    padding-block: 10px;
+  }
+  .failure dt {
+    font-size: 0.92rem;
+  }
+  .failure dd {
+    font-size: 1.08rem;
+  }
+}
