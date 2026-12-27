@@ -130,6 +130,10 @@
   margin-top: 35px;
 }
 .saved {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   font-size: 0.91rem;
   margin-top: 15px;
   color: var(--green);

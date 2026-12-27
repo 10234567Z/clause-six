@@ -161,6 +161,21 @@
 .add {
   margin-top: 18px;
 }
+.match {
+  background: #fcf0dc;
+  margin-top: 15px;
+  padding: 14px 16px;
+  border-radius: 7px;
+  font-size: 0.92rem;
+}
+.match[data-confirmed="true"] {
+  background: var(--mint);
+}
+.block .match p {
+  font-size: 0.86rem;
+  margin-top: 6px;
+  color: var(--ink);
+}
 .confirm {
   padding: 16px;
   background: #f3f4ed;

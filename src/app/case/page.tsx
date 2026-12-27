@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ReviewLink } from "@/ui/Header";
 import { ArrowDown, ArrowRight, ArrowUpRight, FileText, MapPin } from "lucide-react";
 import { evaluate } from "@/domain/index";
 import {
@@ -48,9 +48,9 @@ function Deadline({ which }: { which: Notice }) {
         </p>
       </div>
       <div className={s.links}>
-        <Link href={`/review/?file=${which}`} className="textlink">
+        <ReviewLink file={which} className="textlink">
           Open in desk <ArrowRight size={16} />
-        </Link>
+        </ReviewLink>
         <a href={`${sources[which].url}#page=3`} rel="noreferrer" target="_blank">
           Clauses 4–6 <ArrowUpRight size={15} />
         </a>

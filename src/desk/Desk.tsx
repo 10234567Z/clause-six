@@ -8,6 +8,7 @@ import { SourceLog, SourcePane } from "./SourcePane";
 import { Result } from "./Result";
 import { decide, insert, isWork, openDraft, publicWorkNote, type Draft } from "./draft";
 import { packet, publicSources, fieldSources, type Observation, type Application } from "./evidence";
+import { reconcile, sourceChecks } from "./source-checks";
 import { deadlines, notices, type Notice } from "../records/case";
 import { RecordedInDesk } from "../records/Recorded";
 import type { PublicReading } from "../../scripts/source-traces";
@@ -26,6 +27,8 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
   const counter = useRef(0);
   const [exported, saved] = useState(false);
   const [dirty, edit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const empty =
     !rows.length &&
@@ -34,6 +37,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
     !draft.works.some((w) => w.reference || w.gross.text || w.completion.text) &&
     !Object.values(draft.rules).some((c) => c.text);
   const { result } = useMemo(() => decide(draft, rows), [draft, rows]);
+  const checks = sourceChecks(draft, rows);
   const publicWork = draft.works.find((w) => w.basis);
   const publicIds = publicSources(draft);
   useEffect(() => {
@@ -41,24 +45,54 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
     if (file === "november" || file === "january") change(openDraft(file, true));
   }, []);
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !busy && !pending) return;
     const unload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = true;
     };
+    // Client-side route changes do not fire beforeunload. Keep in-page
+    // evidence links, downloads and requests to open a new tab untouched.
+    const leave = (e: MouseEvent) => {
+      if (e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.defaultPrevented) return;
+      const link = e.target instanceof Element ? e.target.closest("a") : null;
+      if (
+        !link ||
+        link.target === "_blank" ||
+        link.hasAttribute("download") ||
+        link.origin !== location.origin
+      )
+        return;
+      if (link.pathname === location.pathname && link.search === location.search) return;
+      if (!link.pathname.endsWith("/")) return; // A regular asset visit fires beforeunload.
+      const message = busy
+        ? "Leave the desk? The reader will stop and any unsaved review will be lost."
+        : pending
+          ? "Leave the desk? The unlinked transcription and any unsaved review will be lost."
+          : "Leave the desk and discard your unsaved review? Save a report first if you need a copy.";
+      if (!window.confirm(message)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
     window.addEventListener("beforeunload", unload);
-    return () => window.removeEventListener("beforeunload", unload);
-  }, [dirty]);
-  function modify(next: Draft) {
-    change(next);
+    document.addEventListener("click", leave, true);
+    return () => {
+      window.removeEventListener("beforeunload", unload);
+      document.removeEventListener("click", leave, true);
+    };
+  }, [dirty, busy, pending]);
+  function modify(next: Draft, linked?: Observation) {
+    // A new manual link and its source-log entry are batched in the same render.
+    const log = linked && !rows.some((r) => r.id === linked.id) ? [...rows, linked] : rows;
+    change(reconcile(next, log));
     edit(true);
     saved(false);
   }
   function start(file?: Notice) {
     if (
-      (dirty || rows.length > 0) &&
+      (dirty || busy || pending || rows.length > 0) &&
       !window.confirm(
-        "Clear the open review, including its source log? Save a report first if you need a copy.",
+        `${busy ? "Stop the reader and clear" : "Clear"} the open review, including its source log${pending ? " and unlinked transcription" : ""}? Save a report first if you need a copy.`,
       )
     )
       return;
@@ -68,6 +102,8 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
     counter.current = 0;
     edit(false);
     saved(false);
+    setBusy(false);
+    setPending(false);
     newSession((s) => s + 1);
     const url = new URL(location.href);
     if (file) url.searchParams.set("file", file);
@@ -91,7 +127,6 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 30000);
     saved(true);
-    edit(false);
   }
   return (
     <div className={`wrap ${s.desk}`}>
@@ -136,12 +171,19 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           </p>
         </div>
       )}
-      <Result empty={empty} result={result} download={download} links={fieldSources(draft)} />
+      <Result empty={empty} result={result} download={download} links={fieldSources(draft, rows)} />
       {exported && (
-        <p role="status" className={s.saved}>
-          Report prepared. The JSON includes filenames, linked transcriptions, previous readings and
-          evidence references. No document pixels are included.
-        </p>
+        <div className={s.saved}>
+          <p role="status">
+            Report prepared. Check that the file downloaded. It includes filenames, linked values and
+            previous readings. It excludes unlinked text and document pixels.
+          </p>
+          {dirty && (
+            <button type="button" className="btn alt small" onClick={() => edit(false)}>
+              I saved a copy
+            </button>
+          )}
+        </div>
       )}
       <div className={s.columns}>
         <div className={s.stack}>
@@ -149,6 +191,20 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           <SourcePane
             key={session}
             works={draft.works}
+            onBusy={setBusy}
+            onPending={setPending}
+            confirmLink={(target, key) => {
+              const work = draft.works.find((w) => w.key === key);
+              if (isWork(target) && !work) return false;
+              const current = isWork(target) ? work?.[target] : draft.rules[target];
+              const absent = draft.omitted.some((option) => option === target);
+              if (!current?.text && !(target === "gross" && work?.open) && !absent) return true;
+              return window.confirm(
+                absent
+                  ? "Restore this tender option and link the selected minimum?"
+                  : "Replace the current field and its source link? Earlier readings stay in the source log.",
+              );
+            }}
             remember={(crop, field, run) => {
               const { rgba: _, ...source } = crop;
               const row: Observation = {
@@ -163,18 +219,10 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
               saved(false);
               return row;
             }}
-            onApply={(target, key, cell, ref, entered) => {
+            onApply={(target, key, cell, ref, observation, entered) => {
               const w = draft.works.find((w) => w.key === key);
               const { origin } = cell;
               if (!origin || !("ref" in origin) || (isWork(target) && !w)) return false;
-              const current = isWork(target) ? w?.[target] : draft.rules[target];
-              if (
-                (current?.text || (target === "gross" && w?.open)) &&
-                !window.confirm(
-                  "Replace the current field and its source link? Earlier readings stay in the source log.",
-                )
-              )
-                return false;
               const next = insert(draft, target, key, cell, ref);
               const application: Application = {
                 timestamp: new Date().toISOString(),
@@ -192,7 +240,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
                     : row,
                 ),
               );
-              modify(next);
+              modify(next, observation);
               return true;
             }}
           />
@@ -217,7 +265,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           </div>
         </div>
         <div className={s.stack}>
-          <Criteria draft={draft} change={modify} />
+          <Criteria draft={draft} change={modify} checks={checks} />
           <div className={s.complete}>
             <p>Results update as you type. Check every source before acting on the comparison.</p>
             <button type="button" className="btn" onClick={go}>

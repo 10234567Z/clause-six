@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { insert, openDraft, manual, decide, emptyWork, reviseWork } from "../../src/desk/draft.ts";
 import { packet, type Observation } from "../../src/desk/evidence.ts";
+import { confirmSources, reconcile, sourceChecks } from "../../src/desk/source-checks.ts";
 import sources from "../../src/records/sources.json" with { type: "json" };
 
 test("the filing preset cannot be counted again through its PDF shortcut", () => {
@@ -56,11 +57,28 @@ test("the filing preset cannot be counted again through its PDF shortcut", () =>
 
 test("source-derived labels follow replacements; named projects keep their own name", () => {
   const link = (ref: number) => ({ text: "5000000", origin: { kind: "verified" as const, ref } });
+  const log: Observation[] = [1, 2].map((id) => ({
+    id,
+    field: "gross",
+    timestamp: "2026-01-31T12:00:00Z",
+    source: {
+      name: id === 1 ? "A.pdf" : "B.pdf",
+      page: id,
+      sha256: String(id).repeat(64),
+      pageSize: [640, 800],
+      rotation: 0,
+      width: 150,
+      height: 40,
+      box: [30, 40, 180, 80],
+    },
+  }));
   let d = insert(openDraft("january"), "completion", 1, manual("2022"), "C.pdf · p. 5");
   d = insert(d, "gross", 1, link(1), "A.pdf · p. 1");
-  assert.equal(decide(d).input?.projects[0].document, "A.pdf · p. 1");
+  assert.equal(decide(d).result.status, "abstain");
+  assert.equal(decide(d, [log[0], log[0]]).result.status, "abstain");
+  assert.equal(decide(d, log).input?.projects[0].document, "A.pdf · p. 1");
   d = insert(d, "gross", 1, link(2), "B.pdf · p. 2");
-  const r = decide(d);
+  const r = decide(d, log);
   assert.equal(r.input?.projects[0].document, "B.pdf · p. 2");
   assert.equal(r.result.status, "accept");
   assert.equal(r.result.proof[0].valuations[0].document, "B.pdf · p. 2");
@@ -87,7 +105,16 @@ test("the portable evidence record omits image data and carries its field and so
     text: "4000000",
     origin: { kind: "verified", ref: 1 },
   });
-  const report = packet(d, [{ id: 1, field: "gross", timestamp: time, source: file }], time);
+  const log: Observation[] = [{ id: 1, field: "gross", timestamp: time, source: file }];
+  const pending = packet(d, log, time);
+  assert.equal(pending.input, null);
+  assert.equal(pending.result.status, "abstain");
+  assert.match(pending.result.reason, /different pages or files/);
+  assert.equal(pending.sourceChecks[0].approved, false);
+  const report = packet(confirmSources(d, pending.sourceChecks[0], true), log, time);
+  assert.equal(report.sourceChecks[0].approved, true);
+  assert.equal(report.fieldSources["Work 1"].amountDocument?.name, file.name);
+  assert.equal(report.fieldSources["Work 1"].completionDocument?.page, 238);
   assert.ok(!JSON.stringify(report).includes("rgba"));
   assert.equal(report.observations[0].source.sha256, file.sha256);
   assert.equal(report.observations[0].source.rotation, 90);
@@ -95,6 +122,66 @@ test("the portable evidence record omits image data and carries its field and so
   assert.equal(report.published.november.regions[0].page, 2);
   assert.deepEqual(report.input?.projects[0].certifiedGrossRupees, ["4000000"]);
   assert.ok(!report.published.january);
+});
+
+test("approvals are specific to the documents, pages and links that are being combined", () => {
+  const log: Observation[] = (["gross", "year", "completion", "one", "two"] as const).map(
+    (field, i) => ({
+      id: i + 1,
+      field,
+      timestamp: "2026-01-31T12:00:00Z",
+      source: {
+        name: "identical-name.pdf",
+        width: 120,
+        height: 48,
+        rotation: 0,
+        box: [30, 40, 150, 88],
+        page: 1,
+        pageSize: [600, 820],
+        sha256: String(i).repeat(64),
+      },
+    }),
+  );
+  const link = (ref: number, text: string) => ({ text, origin: { kind: "verified" as const, ref } });
+  let draft = insert(openDraft("january"), "gross", 1, link(1, "5000000"), "Contract 1");
+  draft = insert(draft, "completion", 1, link(2, "2022"));
+  assert.equal(decide(draft, log).result.status, "abstain");
+  const [check] = sourceChecks(draft, log);
+  assert.equal(check.documents.length, 2);
+  draft = confirmSources(draft, check, true);
+  assert.equal(decide(draft, log).result.status, "accept");
+  const renamed = { ...draft, works: [reviseWork(draft.works[0], { reference: "Contract 2" })] };
+  assert.equal(decide(renamed, log).result.status, "abstain");
+  const altered = insert(draft, "gross", 1, link(1, "4500000"));
+  assert.equal(decide(altered, log).result.status, "abstain");
+  const reverted = insert(reconcile(altered, log), "gross", 1, link(1, "5000000"));
+  assert.equal(decide(reverted, log).result.status, "abstain");
+  assert.equal(decide(confirmSources(draft, check, false), log).result.status, "abstain");
+  const changed = insert(draft, "completion", 1, link(3, "2022-01-01"));
+  assert.equal(decide(changed, log).result.status, "abstain");
+  log[2].source.sha256 = log[0].source.sha256;
+  log[2].source.name = "renamed.pdf";
+  assert.equal(sourceChecks(changed, log).length, 0);
+  assert.equal(decide(changed, log).result.status, "accept");
+  log[2].source.page = 2;
+  assert.equal(decide(changed, log).result.status, "abstain");
+  log[1].source.page = 3;
+  assert.equal(decide(draft, log).result.status, "abstain");
+  assert.equal(decide(insert(draft, "completion", 1, link(4, "2022")), log).result.status, "abstain");
+
+  const mixed = insert(openDraft("november", true), "one", 0, link(4, "4800000"));
+  const [notice] = sourceChecks(mixed, log);
+  assert.equal(notice.workKey, null);
+  assert.equal(decide(mixed, log).result.status, "abstain");
+  const approved = confirmSources(mixed, notice, true);
+  assert.equal(decide(approved, log).result.status, "review");
+  const third = reconcile(insert(approved, "two", 0, link(5, "3500000")), log);
+  assert.equal(decide(third, log).result.status, "abstain");
+  assert.deepEqual(third.confirmedSources, []);
+  assert.equal(decide(insert(third, "two", 0, approved.rules.two), log).result.status, "abstain");
+  log[3].source.sha256 = sources.november.sha256;
+  assert.equal(sourceChecks(mixed, log).length, 0);
+  assert.equal(decide(mixed, log).result.status, "review");
 });
 
 test("replacing both reported figures retains the comparison warning and removes their citations", () => {

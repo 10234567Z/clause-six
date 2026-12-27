@@ -61,7 +61,24 @@ test("no accepted guess is substituted for an open field; whole units only", () 
   assert.equal(deskValue("gross", "3.98"), null);
   let d = insert(openDraft("january"), "completion", 1, manual("24/12/2022"), "Certificate A");
   d = insert(d, "gross", 1, { text: "", origin: { kind: "open", ref: 1 } });
-  const a = decide(d);
+  assert.equal(decide(d).result.status, "abstain");
+  const a = decide(d, [
+    {
+      id: 1,
+      field: "gross",
+      timestamp: "2026-01-31T12:00:00Z",
+      source: {
+        name: "A.pdf",
+        sha256: "1".repeat(64),
+        page: 1,
+        rotation: 0,
+        width: 160,
+        height: 80,
+        pageSize: [800, 1100],
+        box: [0, 0, 160, 80],
+      },
+    },
+  ]);
   assert.equal(a.input?.projects[0].certifiedGrossRupees, "unreadable");
   assert.equal(a.result.status, "review");
   d = insert(d, "gross", 1, manual("39,80,000"));

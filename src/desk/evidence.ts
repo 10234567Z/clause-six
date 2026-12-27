@@ -5,6 +5,7 @@ import type { Crop } from "./DocumentPicker.tsx";
 import sources from "../records/sources.json" with { type: "json" };
 import { citationScale, registeredArea } from "../records/regions.ts";
 import type { PublicReading } from "../../scripts/source-traces.ts";
+import { documentFor, sourceChecks } from "./source-checks.ts";
 
 export type Observation = {
   id: number;
@@ -25,14 +26,18 @@ export type Application = {
   value: string | null;
 };
 
-export function fieldSources(draft: Draft) {
+export function fieldSources(draft: Draft, observations: readonly Observation[]) {
+  const log = new Map(observations.map((o) => [o.id, o]));
   return Object.fromEntries(
     draft.works.map((work, index) => [
       `Work ${index + 1}`,
       {
         workKey: work.key,
+        inclusion: work.count,
         amount: work.gross.origin ?? null,
         completion: work.completion.origin ?? null,
+        amountDocument: documentFor(work.gross.origin, "gross", log),
+        completionDocument: documentFor(work.completion.origin, "completion", log),
       },
     ]),
   );
@@ -97,7 +102,8 @@ export function packet(
       w.basis ? [{ work: `Work ${i + 1}`, basis: w.basis, note: publicWorkNote(w) }] : [],
     ),
     draft,
-    fieldSources: fieldSources(draft),
+    fieldSources: fieldSources(draft, observations),
+    sourceChecks: sourceChecks(draft, observations),
     input,
     result,
     observations: observations.map(({ field, source, id, timestamp, run, applications }) => {

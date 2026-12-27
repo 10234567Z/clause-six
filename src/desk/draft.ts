@@ -8,6 +8,7 @@ import {
 import { normalize, dateFromText, rupees, grossQuestion, type Task } from "../reading/protocol.ts";
 import { barc, comparison, type Notice } from "../records/case.ts";
 import { amountSelections } from "./amount-sources.ts";
+import { sourceChecks } from "./source-checks.ts";
 import type { Observation } from "./evidence.ts";
 
 export const ruleKeys = ["deadline", "years", "rate", "one", "two", "three"] as const;
@@ -113,6 +114,7 @@ export type Draft = {
   works: Work[];
   nextWorkKey: number;
   independent: boolean;
+  confirmedSources: string[];
 };
 export const manual = (text: string): Cell => ({
   text,
@@ -170,6 +172,7 @@ export function openDraft(notice: Draft["notice"] = "custom", includeWork = fals
     works: [work],
     nextWorkKey: 2,
     independent: false,
+    confirmedSources: [],
   };
 }
 export function omitOption(draft: Draft, key: AmountKey, omit: boolean): Draft {
@@ -278,26 +281,35 @@ export function needsIndependence(d: Draft) {
     )
   );
 }
-export function decide(draft: Draft, observations?: readonly Observation[]): Answer {
+export function decide(draft: Draft, observations: readonly Observation[] = []): Answer {
   const { rules, works, convention } = draft;
   const distinctAmount = amountSelections();
-  const log = new Map(observations?.map((o) => [o.id, o]));
+  const log = new Map(observations.map((o) => [o.id, o]));
+  if (log.size !== observations.length)
+    return decline("Duplicate source numbers. Check the source log.");
+  const linked = (cell: Cell, target: Target) => {
+    const origin = cell.origin;
+    if (!origin || !("ref" in origin)) return true;
+    const row = log.get(origin.ref);
+    return !!row && questions[row.field].target === target;
+  };
+  for (const k of ruleKeys)
+    if (!linked(rules[k], k)) return decline(`Link a valid selection for ${questions[k].title}.`);
   for (const [i, w] of works.entries()) {
+    if (!linked(w.completion, "completion"))
+      return decline(`Work ${i + 1}: link a valid completion selection.`);
+    if (!linked(w.gross, "gross")) return decline(`Work ${i + 1}: link a valid amount selection.`);
     const origin = w.gross.origin;
     const molvan = w.basis === "molvan" || (origin?.kind === "published" && origin.record === "molvan");
     const ref = origin && "ref" in origin ? origin.ref : undefined;
     const observation = ref === undefined ? undefined : log.get(ref);
-    if (
-      observations &&
-      ref !== undefined &&
-      (!observation || questions[observation.field].target !== "gross")
-    )
-      return decline(`Work ${i + 1}: link a valid amount selection.`);
     if (!distinctAmount(molvan, ref, observation))
       return decline(
         `Work ${i + 1}: this amount selection overlaps one already linked to another work. Select each amount separately or remove the duplicate.`,
       );
   }
+  const unconfirmed = sourceChecks(draft, observations).find((check) => !check.approved);
+  if (unconfirmed) return decline(unconfirmed.reason);
   const asOf = dateFromText(rules.deadline.text);
   if (!asOf) return decline("Enter the bid submission date, including its four-digit year.");
   const years = normalize("years", rules.years.text);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FileCheck2, Plus, Scale, Trash2 } from "lucide-react";
 import { deadlines, notices } from "../records/case";
 import { day } from "../ui/format";
+import { confirmSources, type SourceCheck } from "./source-checks";
 import {
   amounts,
   emptyWork,
@@ -18,7 +19,36 @@ import {
 } from "./draft";
 import s from "./Criteria.module.css";
 
-type Props = { draft: Draft; change: (draft: Draft) => void };
+type Props = { draft: Draft; change: (draft: Draft) => void; checks: SourceCheck[] };
+function MatchSources({
+  check,
+  draft,
+  change,
+}: Pick<Props, "draft" | "change"> & { check?: SourceCheck }) {
+  if (!check) return null;
+  return (
+    <div className={s.match} data-confirmed={check.approved}>
+      <strong>
+        {check.workKey === null ? "Different notice files" : "Different source pages or files"}
+      </strong>
+      {check.documents.map(({ fields, sha256, name, page }) => (
+        <p key={`${sha256}:${page}`}>
+          {fields.join(", ")}: <bdi>{name}</bdi> · p. {page} · {sha256.slice(0, 10)}
+        </p>
+      ))}
+      <label className={s.tick}>
+        <input
+          type="checkbox"
+          checked={check.approved}
+          onChange={(e) => change(confirmSources(draft, check, e.target.checked))}
+        />
+        {check.workKey === null
+          ? "I’ve verified that these terms apply to the same notice and revision."
+          : "I’ve verified that these sources describe the same work."}
+      </label>
+    </div>
+  );
+}
 function Origin({ cell }: { cell: Cell }) {
   const origin = cell.origin;
   if (!origin) return null;
@@ -80,7 +110,7 @@ function TextField({
     </div>
   );
 }
-export function Criteria({ draft, change }: Props) {
+export function Criteria({ draft, change, checks }: Props) {
   const { rules, works } = draft;
   function choose(notice: Draft["notice"]) {
     if (
@@ -178,6 +208,7 @@ export function Criteria({ draft, change }: Props) {
             <option value="prorated">Prorate by days between anniversaries</option>
           </select>
         </div>
+        <MatchSources draft={draft} change={change} check={checks.find((c) => c.workKey === null)} />
         <details>
           <summary>Which tenders fit?</summary>
           <p>
@@ -246,6 +277,11 @@ export function Criteria({ draft, change }: Props) {
                 onChange={(v) => update(w, { completion: manual(v) })}
               />
             </div>
+            <MatchSources
+              draft={draft}
+              change={change}
+              check={checks.find((c) => c.workKey === w.key)}
+            />
             <label className={s.tick}>
               <input
                 id={`work-${i + 1}-unreadable`}

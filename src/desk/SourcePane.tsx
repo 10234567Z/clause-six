@@ -26,7 +26,17 @@ const workFields: Field[] = ["gross", "completion", "year", "millions"];
 type Props = {
   works: Work[];
   remember: (crop: Crop, field: Field, run?: Observation["run"]) => Observation;
-  onApply: (target: Target, key: number, cell: Cell, reference: string, entered?: string) => boolean;
+  confirmLink: (target: Target, key: number) => boolean;
+  onBusy: (busy: boolean) => void;
+  onPending: (pending: boolean) => void;
+  onApply: (
+    target: Target,
+    key: number,
+    cell: Cell,
+    reference: string,
+    observation: Observation,
+    entered?: string,
+  ) => boolean;
 };
 function display(field: Field, value: string) {
   if (questions[field].target === "gross" || questions[field].task === "threshold") return money(value);
@@ -34,13 +44,14 @@ function display(field: Field, value: string) {
   return value + (field === "rate" ? "%" : "");
 }
 
-export function SourcePane({ works, remember, onApply }: Props) {
+export function SourcePane({ works, remember, confirmLink, onBusy, onPending, onApply }: Props) {
   const reader = usePatram();
   const [setup, setSetup] = useState(false);
   const [crop, select] = useState<Crop | null>(null);
   const [field, setField] = useState<Field>("gross");
   const [record, choose] = useState(works[0].key);
   const [entry, type] = useState("");
+  const [pending, setPending] = useState(false);
   const [current, setCurrent] = useState<Observation | null>(null);
   const [message, notify] = useState("");
   const workIndex = works.findIndex((w) => w.key === record);
@@ -53,12 +64,18 @@ export function SourcePane({ works, remember, onApply }: Props) {
   const reading = reader.state === "reading";
   function reset() {
     type("");
+    setPending(false);
     setCurrent(null);
     notify("");
   }
   useEffect(() => {
     if (missingWork) reset();
   }, [missingWork]);
+  useEffect(() => onBusy(reader.busy), [reader.busy, onBusy]);
+  useEffect(() => onPending(pending), [pending, onPending]);
+  function discardEntry() {
+    return !pending || window.confirm("Discard the unlinked transcription for this selection?");
+  }
   function run() {
     if (!crop || missingWork) return;
     if (reader.state !== "ready") {
@@ -66,6 +83,7 @@ export function SourcePane({ works, remember, onApply }: Props) {
       document.getElementById("model")?.scrollIntoView({ block: "center" });
       return;
     }
+    if (!discardEntry()) return;
     reset();
     reader.read(crop, field, (result) => {
       setCurrent(remember(crop, field, result));
@@ -74,7 +92,10 @@ export function SourcePane({ works, remember, onApply }: Props) {
   function apply(kind: "patram" | "verified" | "open") {
     if (!crop || missingWork) return;
     const text = kind === "patram" ? accepted : kind === "verified" ? checked : "";
-    if (text === null) return;
+    // A completed model reading always has a log entry. A manual selection
+    // only enters the report if the reviewer actually chooses to link it.
+    if (text === null || (kind !== "verified" && !discardEntry()) || !confirmLink(target, record))
+      return;
     const obs = current ?? remember(crop, field);
     setCurrent(obs);
     const ref = `${crop.name} · p. ${crop.page}`
@@ -87,12 +108,16 @@ export function SourcePane({ works, remember, onApply }: Props) {
         record,
         { text, origin: { kind, ref: obs.id } },
         ref,
+        obs,
         kind === "verified" ? entry : undefined,
       )
-    )
+    ) {
+      setPending(false);
+      if (kind !== "verified") type("");
       notify(
         `${kind === "open" ? "Marked unreadable" : display(field, text) + " applied"} · ${isWork(target) ? `Work ${workIndex + 1}` : "Tender"} · source ${obs.id}`,
       );
+    }
   }
   return (
     <section aria-labelledby="reader-heading" className={s.panel}>
@@ -108,6 +133,7 @@ export function SourcePane({ works, remember, onApply }: Props) {
       </p>
       <DocumentPicker
         disabled={reading}
+        canReplace={discardEntry}
         onReplace={() => setField("gross")}
         onChange={(value) => {
           reset();
@@ -129,6 +155,7 @@ export function SourcePane({ works, remember, onApply }: Props) {
                 disabled={reading}
                 value={field}
                 onChange={(e) => {
+                  if (!discardEntry()) return;
                   reset();
                   setField(e.target.value as Field);
                 }}
@@ -245,10 +272,16 @@ export function SourcePane({ works, remember, onApply }: Props) {
                 value={entry}
                 onChange={(e) => {
                   type(e.target.value);
+                  setPending(!!e.target.value.trim());
                   notify("");
                 }}
               />
             </label>
+            {pending && (
+              <p>
+                Link this text before changing the selection. Unlinked text stays out of the report.
+              </p>
+            )}
             {entry && !checked && (
               <p role="alert">
                 Check the format and units. Dates need a full year; amounts must be positive.

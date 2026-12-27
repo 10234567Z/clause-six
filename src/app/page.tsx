@@ -12,6 +12,7 @@ import { evaluate } from "@/domain/index";
 import { comparison, deadlines, dateGap, notices } from "@/records/case";
 import { day, money } from "@/ui/format";
 import { Status } from "@/ui/Status";
+import { ReviewLink } from "@/ui/Header";
 import s from "./home.module.css";
 
 export default function Home() {
@@ -30,9 +31,9 @@ export default function Home() {
             that could change the result.
           </p>
           <div className="actions">
-            <Link className="btn" href="/review/">
+            <ReviewLink className="btn">
               Open review desk <ArrowRight size={19} />
-            </Link>
+            </ReviewLink>
             <Link className="textlink" href="/case/">
               <BookOpenText size={20} /> See a real case
             </Link>

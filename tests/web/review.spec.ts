@@ -93,6 +93,10 @@ test("an empty threshold needs confirmation before the desk can rule out that op
   expect((await download).suggestedFilename()).toMatch(/-not-met\.json$/);
   expect(report.result).toMatchObject({ status: "accept", meets: false });
   expect(report.draft.omitted).toEqual([]);
+  await page.locator("#work-1-completion").fill("2010");
+  await page.locator("#work-1-count").selectOption("unclear");
+  await page.getByRole("checkbox", { name: /each work is distinct/ }).check();
+  await expect(result).toContainText("No qualifying work in the date window");
 });
 
 test("resolve a public file by keyboard and preserve the distinction between published and edited values", async ({
@@ -239,4 +243,118 @@ test("a new document starts in rupees and removing a work never redirects a pend
   await work.selectOption("3");
   await expect(entry).toHaveValue("");
   await expect(page.locator("#work-1-gross")).toHaveValue("");
+});
+
+test("cancelled links stay private and two different sources need a work identity check", async ({
+  page,
+}) => {
+  await page.goto("review/");
+  await page.locator("#notice").selectOption("january");
+  async function select(name: string, label: string) {
+    const pixels = await page.evaluate((text) => {
+      const c = document.createElement("canvas");
+      const ctx = c.getContext("2d")!;
+      ctx.font = "16px sans-serif";
+      ctx.fillText(text, 25, 75);
+      return c.toDataURL().split(",")[1];
+    }, label);
+    await page
+      .locator('input[accept*="pdf"]')
+      .setInputFiles({ name, mimeType: "image/png", buffer: Buffer.from(pixels, "base64") });
+    await page.getByRole("group", { name: "Page 1 crop editor" }).press("Enter");
+  }
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await select("amount.png", "Test amount: 5000000");
+  await entry.fill("5000000");
+  await page.getByRole("button", { name: "Link ₹50,00,000" }).click();
+  await select("cancelled.png", "Test amount: 1000");
+  await entry.fill("1000");
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("button", { name: "Link ₹1,000" }).click();
+  const initial = await saveReport(page);
+  expect(initial.observations).toHaveLength(1);
+  expect(JSON.stringify(initial)).not.toContain("cancelled.png");
+  page.once("dialog", (d) => d.accept());
+  await select("completion.png", "Test completion: 2022");
+  await page.getByLabel("Field to read").selectOption("year");
+  await entry.fill("2022");
+  await page.getByRole("button", { name: "Link 2022" }).click();
+  const result = page.locator("#result");
+  await expect(result).toContainText("different pages or files");
+  const confirmed = page.getByRole("checkbox", { name: /these sources describe the same work/ });
+  await confirmed.check();
+  await expect(result).toContainText("Meets the value test");
+  await result.locator("summary").click();
+  await expect(result).toContainText("amount.png");
+  await expect(result).toContainText("completion.png");
+  const report = await saveReport(page);
+  expect(report.sourceChecks[0].approved).toBe(true);
+  expect(report.observations.map((o: { id: number }) => o.id)).toEqual([1, 2]);
+  await page.locator("#ref-1").fill("Another contract");
+  await expect(confirmed).not.toBeChecked();
+  await expect(result).toHaveAttribute("data-status", "abstain");
+  await confirmed.check();
+  await confirmed.uncheck();
+  await expect(result).toHaveAttribute("data-status", "abstain");
+});
+
+test("edits stay protected until the reviewer confirms the report reached disk", async ({ page }) => {
+  await page.goto("review/?file=november");
+  await expect(page.locator("#work-1-completion")).toHaveValue("2022");
+  await page.locator("#work-1-completion").fill("10-12-2022");
+  const link = page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Case study" });
+  const decision = page.waitForEvent("dialog").then(async (dialog) => {
+    expect(dialog.type()).toBe("confirm");
+    expect(dialog.message()).toMatch(/unsaved review/);
+    await dialog.dismiss();
+  });
+  await Promise.all([link.click(), decision]);
+  await expect(page.locator("#work-1-completion")).toHaveValue("10-12-2022");
+  await saveReport(page);
+  page.once("dialog", (d) => d.dismiss());
+  await link.click();
+  await page.getByRole("button", { name: "I saved a copy" }).click();
+  await link.click();
+  await expect(page.getByRole("slider")).toBeVisible();
+});
+
+test("browser Back from a desk opened through the site protects the in-memory review", async ({
+  page,
+}) => {
+  await page.goto("case/");
+  await page.locator("#november").getByRole("link", { name: "Open in desk" }).click();
+  const input = page.locator("#work-1-completion");
+  await expect(input).toHaveValue("2022");
+  await input.click();
+  await input.fill("10-12-2022");
+  const leaving = page.waitForEvent("dialog");
+  await page.evaluate(() => history.back());
+  const dialog = await leaving;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await expect(input).toHaveValue("10-12-2022");
+  await expect(page.locator("#result")).toContainText("Below the required value");
+});
+
+test("reset protects the unlinked text and still offers a blank new review", async ({ page }) => {
+  await page.goto("review/");
+  const pixels = await page.evaluate(() => document.createElement("canvas").toDataURL().split(",")[1]);
+  await page.locator('input[accept*="pdf"]').setInputFiles({
+    name: "work.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(pixels, "base64"),
+  });
+  await page.getByRole("group", { name: "Page 1 crop editor" }).press("Enter");
+  const input = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await input.fill("4512300");
+  const reset = page.getByRole("button", { name: "New review" });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await reset.click();
+  await expect(input).toHaveValue("4512300");
+  page.once("dialog", (dialog) => dialog.accept());
+  await reset.click();
+  await expect(input).toHaveCount(0);
+  await expect(page.locator("#result")).toHaveAttribute("data-status", "blank");
 });

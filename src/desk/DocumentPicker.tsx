@@ -45,12 +45,18 @@ type Drag = {
   original: Box | null;
 };
 
-export function DocumentPicker({ onChange, disabled, onReplace }: Props & { onReplace: () => void }) {
+export function DocumentPicker({
+  onChange,
+  disabled,
+  onReplace,
+  canReplace,
+}: Props & { onReplace: () => void; canReplace: () => boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [item, setItem] = useState<{ file: File | null; id: number }>({ file: null, id: 0 });
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   function replace(file: File | null, message = "") {
+    if (!canReplace()) return;
     onChange(null);
     onReplace();
     setError(message);

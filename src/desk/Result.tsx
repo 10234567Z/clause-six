@@ -101,11 +101,11 @@ function Outcomes({ check }: { check: Check }) {
   );
 }
 type Links = ReturnType<typeof fieldSources>;
-function provenance(origin: Origin | null) {
+function provenance(origin: Origin | null, doc: Links[string]["amountDocument"]) {
   if (!origin) return "open";
   if (origin.kind === "manual") return "entered by hand";
   if (origin.kind === "published") return "filing, p. 238";
-  return `${origin.kind === "patram" ? "Patram" : origin.kind === "open" ? "unreadable" : "checked"} · source ${origin.ref}`;
+  return `${origin.kind === "patram" ? "Patram" : origin.kind === "open" ? "unreadable" : "checked"} · source ${origin.ref}${doc ? ` · ${doc.name} · p. ${doc.page}` : ""}`;
 }
 function Proof({ witness: w, links }: { witness: Witness; links: Links }) {
   return (
@@ -121,7 +121,8 @@ function Proof({ witness: w, links }: { witness: Witness; links: Links }) {
           </strong>
           <p>{v.document}</p>
           <p>
-            Amount: {provenance(links[v.id].amount)}. Completion: {provenance(links[v.id].completion)}.
+            Amount: <bdi>{provenance(links[v.id].amount, links[v.id].amountDocument)}</bdi>. Completion:{" "}
+            <bdi>{provenance(links[v.id].completion, links[v.id].completionDocument)}</bdi>.
           </p>
           {v.band && (
             <p>Open amount · {band(v.band)}. Using the lower endpoint for this calculation.</p>
@@ -167,10 +168,12 @@ function explain(reason: string) {
     return "The same reading appears twice. Keep each possibility once.";
   return reason;
 }
-function shortfall(proof: Witness[]) {
+function shortfall(proof: Witness[], links: Links) {
   const all = proof.flatMap((w) => w.valuations);
-  if (all.every((v) => !v.qualifies)) return "All works excluded";
-  if (all.every((v) => !v.inWindow)) return "No work in the date window";
+  // An out-of-window work contributes zero either way. A proof can break
+  // that tie by excluding it even when the reviewer left inclusion open.
+  if (Object.values(links).every((w) => w.inclusion === "no")) return "All works excluded";
+  if (all.every((v) => !v.inWindow || !v.qualifies)) return "No qualifying work in the date window";
   if (
     proof.every((w) =>
       w.alternatives.every(
@@ -203,7 +206,7 @@ export function Result({
         ? `Check ${fieldTitle[result.check.field]}`
         : result.meets
           ? "Meets the value test"
-          : shortfall(result.proof);
+          : shortfall(result.proof, links);
   const kind = empty ? "blank" : failed ? "shortfall" : result.status;
   const Icon = empty
     ? FileSearch
