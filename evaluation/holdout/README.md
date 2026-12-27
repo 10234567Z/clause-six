@@ -55,3 +55,41 @@ both manifests outside the repository. It checks both manifests byte for byte.
 The checker verifies record constraints and checks every PNG against the
 frozen SHA-256 values. With no directories it checks source records only.
 The sheet is for inspection only. Keep images local.
+
+## Results on the fixed rule
+
+The [follow-up](../FOLLOWUP.md) (`836a3cd`), inputs and labels (`998503c`)
+and [matched comparison](../MATCHED.md) (`83d1aef`) preceded these
+[64 responses](../../evidence/holdout/predictions.jsonl).
+Run `npm run replay -- evidence holdout` to check the [report](../../evidence/scores.json).
+
+| Rule                            | Accepted | Correct / accepted | Review | Abstain | Manual | Model seconds |
+| ------------------------------- | -------: | -----------------: | -----: | ------: | -----: | ------------: |
+| First prompt                    |    30/32 |      25/30 (83.3%) |      0 |       2 |  6.25% |     2,369.550 |
+| Agreement                       |    24/32 |      23/24 (95.8%) |      7 |       1 |    25% |     2,880.514 |
+| Agreement + gap ≥ 1             |     2/32 |         2/2 (100%) |     29 |       1 | 93.75% |     2,880.514 |
+| Agreement + gaps ≥ 2, 3, 4 or 5 |     0/32 |                  — |     31 |       1 |   100% |     2,880.514 |
+
+All automatic values came from the 30 visible targets. Supported and numerical
+accuracy therefore coincide. Agreement sent six visible targets to review.
+Of the two erasures, [08](../../evidence/holdout/predictions.jsonl#L8) gave
+`unknown` twice. On [30](../../evidence/holdout/predictions.jsonl#L30), the
+first prompt returned `unknown` and the second copied the contract sum
+`44,82,960`. One valid reading requires review.
+
+At **24 accepts**, agreement and ranking one prompt by its smallest token gap
+each made one error; the expected count for a uniform draw was four.
+The selections overlapped on 21 works. Their failures differed:
+
+- [Agreement, 02](../../evidence/holdout/predictions.jsonl#L2): a red stamp
+  crossed the printed ₹34,72,156. The two answers `3472456` and `₹ 34,72,456`
+  normalize to the same amount, ₹300 too high. The first prompt’s minimum
+  gap was 0.331. Ranking excluded it.
+- [Ranking, 05](../../evidence/holdout/predictions.jsonl#L5): on a clean
+  extract, `46559801` had a minimum gap of 2.772. The second prompt returned
+  `Rs. 46,59,801`, matching the print. The disagreement triggered review.
+
+Agreement removed four first-prompt errors and also withheld two correct first
+answers. The additional requests took 510.964 model seconds. The matched
+count is retrospective. These data do not measure reviewer time or establish
+a general advantage for the second prompt.

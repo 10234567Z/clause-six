@@ -10,6 +10,7 @@ build, browser or `npm ci`.
 npm run replay -- evidence public      # both TableVQA-Bench tasks
 npm run replay -- evidence chart       # ChartQA and question types
 npm run replay -- evidence stress      # one set, including the decision study
+npm run replay -- evidence holdout     # 32 different synthetic works
 node scripts/check-sources.ts          # separate, unscored case
 ```
 

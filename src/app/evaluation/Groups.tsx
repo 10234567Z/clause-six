@@ -256,6 +256,18 @@ export function Groups({ report }: { report: Report }) {
                 ),
               ]}
             />
+            <p>
+              <strong>One error each, on different works.</strong> Agreement accepted a stamped
+              ₹34,72,156 as ₹34,72,456. At the same 24 accepts, ranking the first prompt missed a clean
+              amount: it kept an extra digit. The two selections overlapped on 21 works. Neither method
+              accepted an erased value.
+            </p>
+            <a
+              className="textlink"
+              href={`${repository}/tree/main/evaluation/holdout#results-on-the-fixed-rule`}
+            >
+              Both errors and the two erasures <ArrowUpRight size={16} />
+            </a>
           </>
         )}
         <p>

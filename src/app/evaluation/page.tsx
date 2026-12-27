@@ -14,7 +14,7 @@ import s from "./evaluation.module.css";
 
 export const metadata = { title: "Evaluation and failures" };
 
-function FirstFailure({ set }: { set: FieldSet }) {
+function FirstFailure({ set, replication }: { set: FieldSet; replication: FieldSet }) {
   const manifest = inputsFor("evaluation", "stress");
   const samples = ["work-02-stress", "work-02-clean"].map((id) => {
     const line = manifest.findIndex((item) => item.id === id);
@@ -24,6 +24,7 @@ function FirstFailure({ set }: { set: FieldSet }) {
     return { example, line: line + 1 };
   });
   const [direct, agree, , fixed] = set.scores;
+  const followUp = replication.scores[1];
   return (
     <section className={s.failure} aria-label="Synthetic stress comparison">
       <StressExample samples={samples} />
@@ -36,8 +37,12 @@ function FirstFailure({ set }: { set: FieldSet }) {
         <strong>
           {agree.accepted} with {agree.errors} errors
         </strong>
-        . Requiring a gap of 2 accepted {fixed.accepted}. We changed the rule for work values and years
-        after this first test and fixed it before the follow-up.
+        . Requiring a gap of 2 accepted {fixed.accepted}. We chose agreement for work values and years
+        before testing {followUp.total} new works. There it accepted{" "}
+        <strong>
+          {followUp.accepted} with {followUp.errors} error
+        </strong>{" "}
+        and left {followUp.review + followUp.abstain} for a person.
       </p>
     </section>
   );
@@ -146,7 +151,10 @@ export default function EvaluationPage() {
           </a>
         </nav>
       </header>
-      <FirstFailure set={sets.find((item) => item.id === "rupees")!} />
+      <FirstFailure
+        set={sets.find((item) => item.id === "rupees")!}
+        replication={sets.find((item) => item.id === "holdout")!}
+      />
       <section id="fields" aria-labelledby="fields-title">
         <div className={s.pair}>
           <div>

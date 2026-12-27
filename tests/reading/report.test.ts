@@ -104,6 +104,37 @@ test("ChartQA preserves the shared one-year errors, abstentions and matched manu
   );
 });
 
+test("new works preserve the shared stamp error and the distinct failure at matched coverage", () => {
+  const { data, tables, extra } = replay(["holdout"]);
+  assert.equal(
+    sha(serialize(data)),
+    "6666cbc0f5691158520ccf3c8a81426512fbcdedf62480c36f8db05ba54d578b",
+  );
+  const { scores, examples, budget } = tables.holdout!;
+  assert.deepEqual(scores[0].failures, [
+    "holdout-02",
+    "holdout-05",
+    "holdout-16",
+    "holdout-21",
+    "holdout-27",
+  ]);
+  assert.deepEqual(scores[1].failures, ["holdout-02"]);
+  assert.deepEqual(budget[0].failures, ["holdout-05"]);
+  assert.deepEqual([scores[1].accepted, scores[1].review, scores[1].abstain], [24, 7, 1]);
+  const stamp = examples[1];
+  assert.deepEqual([stamp.expected, stamp.answer, stamp.wrong], ["3472156", "3472456", true]);
+  assert.equal(examples[4].reason, "disagree");
+  const ranked = examples
+    .filter((e) => e.raw[0] !== "unknown")
+    .sort((a, b) => b.margins[0]! - a.margins[0]!)
+    .slice(0, 24);
+  assert.equal(ranked.filter((e) => e.status === "accept").length, 21);
+  assert.deepEqual([extra.holdoutVisible![1].total, extra.holdoutVisible![1].review], [30, 6]);
+  const erased = extra.holdoutErased![1];
+  assert.deepEqual([erased.accepted, erased.review, erased.abstain], [0, 1, 1]);
+  assert.ok(scores.slice(3).every((s) => !s.accepted && s.accuracy === null));
+});
+
 test("the shared report reproduces the entire first stress sweep and decision study", () => {
   const { data, tables, extra } = replay(["stress"]);
   assert.equal(

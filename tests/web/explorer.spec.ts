@@ -110,6 +110,50 @@ test("stress sweep separates accepted accuracy, manual load and matched errors",
   ]);
 });
 
+test("the new works expose distinct errors for agreement and first-answer ranking", async ({
+  page,
+}) => {
+  await page.goto("evaluation/");
+  await page.getByRole("button", { name: "Rupees · new works" }).click();
+  const explorer = page.getByRole("region", { name: "Field explorer" });
+  await expect(explorer.getByRole("status")).toContainText("8 manual (7 review + 1 abstain)");
+  await expect(explorer.getByRole("row", { name: /Agreement/ }).getByRole("cell")).toHaveText([
+    "24",
+    "1",
+    "95.8%",
+    "7",
+    "1",
+    "25%",
+    "1",
+    "4.00",
+  ]);
+  await expect(explorer.locator("code")).toHaveText([
+    '"3472456"',
+    '"₹ 34,72,456"',
+    "3472156",
+    "3472456",
+  ]);
+  const trace = explorer.getByRole("link", { name: "Token scores" });
+  await expect(trace).toHaveAttribute("href", /holdout\/predictions.jsonl#L2$/);
+  await explorer.getByLabel("Show fields").selectOption({ label: "Rank errors (1)" });
+  await expect(trace).toHaveAttribute("href", /holdout\/predictions.jsonl#L5$/);
+  await expect(explorer.getByText("Agreement · review")).toBeVisible();
+  await page
+    .locator("#samples")
+    .getByText(/Clean, copied, blurred/)
+    .click();
+  const rows = page.getByRole("region", { name: "New synthetic works by condition and visibility" });
+  await expect(rows.getByRole("row", { name: /Erased Agreement/ }).getByRole("cell")).toHaveText([
+    "Agreement",
+    "0 / 2",
+    "0",
+    "—",
+    "1",
+    "1",
+    "100%",
+  ]);
+});
+
 test("raw answer queues and verdicts follow the selected stress gate", async ({ page }) => {
   const explorer = await stress(page);
   const filter = explorer.getByRole("combobox", { name: "Show fields" });
