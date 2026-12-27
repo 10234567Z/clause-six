@@ -9,6 +9,7 @@ import {
   manual,
   needsIndependence,
   omitOption,
+  reviseWork,
   tenderRules,
   type Cell,
   type Draft,
@@ -106,12 +107,12 @@ export function Criteria({ draft, change }: Props) {
     change({
       ...draft,
       independent: false,
-      works: works.map((v) => (v.key === w.key ? { ...v, ...patch } : v)),
+      works: works.map((v) => (v.key === w.key ? reviseWork(v, patch) : v)),
     });
   }
   function add() {
-    const key = Math.max(...works.map((w) => w.key)) + 1;
-    change({ ...draft, works: [...works, emptyWork(key)], independent: false });
+    const key = draft.nextWorkKey;
+    change({ ...draft, nextWorkKey: key + 1, works: [...works, emptyWork(key)], independent: false });
     requestAnimationFrame(() => document.getElementById(`ref-${key}`)?.focus());
   }
   return (

@@ -1,7 +1,56 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { insert, openDraft, manual, decide, emptyWork } from "../../src/desk/draft.ts";
+import { insert, openDraft, manual, decide, emptyWork, reviseWork } from "../../src/desk/draft.ts";
 import { packet, type Observation } from "../../src/desk/evidence.ts";
+import sources from "../../src/records/sources.json" with { type: "json" };
+
+test("the filing preset cannot be counted again through its PDF shortcut", () => {
+  let d = insert(openDraft("november", true), "completion", 1, manual("10-12-2022"));
+  const first = decide(d).result;
+  assert(first.status === "accept" && !first.meets);
+  const r = sources.molvan.regions[0];
+  const log: Observation[] = [
+    {
+      id: 1,
+      field: "millions",
+      timestamp: "2026-01-31T12:00:00Z",
+      source: {
+        citation: { record: "molvan", region: 0 },
+        name: "renamed.pdf",
+        sha256: sources.molvan.sha256,
+        page: r.page,
+        pageSize: [953, 1348],
+        rotation: 0,
+        box: r.boxes[1] as [number, number, number, number],
+        width: r.frame[0],
+        height: r.frame[1],
+      },
+    },
+  ];
+  d.works.push({ ...emptyWork(2), completion: manual("2022") });
+  d = insert(d, "gross", 2, { text: "3980000", origin: { kind: "verified", ref: 1 } }, "Filing row 4");
+  const res = decide({ ...d, independent: true }, log).result;
+  assert.equal(res.status, "abstain");
+  assert.match(res.reason, /already linked/);
+  const relinked = insert(openDraft("november", true), "gross", 1, d.works[1].gross);
+  assert.equal(decide(relinked, log).result.status, "review");
+});
+
+test("source-derived labels follow replacements; named projects keep their own name", () => {
+  const link = (ref: number) => ({ text: "5000000", origin: { kind: "verified" as const, ref } });
+  let d = insert(openDraft("january"), "completion", 1, manual("2022"), "C.pdf · p. 5");
+  d = insert(d, "gross", 1, link(1), "A.pdf · p. 1");
+  assert.equal(decide(d).input?.projects[0].document, "A.pdf · p. 1");
+  d = insert(d, "gross", 1, link(2), "B.pdf · p. 2");
+  const r = decide(d);
+  assert.equal(r.input?.projects[0].document, "B.pdf · p. 2");
+  assert.equal(r.result.status, "accept");
+  assert.equal(r.result.proof[0].valuations[0].document, "B.pdf · p. 2");
+  assert.equal(reviseWork(d.works[0], { gross: manual("6000000") }).reference, "C.pdf · p. 5");
+  d.works[0] = reviseWork(d.works[0], { reference: "Contract 4" });
+  d = insert(d, "gross", 1, link(3), "D.pdf · p. 3");
+  assert.equal(d.works[0].reference, "Contract 4");
+});
 
 test("the portable evidence record omits image data and carries its field and source link", () => {
   const time = "2026-01-31T12:00:00.000Z";

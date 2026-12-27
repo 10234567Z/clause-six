@@ -191,3 +191,38 @@ test("replace a bad file, crop by keyboard and export manual evidence without pi
   ]);
   expect(report.draft.works[0].gross).toEqual({ text: "123456", origin: { kind: "verified", ref: 1 } });
 });
+
+test("a new document starts in rupees and removing a work never redirects a pending transcription", async ({
+  page,
+}) => {
+  await page.goto("review/");
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    return c.toDataURL().split(",")[1];
+  });
+  const select = async (name: string) => {
+    await page
+      .locator('input[accept*="pdf"]')
+      .setInputFiles({ name, mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+    await page.getByRole("group", { name: "Page 1 crop editor" }).press("Enter");
+  };
+  await select("a.png");
+  const task = page.getByLabel("Field to read");
+  await task.selectOption("millions");
+  await select("b.png");
+  await expect(task).toHaveValue("gross");
+  const add = page.getByRole("button", { name: "Add another work" });
+  await add.click();
+  const work = page.getByLabel("Apply to");
+  await work.selectOption("2");
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await entry.fill("3980000");
+  await page.getByRole("button", { name: "Remove work 2" }).click();
+  await expect(page.getByText(/That work was removed/)).toBeVisible();
+  await expect(entry).toHaveCount(0);
+  await add.click();
+  await expect(work).toHaveValue("");
+  await work.selectOption("3");
+  await expect(entry).toHaveValue("");
+  await expect(page.locator("#work-1-gross")).toHaveValue("");
+});

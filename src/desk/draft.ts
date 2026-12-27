@@ -7,6 +7,7 @@ import {
 } from "../domain/index.ts";
 import { normalize, dateFromText, rupees, grossQuestion, type Task } from "../reading/protocol.ts";
 import { barc, comparison, type Notice } from "../records/case.ts";
+import records from "../records/sources.json" with { type: "json" };
 import type { Observation } from "./evidence.ts";
 
 export const ruleKeys = ["deadline", "years", "rate", "one", "two", "three"] as const;
@@ -94,6 +95,8 @@ export type Cell = { text: string; origin?: Origin };
 export type Work = {
   key: number;
   reference: string;
+  /** Only while the label is derived from active source selections. */
+  sourceNames?: Partial<Record<Entry, string>>;
   /** Describes how a work was started, even after both readings have been replaced. */
   basis?: "molvan";
   gross: Cell;
@@ -108,6 +111,7 @@ export type Draft = {
   omitted: AmountKey[];
   convention: Convention | "both";
   works: Work[];
+  nextWorkKey: number;
   independent: boolean;
 };
 export const manual = (text: string): Cell => ({
@@ -164,6 +168,7 @@ export function openDraft(notice: Draft["notice"] = "custom", includeWork = fals
     omitted: [],
     convention: "both",
     works: [work],
+    nextWorkKey: 2,
     independent: false,
   };
 }
@@ -175,6 +180,27 @@ export function omitOption(draft: Draft, key: AmountKey, omit: boolean): Draft {
 export function isWork(key: Target): key is Entry {
   return key === "gross" || key === "completion";
 }
+
+/** A typed work label belongs to the reviewer. A label supplied by the picker
+ * follows the linked amount, falling back to the linked date when necessary. */
+export function reviseWork(w: Work, patch: Partial<Work>, reference?: string): Work {
+  const next = { ...w, ...patch };
+  if ("reference" in patch) {
+    delete next.sourceNames;
+  } else if (w.sourceNames || !w.reference) {
+    const names = { ...w.sourceNames };
+    for (const key of ["gross", "completion"] as const) {
+      if (!(key in patch)) continue;
+      if (reference) names[key] = reference;
+      else delete names[key];
+    }
+    next.reference = names.gross ?? names.completion ?? "";
+    if (next.reference) next.sourceNames = names;
+    else delete next.sourceNames;
+  }
+  return next;
+}
+
 export function insert(
   draft: Draft,
   key: Target,
@@ -195,12 +221,14 @@ export function insert(
     independent: false,
     works: draft.works.map((w) => {
       if (w.key !== workKey) return w;
-      return {
-        ...w,
-        reference: w.reference || reference || "",
-        [key]: cell,
-        ...(key === "gross" ? { open: cell.origin?.kind === "open" } : {}),
-      };
+      return reviseWork(
+        w,
+        {
+          [key]: cell,
+          ...(key === "gross" ? { open: cell.origin?.kind === "open" } : {}),
+        },
+        reference,
+      );
     }),
   };
 }
@@ -268,16 +296,28 @@ export function decide(draft: Draft, observations?: readonly Observation[]): Ans
   const log = new Map(observations?.map((o) => [o.id, o]));
   for (const [i, w] of works.entries()) {
     const origin = w.gross.origin;
-    if (!origin || !("ref" in origin)) continue;
-    const observation = log.get(origin.ref);
-    if (observations && (!observation || questions[observation.field].target !== "gross"))
-      return decline(`Work ${i + 1}: link a valid amount selection.`);
-    const key = observation ? region(observation.source) : `source:${origin.ref}`;
-    if (grossSources.has(key))
+    const ids = new Set<string>();
+    // The published comparison and the verified PDF shortcut refer to the
+    // same value rectangle. A hypothetical edit cannot create a second work.
+    if (w.basis === "molvan" || (origin?.kind === "published" && origin.record === "molvan")) {
+      const {
+        sha256,
+        regions: [area],
+      } = records.molvan;
+      ids.add([sha256, area.page, ...area.boxes.at(-1)!].join(":"));
+    }
+    if (origin && "ref" in origin) {
+      const observation = log.get(origin.ref);
+      if (observations && (!observation || questions[observation.field].target !== "gross"))
+        return decline(`Work ${i + 1}: link a valid amount selection.`);
+      ids.add(observation ? region(observation.source) : `source:${origin.ref}`);
+      if (observation?.run?.rgbSha256) ids.add(`rgb:${observation.run.rgbSha256}`);
+    }
+    if ([...ids].some((id) => grossSources.has(id)))
       return decline(
         `Work ${i + 1}: this amount selection is already linked to another work. Use separate evidence or remove the duplicate.`,
       );
-    grossSources.add(key);
+    for (const id of ids) grossSources.add(id);
   }
   const asOf = dateFromText(rules.deadline.text);
   if (!asOf) return decline("Enter the bid submission date, including its four-digit year.");

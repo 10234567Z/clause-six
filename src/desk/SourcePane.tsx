@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Check, ScanText, SquareDashedMousePointer } from "lucide-react";
 import { assess, prompts } from "../reading/protocol";
 import { day, money, prettySeconds } from "../ui/format";
@@ -43,8 +43,8 @@ export function SourcePane({ works, remember, onApply }: Props) {
   const [entry, type] = useState("");
   const [current, setCurrent] = useState<Observation | null>(null);
   const [message, notify] = useState("");
-  const chosen = works.find((w) => w.key === record) ?? works[0];
-  const workIndex = works.indexOf(chosen);
+  const workIndex = works.findIndex((w) => w.key === record);
+  const missingWork = workIndex < 0 && isWork(questions[field].target);
   const { task, target, title } = questions[field];
   const pair = current?.run?.pair;
   const assessment = pair ? assess(task, pair) : null;
@@ -56,8 +56,11 @@ export function SourcePane({ works, remember, onApply }: Props) {
     setCurrent(null);
     notify("");
   }
+  useEffect(() => {
+    if (missingWork) reset();
+  }, [missingWork]);
   function run() {
-    if (!crop) return;
+    if (!crop || missingWork) return;
     if (reader.state !== "ready") {
       setSetup(true);
       document.getElementById("model")?.scrollIntoView({ block: "center" });
@@ -69,7 +72,7 @@ export function SourcePane({ works, remember, onApply }: Props) {
     });
   }
   function apply(kind: "patram" | "verified" | "open") {
-    if (!crop) return;
+    if (!crop || missingWork) return;
     const text = kind === "patram" ? accepted : kind === "verified" ? checked : "";
     if (text === null) return;
     const obs = current ?? remember(crop, field);
@@ -78,7 +81,7 @@ export function SourcePane({ works, remember, onApply }: Props) {
       .replace(/[\p{C}<>]/gu, "")
       .trim()
       .slice(0, 230);
-    if (onApply(target, chosen.key, { text, origin: { kind, ref: obs.id } }, ref))
+    if (onApply(target, record, { text, origin: { kind, ref: obs.id } }, ref))
       notify(
         `${kind === "open" ? "Marked unreadable" : display(field, text) + " applied"} · ${isWork(target) ? `Work ${workIndex + 1}` : "Tender"} · source ${obs.id}`,
       );
@@ -97,10 +100,12 @@ export function SourcePane({ works, remember, onApply }: Props) {
       </p>
       <DocumentPicker
         disabled={reading}
+        onReplace={() => setField("gross")}
         onChange={(value) => {
           reset();
           if (value?.citation) setField(fieldsFor(value.citation)[0]);
           else if (value && field === "submissionEnd") setField("deadline");
+          else if (!value && crop?.citation) setField("gross");
           select(value);
         }}
       />
@@ -151,12 +156,18 @@ export function SourcePane({ works, remember, onApply }: Props) {
                 Apply to
                 <select
                   disabled={reading}
-                  value={chosen.key}
+                  value={missingWork ? "" : record}
                   onChange={(e) => {
+                    if (missingWork) reset();
                     notify("");
                     choose(Number(e.target.value));
                   }}
                 >
+                  {missingWork && (
+                    <option disabled value="">
+                      Choose work
+                    </option>
+                  )}
                   {works.map((w, i) => (
                     <option key={w.key} value={w.key}>
                       Work {i + 1}
@@ -167,13 +178,16 @@ export function SourcePane({ works, remember, onApply }: Props) {
               </label>
             )}
           </div>
+          {missingWork && (
+            <p role="alert">That work was removed. Choose a work before linking this field.</p>
+          )}
           {field === "millions" && (
             <p>
               Only for a column explicitly headed ₹ million. The desk converts the printed figure to
               whole rupees.
             </p>
           )}
-          <button type="button" disabled={reader.busy} className="btn" onClick={run}>
+          <button type="button" disabled={reader.busy || missingWork} className="btn" onClick={run}>
             <ScanText size={18} />
             {reading
               ? "Reading selection…"
@@ -186,7 +200,7 @@ export function SourcePane({ works, remember, onApply }: Props) {
         </div>
       )}
       <Model reader={reader} show={setup} toggle={setSetup} />
-      {crop && !reading && (
+      {crop && !reading && !missingWork && (
         <>
           {current?.run && (
             <div className={s.read} role="status">
