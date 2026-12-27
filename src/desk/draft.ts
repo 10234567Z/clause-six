@@ -7,7 +7,7 @@ import {
 } from "../domain/index.ts";
 import { normalize, dateFromText, rupees, grossQuestion, type Task } from "../reading/protocol.ts";
 import { barc, comparison, type Notice } from "../records/case.ts";
-import records from "../records/sources.json" with { type: "json" };
+import { amountSelections } from "./amount-sources.ts";
 import type { Observation } from "./evidence.ts";
 
 export const ruleKeys = ["deadline", "years", "rate", "one", "two", "three"] as const;
@@ -249,18 +249,6 @@ function decline(reason: string): Answer {
 }
 const many = (value: string) => value.split(";").map((s) => s.trim());
 
-/** Describe the crop in the unrotated page's coordinate system. Renaming a file,
- * turning a page or reading the same selection again cannot create a second work. */
-function region({ sha256, page, pageSize, rotation, box }: Observation["source"]) {
-  let [width, height] = pageSize;
-  let [l, t, r, b] = box;
-  for (let degrees = rotation; degrees > 0; degrees -= 90) {
-    [l, t, r, b] = [t, width - r, b, width - l];
-    [width, height] = [height, width];
-  }
-  return [sha256, page, l, t, r, b].join(":");
-}
-
 export function publicEdits(work: Work) {
   if (!work.basis) return [];
   const name = comparison("november").projects[0].id;
@@ -292,32 +280,23 @@ export function needsIndependence(d: Draft) {
 }
 export function decide(draft: Draft, observations?: readonly Observation[]): Answer {
   const { rules, works, convention } = draft;
-  const grossSources = new Set<string>();
+  const distinctAmount = amountSelections();
   const log = new Map(observations?.map((o) => [o.id, o]));
   for (const [i, w] of works.entries()) {
     const origin = w.gross.origin;
-    const ids = new Set<string>();
-    // The published comparison and the verified PDF shortcut refer to the
-    // same value rectangle. A hypothetical edit cannot create a second work.
-    if (w.basis === "molvan" || (origin?.kind === "published" && origin.record === "molvan")) {
-      const {
-        sha256,
-        regions: [area],
-      } = records.molvan;
-      ids.add([sha256, area.page, ...area.boxes.at(-1)!].join(":"));
-    }
-    if (origin && "ref" in origin) {
-      const observation = log.get(origin.ref);
-      if (observations && (!observation || questions[observation.field].target !== "gross"))
-        return decline(`Work ${i + 1}: link a valid amount selection.`);
-      ids.add(observation ? region(observation.source) : `source:${origin.ref}`);
-      if (observation?.run?.rgbSha256) ids.add(`rgb:${observation.run.rgbSha256}`);
-    }
-    if ([...ids].some((id) => grossSources.has(id)))
+    const molvan = w.basis === "molvan" || (origin?.kind === "published" && origin.record === "molvan");
+    const ref = origin && "ref" in origin ? origin.ref : undefined;
+    const observation = ref === undefined ? undefined : log.get(ref);
+    if (
+      observations &&
+      ref !== undefined &&
+      (!observation || questions[observation.field].target !== "gross")
+    )
+      return decline(`Work ${i + 1}: link a valid amount selection.`);
+    if (!distinctAmount(molvan, ref, observation))
       return decline(
-        `Work ${i + 1}: this amount selection is already linked to another work. Use separate evidence or remove the duplicate.`,
+        `Work ${i + 1}: this amount selection overlaps one already linked to another work. Select each amount separately or remove the duplicate.`,
       );
-    for (const id of ids) grossSources.add(id);
   }
   const asOf = dateFromText(rules.deadline.text);
   if (!asOf) return decline("Enter the bid submission date, including its four-digit year.");

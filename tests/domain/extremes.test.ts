@@ -84,14 +84,20 @@ test("enumeration and bounds isolate valid counterfactuals across a leap-day win
         if (worlds.every((s) => s.meets === first)) {
           assert.equal(result.status, "accept");
           assert.equal(result.meets, first);
-          assert.deepEqual(result.proof.map((w) => w.partialYears), conventions);
+          assert.deepEqual(
+            result.proof.map((w) => w.partialYears),
+            conventions,
+          );
           for (const w of result.proof) {
             const options = worlds.filter((s) => s.partialYears === w.partialYears);
             const bound: typeof Math.min = result.meets ? Math.min : Math.max;
-            assert.deepEqual(w.valuations.map((v) => Number(v.adjustedRupees)), [
-              ...[0, 1].map((i) => bound(...options.map((s) => s.adjusted[i]))),
-              ...extra.map(() => 0),
-            ]);
+            assert.deepEqual(
+              w.valuations.map((v) => Number(v.adjustedRupees)),
+              [
+                ...[0, 1].map((i) => bound(...options.map((s) => s.adjusted[i]))),
+                ...extra.map(() => 0),
+              ],
+            );
           }
           continue;
         }
@@ -105,7 +111,10 @@ test("enumeration and bounds isolate valid counterfactuals across a leap-day win
             certifiedGrossRupees: v.certifiedGrossRupees,
             qualifies: v.qualifies,
           }));
-        for (const [w, expected] of [[pass, true], [fail, false]] as const) {
+        for (const [w, expected] of [
+          [pass, true],
+          [fail, false],
+        ] as const) {
           assert.equal(w.meets, expected);
           assert.ok(
             worlds.some(
@@ -129,7 +138,10 @@ test("enumeration and bounds isolate valid counterfactuals across a leap-day win
           return { value, meets: answers.size === 1 ? answers.has(true) : null };
         });
         assert.deepEqual(check.outcomes, outcomes);
-        assert.equal(check.settles, outcomes.every((o) => o.meets !== null));
+        assert.equal(
+          check.settles,
+          outcomes.every((o) => o.meets !== null),
+        );
       }
     }
   }

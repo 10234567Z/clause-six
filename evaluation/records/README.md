@@ -41,6 +41,12 @@ lists the resulting seven PNG hashes and the fourteen field questions.
 Two [prompts](../../src/reading/protocol.ts) are derived from each question.
 Neither source values nor labels enter the reader.
 
+For duplicate checks only, `amountInk` bounds the printed “3.98” in the
+original p. 238 coordinate system at 1.6 px/pt: `[744,459,771,471]` on a
+1348 × 953 page. The desk compares page fractions after undoing rotation
+so a hand crop of the same number cannot count as a second project. The
+reader still sees the complete registered row and headings.
+
 In the browser, choose an original PDF on the review desk. A fingerprint
 match enables shortcuts to the same boxes. The desk uses PDF.js. Its text
 rendering can differ from PDFium, even when the source file, page and

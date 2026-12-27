@@ -9,6 +9,8 @@
       {
         "page": 238,
         "location": "Printed page 231, row 4 and column headings",
+        "pageSize": [1348, 953],
+        "amountInk": [744, 459, 771, 471],
         "boxes": [
           [689, 149, 946, 215],
           [689, 450, 946, 516]

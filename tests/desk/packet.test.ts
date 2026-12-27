@@ -19,7 +19,7 @@ test("the filing preset cannot be counted again through its PDF shortcut", () =>
         name: "renamed.pdf",
         sha256: sources.molvan.sha256,
         page: r.page,
-        pageSize: [953, 1348],
+        pageSize: [1348, 953],
         rotation: 0,
         box: r.boxes[1] as [number, number, number, number],
         width: r.frame[0],
@@ -34,6 +34,24 @@ test("the filing preset cannot be counted again through its PDF shortcut", () =>
   assert.match(res.reason, /already linked/);
   const relinked = insert(openDraft("november", true), "gross", 1, d.works[1].gross);
   assert.equal(decide(relinked, log).result.status, "review");
+
+  const source = log[0].source;
+  delete source.citation;
+  source.pageSize = [2526, 1786]; // Same PDF at 3 px/pt in the manual picker.
+  for (const box of [
+    [1292, 844, 1774, 968],
+    [1381, 849, 1463, 901], // only the printed number
+    [1030, 777, 1481, 920], // wider selection including a row label
+  ] as const) {
+    source.box = [...box];
+    source.width = box[2] - box[0];
+    source.height = box[3] - box[1];
+    const duplicate = decide({ ...d, independent: true }, log).result;
+    assert.equal(duplicate.status, "abstain");
+    assert.match(duplicate.reason, /already linked/);
+  }
+  source.box = [1389, 977, 1464, 1014]; // a separate row
+  assert.notEqual(decide({ ...d, independent: true }, log).result.status, "abstain");
 });
 
 test("source-derived labels follow replacements; named projects keep their own name", () => {
