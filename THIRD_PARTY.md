@@ -90,6 +90,9 @@ pypdfium2 with PDFium; their wheels carry separate licenses and notices.
   the selected label manifest is shared under CC BY-SA 4.0 to the extent
   it adapts covered material. The original [TabFact site](https://tabfact.github.io/about.html)
   states CC BY 4.0 for the dataset; its repository licence covers code.
+- **ChartQA.** Masry et al. (2022), [ChartQA](https://doi.org/10.18653/v1/2022.findings-acl.177).
+  The pinned test split declares GPL-3.0. See the [selection and credits](evaluation/chart/README.md).
+  No chart images or questions are included.
 - **Synthetic stress set.** The [fictional examples](evaluation/stress/README.md)
   use separately downloaded fonts from Google Fonts:
   [Lato](https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/lato/OFL.txt),

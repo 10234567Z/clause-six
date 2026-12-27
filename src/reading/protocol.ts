@@ -3,6 +3,7 @@
 export type Task =
   | "fact"
   | "number"
+  | "chart"
   | "rupees"
   | "date"
   | "rate"
@@ -44,6 +45,12 @@ export function prompts(task: Task, question: string): readonly [Prompt, Prompt]
     return pair(
       `${q}\nAnswer with only the number, or unknown if unreadable.`,
       `${guard} Use just the table. Check any arithmetic before answering: ${q}\nReply with one numerical value only. If uncertain reply unknown.`,
+      12,
+    );
+  if (task === "chart")
+    return pair(
+      `${q}\nAnswer with only the number in the chart's displayed units, or unknown if unreadable.`,
+      `${guard} Check the chart labels and axes carefully. ${q}\nReply with one number in the displayed units. If uncertain reply unknown.`,
       12,
     );
   if (task === "date")
@@ -114,6 +121,7 @@ export function normalize(task: Task, raw: string): string | null {
       if (/^(false|no|0)\.?$/.test(text)) return "0";
       return null;
     case "number":
+    case "chart":
       if (!/^-?(?:\d+|[1-9]\d{0,2}(?:,\d{3})+)(?:\.0+)?$/.test(text)) return null;
       return BigInt(text.replaceAll(",", "").split(".")[0]).toString();
     case "date":

@@ -11,6 +11,7 @@ reader/native/setup.sh --evaluation
 python3 -B reader/native/fetch.py
 export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
 python3 -Bs evaluation/public/prepare.py --out "$run/public" --cache "$cache/parquets"
+python3 -Bs evaluation/chart/prepare.py --out "$run/chart" --cache "$cache/chartqa"
 python3 -Bs evaluation/stress/prepare.py --out "$run/stress"
 python3 -Bs evaluation/stress/check.py "$run/stress"
 node scripts/benchmark.ts "$run"

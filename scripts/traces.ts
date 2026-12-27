@@ -4,6 +4,7 @@ import { prompts, type Task } from "../src/reading/protocol.ts";
 import { type RecordRow, type Item, lines, sha } from "./infer.ts";
 
 export const frozen = {
+  chart: "317291c038f7647c9a44c73926a6db8a8196fadccbeea0c4a8b484c0c24fdc2e",
   public: "c18859e47046370c4a1edf26beaf2b9930809f8e87b9ed829c8f2f9e34b9cb99",
   stress: "4f4ab804dbc1452c9d6021d0411f5d9f8b46bede5a92060c0f08c0da4813aab8",
   records: "d6a1ce1f4b1c2874e62b524310097863745791bd83da232d5c91c755b03eaeec",

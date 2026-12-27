@@ -64,3 +64,11 @@ the effect of stopping early; an advantage from the original ID order cannot est
 better prioritization. After simulated checks, report both numerical matches and
 supported matches. A pivotal erased amount remains unsupported until the original is checked.
 These checks refine reporting only; they do not change any question, prompt, gate or label.
+
+### Additional public benchmark · frozen separately before its first run
+
+[ChartQA test](chart/README.md) measures transfer to a different layout. Report the 28
+screened integer questions separately, with year and quantity breakdowns. Both chart
+prompts explicitly request displayed units. Keep the same greedy decoding, 12-token
+numeric budget, exact normalization, agreement rule and entire gap sweep. This addition
+does not change the original three tests or determine their operating point.

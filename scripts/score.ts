@@ -5,23 +5,33 @@ import { type RecordRow, lines } from "./infer.ts";
 import { inputsFor, trace } from "./traces.ts";
 import { type Trial, type Label, field, sweep, factPairs, decisionStudy } from "./scoring.ts";
 
-const [root = "evidence", scope = "both"] = process.argv.slice(2);
-if (!["public", "stress", "both"].includes(scope)) throw Error("Invalid scope");
+const [root = "evidence", scope = "all"] = process.argv.slice(2);
+if (!["public", "stress", "chart", "all"].includes(scope)) throw Error("Invalid scope");
 const read = (f: string) => readFileSync(f, "utf8");
 const sample = JSON.parse(read("evaluation/public/sample.json"));
-const hashes = JSON.parse(read("evaluation/public/prompts.json"));
+const hashes = {
+  ...JSON.parse(read("evaluation/public/prompts.json")),
+  ...JSON.parse(read("evaluation/chart/prompts.json")),
+};
 const data: Record<string, unknown> = {};
-function load(name: "public" | "stress") {
+function load(name: "public" | "stress" | "chart") {
   const rows = lines<RecordRow>(read(join(root, name, "predictions.jsonl")));
   const labels: Label[] =
-    name === "public" ? sample.labels : lines<Label>(read("evaluation/stress/labels.jsonl"));
+    name === "public" ? sample.labels : lines<Label>(read(`evaluation/${name}/labels.jsonl`));
   const stress = name === "stress" ? inputsFor("evaluation", "stress") : null;
   const source = root === "evidence" ? null : inputsFor(root, name);
   if (rows.length !== labels.length || (source && source.length !== labels.length))
     throw Error(`Trace incomplete for ${name}`);
   return rows.map((r, i): Trial => {
     const label = labels[i];
-    const task = name === "stress" ? "rupees" : label.id.startsWith("fact-") ? "fact" : "number";
+    const task =
+      name === "stress"
+        ? "rupees"
+        : name === "chart"
+          ? "chart"
+          : label.id.startsWith("fact-")
+            ? "fact"
+            : "number";
     trace(r, stress?.[i] ?? { id: label.id, task, sha256: label.group, promptHash: hashes[label.id] });
     if (r.id !== label.id || r.task !== task) throw Error("Label mismatch: " + r.id);
     if (source) trace(r, source[i]);
@@ -45,7 +55,7 @@ function show(name: string, rows: Trial[]) {
     };
   });
 }
-if (scope !== "stress") {
+if (scope === "all" || scope === "public") {
   const items = load("public");
   const facts = items.filter((i) => i.task === "fact");
   show("fact", facts);
@@ -55,7 +65,14 @@ if (scope !== "stress") {
   );
   data.pairs = factPairs(facts);
 }
-if (scope !== "public") {
+if (scope === "all" || scope === "chart") {
+  const items = load("chart");
+  show("chart", items);
+  data.chartGroups = Object.fromEntries(
+    ["year", "quantity"].map((k) => [k, sweep(items.filter((i) => i.label.variant === k))]),
+  );
+}
+if (scope === "all" || scope === "stress") {
   const items = load("stress");
   show("rupees", items);
   data.conditions = Object.fromEntries(
@@ -71,7 +88,7 @@ if (root === "evidence") {
   if (report !== read("evidence/scores.json")) throw Error("Replay differs from the published scores");
   console.log("All scores agree with the public report.");
 } else {
-  const file = join(root, scope === "both" ? "scores.json" : scope + "-scores.json");
+  const file = join(root, scope === "all" ? "scores.json" : scope + "-scores.json");
   writeFileSync(file, report);
   console.log("Full report including failures:", file);
 }
