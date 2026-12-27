@@ -68,8 +68,8 @@ async function download(file: SyncFile, entry: FileSpec, before: number, notice:
         if (res.headers.get("Content-Range") !== expected) throw Error("Checkpoint range mismatch");
       } else if (res.status !== 200) {
         throw Error(`Model server returned HTTP ${res.status} for a byte range`);
-      } else if (start > 0 && entry.size > range) {
-        throw Error("The server ignored the resume request. Retry later or select local files.");
+      } else if (entry.size > range) {
+        throw Error("The server ignored the byte range. Retry later or select local files.");
       }
       if (!res.body) throw Error("Empty model download");
       const stream = res.body.getReader();
@@ -171,7 +171,11 @@ export async function openWeights(notice: Notice, selected?: File[]) {
     if (root) {
       const storage = await navigator.storage.estimate?.().catch(() => null);
       const remaining = totalBytes - (await bytesOnDisk());
-      if (remaining > 0 && storage?.quota && storage.quota - (storage.usage ?? 0) < remaining)
+      if (
+        remaining > 0 &&
+        storage?.quota !== undefined &&
+        storage.quota - (storage.usage ?? 0) < remaining
+      )
         throw Error("Insufficient browser storage. Free 5 GB or select local model files.");
     }
     let before = 0;

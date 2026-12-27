@@ -12,6 +12,7 @@ type Finished = (run: NonNullable<Observation["run"]>) => void;
 
 export function usePatram() {
   const ref = useRef<Worker | null>(null);
+  const startup = useRef<number | undefined>(undefined);
   const latest = useRef<Request["kind"]>("size");
   const kernel = useRef("");
   const done = useRef<Finished | null>(null);
@@ -21,6 +22,8 @@ export function usePatram() {
   const [bytes, setBytes] = useState(0);
   const [fromDisk, setFromDisk] = useState(false);
   const stop = useCallback(() => {
+    window.clearTimeout(startup.current);
+    startup.current = undefined;
     ref.current?.terminate();
     ref.current = null;
     kernel.current = "";
@@ -29,7 +32,7 @@ export function usePatram() {
   const send = useCallback(
     function send(request: Request) {
       latest.current = request.kind;
-      function fail(reason: string) {
+      function fail(reason: string, refresh = true) {
         stop();
         setState("idle");
         setProgress(null);
@@ -40,12 +43,18 @@ export function usePatram() {
           return;
         }
         setError(reason);
-        send({ kind: "size" });
+        if (refresh) send({ kind: "size" });
       }
       try {
         if (!ref.current) {
           const worker = new Worker(asset("cpu/read.js"));
           ref.current = worker;
+          // The kernel and download deadlines only start after the worker
+          // script has loaded. Its size reply doubles as a startup check.
+          startup.current = window.setTimeout(() => {
+            if (worker === ref.current)
+              fail("The local reader didn’t start. Check your connection and try again.", false);
+          }, 30_000);
           worker.onerror = (event) => {
             if (worker === ref.current)
               fail(
@@ -58,6 +67,8 @@ export function usePatram() {
           };
           worker.onmessage = (event: MessageEvent<Reply>) => {
             if (worker !== ref.current) return;
+            window.clearTimeout(startup.current);
+            startup.current = undefined;
             const r = event.data;
             if (r.kind === "progress") {
               setProgress(r);
@@ -94,6 +105,9 @@ export function usePatram() {
             });
             setState("ready");
           };
+          // A user retry may start with init instead of the usual size probe.
+          // Don't include a slow model download in the startup timeout.
+          if (request.kind !== "size") worker.postMessage({ kind: "size" } satisfies Request);
         }
         ref.current.postMessage(request);
       } catch (err) {

@@ -16,7 +16,8 @@ processes both prompts and streams the decoder weights for each step.
   5 GB of free browser storage. This mode needs the origin private file
   system (OPFS) with synchronous worker handles. Keep only one reader open:
   the handles lock the files. Stopped shard downloads can resume by byte
-  range. Browser quotas and eviction vary by device and profile. Use a
+  range. If a proxy ignores byte ranges, select local files instead.
+  Browser quotas and eviction vary by device and profile. Use a
   regular window: a private window can enforce a much smaller quota than
   the one reported to the page.
 - **Select local files** opens all four files below together using
@@ -26,7 +27,9 @@ processes both prompts and streams the decoder weights for each step.
 **Cached** reflects file sizes. Each open checks all four SHA-256 hashes
 before **Ready**. On a mismatch, use **Remove cache** and download again,
 or select unmodified files. **Stop** and **Close reader** terminate the
-worker. Removing the browser cache leaves your own files alone.
+worker. Removing the browser cache leaves your own files alone. If the
+worker script fails to respond within 30 seconds, retry after checking
+the connection. The startup limit does not apply to model inference.
 
 The site serves the worker and kernels. Model downloads omit credentials
 and referrer; Hugging Face and its delivery hosts receive the file requests.
@@ -140,9 +143,9 @@ that the two proposals match the checked fields. Inspect any disagreement:
 first responses can differ between implementations.
 
 `node scripts/browser-cache.ts` checks the download path separately. It
-interrupts the first shard, rejects an incorrect range header, restarts at
+rejects ignored and incorrect byte ranges, interrupts the first shard, restarts at
 the number of bytes actually saved and removes the cache. It also exercises
-missing-file and storage errors in Chromium. This test uses a temporary
+missing-file, zero-quota and write-time storage errors in Chromium. This test uses a temporary
 profile, permits at most two tokenizer requests and two 64 MiB ranges, and
 runs no model inference.
 

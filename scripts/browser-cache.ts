@@ -14,6 +14,11 @@ const bundle = await build({
       import { openWeights, bytesOnDisk, clearDisk } from "../reader/browser/cache.ts";
       onmessage = async ({data}) => {
         try {
+          if (data === "zero") {
+            Object.defineProperty(navigator.storage, "estimate", {
+              value: async () => ({ quota: 0, usage: 0 }),
+            });
+          }
           if (data === "clear") await clearDisk();
           if (data === "size" || data === "clear") return postMessage(await bytesOnDisk());
           await openWeights((phase, done) => {
@@ -40,7 +45,7 @@ try {
   const origin = `http://127.0.0.1:${addr.port}`;
   const page = await browser.newPage();
   await page.goto(origin);
-  const run = (command: "download" | "missing" | "size" | "clear") =>
+  const run = (command: "download" | "missing" | "size" | "clear" | "zero") =>
     page.evaluate(
       (command) =>
         new Promise<number | string>((resolve, reject) => {
@@ -70,11 +75,21 @@ try {
   const span = 64 * 1024 * 1024;
   let expected = "";
   let rejectRange = "";
+  let ignored = 0;
+  let ignoreFirst = false;
   let rejected = 0;
   await page.route(`${base}**`, (route) => {
     const req = route.request();
     if (req.url() === base + tokenizer.name && ++tokenizerRequests === 1) return route.continue();
     const range = req.headers().range;
+    if (ignoreFirst && req.url() === base + shard.name && range === `bytes=0-${span - 1}`) {
+      ignored++;
+      return route.fulfill({
+        status: 200,
+        headers: { "access-control-allow-origin": "*" },
+        body: "x",
+      });
+    }
     if (req.url() === base + shard.name && range && range === rejectRange) {
       rejected++;
       return route.fulfill({
@@ -95,6 +110,8 @@ try {
     return route.abort();
   });
   assert.equal(await run("missing"), `Error: Missing or incomplete: ${tokenizer.name}`);
+  assert.match(String(await run("zero")), /^Error: Insufficient browser storage/);
+  assert.equal(tokenizerRequests, 0);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Storage.overrideQuotaForOrigin", { origin, quotaSize: 1024 * 1024 });
   // Chromium can mask the real quota in estimate() and enforce it only on write.
@@ -104,6 +121,13 @@ try {
   tokenizerRequests = 0;
   await cdp.send("Storage.overrideQuotaForOrigin", { origin });
   console.log("Missing file and insufficient storage checks passed:", quota);
+
+  // An HTTP 200 on the first range must not start saving a whole shard.
+  ignoreFirst = true;
+  assert.match(String(await run("download")), /ignored the byte range/);
+  assert.equal(ignored, 3);
+  assert.equal(await run("size"), tokenizer.size);
+  ignoreFirst = false;
 
   let offset = 0;
   for (let i = 0; i < 2; i++) {

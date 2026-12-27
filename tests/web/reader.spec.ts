@@ -1,5 +1,32 @@
 import { expect, test } from "@playwright/test";
 
+test("an unresponsive reader script times out once and can be retried", async ({ page }) => {
+  await page.clock.install();
+  let attempts = 0;
+  await page.route("**/cpu/read.js", (route) => {
+    attempts++;
+    return route.fulfill({ contentType: "text/javascript", body: "/* No worker response. */" });
+  });
+  await page.goto("review/");
+  const model = page.locator("#model");
+  await model.locator(":scope > button").click();
+  await model.getByRole("button", { name: /^Download / }).click();
+  await expect.poll(() => attempts).toBe(1);
+  await page.clock.fastForward(31_000);
+  await expect(model.getByRole("alert")).toContainText("local reader didn’t start");
+  await expect(model.getByRole("button", { name: /^Download / })).toBeEnabled();
+  await page.clock.fastForward(31_000);
+  expect(attempts).toBe(1);
+
+  await page.unroute("**/cpu/read.js");
+  await model.locator('input[type="file"]').setInputFiles({
+    name: "tokenizer.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(model.getByRole("alert")).toContainText("Missing or incomplete: tokenizer.json");
+});
+
 test("test the browser's SIMD arithmetic before reading files; use standard SIMD if needed", async ({
   page,
 }) => {
