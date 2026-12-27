@@ -113,6 +113,12 @@
   accent-color: var(--green);
   margin: 9px 0;
 }
+.elapsed {
+  float: right;
+  margin: 0 0 4px 10px;
+  font: 500 0.79rem/1.6 var(--mono);
+  color: var(--green);
+}
 .error {
   background: #fff0df;
   color: #903611;

@@ -5,6 +5,13 @@ localhost with dedicated workers and WebAssembly SIMD. Allow several minutes
 per crop. The reader allocates 816 MiB of WebAssembly memory; the browser,
 tokenizer and document need additional memory.
 
+A [measured run on one public crop](../evidence/browser/README.md)
+in Chromium 161 on an 8 GiB Ryzen 7 2700X machine took 655.5 seconds
+for the first field and 379.7 for the next on the same image. Both
+readings of each field matched the original. Reusing the image prefix
+skips the vision and image-context work. Each new question still
+processes both prompts and streams the decoder weights for each step.
+
 - **Download 4.56 GB** fetches the model from Hugging Face. Allow at least
   5 GB of free browser storage. This mode needs the origin private file
   system (OPFS) with synchronous worker handles. Keep only one reader open:

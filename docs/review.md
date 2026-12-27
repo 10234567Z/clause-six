@@ -36,6 +36,8 @@ Files can be up to 128 MB. For a still PNG, JPEG or WebP image, the limits are 4
 
 Choose **Set up Patram to read** in a recent desktop browser with workers and WebAssembly SIMD over HTTPS or localhost. **Select local files** takes the tokenizer and three original shards together. Alternatively, download 4.56 GB from Hugging Face with at least 5 GB free in browser storage. Close competing readers if storage is locked. For a hash failure, **Remove cache** and download again or reselect the [pinned files](../reader/README-browser.md).
 
+Allow minutes per field on CPU. In [one Chromium test](../evidence/browser/README.md), two fields on the same image took about 17 minutes combined after setup. The desk shows the current stage and elapsed time. Manual transcription and the public comparison work without opening the model.
+
 Choose **Read with Patram** for each field. Compare both answers, units and heading with the PDF before clicking **Use**. Two complete readings must agree after normalization; dates and tender terms also require a minimum token gap of 2. Agreement can still be wrong. If no proposal appears, try a clearer selection or **Verify from the original** and link your transcription.
 
 **Stop** interrupts setup or a read and releases the reader. **Close reader** releases a ready reader. While open, the worker retains the last resized selection and its model context in memory for reuse, even after removing the document. Close the reader to release them. Earlier completed readings stay in the log, including proposals you never use. Cancelling a replacement leaves the current field intact. An unlinked manual transcription stays out of the report.

@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, Cpu, Download, FolderOpen, X } from "lucide-react";
 import { files, repository, revision, totalBytes } from "../../reader/browser/weights";
+import { repository as project } from "../site";
 import type { usePatram } from "./usePatram";
 import s from "./Model.module.css";
 
@@ -21,6 +22,14 @@ function Progress({ reader }: { reader: Hook }) {
   const p = reader.progress;
   const reading = reader.state === "reading";
   const bytes = p && ["verify", "download"].includes(p.phase);
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const start = performance.now();
+    const interval = window.setInterval(() => {
+      setElapsed(Math.floor((performance.now() - start) / 1000));
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
   return (
     <div className={s.running}>
       <div>
@@ -36,6 +45,9 @@ function Progress({ reader }: { reader: Hook }) {
         </button>
       </div>
       <progress value={p?.done} max={p?.total ?? 1} aria-label="Current stage" />
+      <span className={s.elapsed} role="timer">
+        {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} elapsed
+      </span>
       {p && (
         <p>
           {bytes
@@ -100,7 +112,9 @@ export function Model({
         </b>
         <ChevronDown size={17} />
       </button>
-      {reader.state === "reading" || reader.state === "loading" ? <Progress reader={reader} /> : null}
+      {reader.state === "reading" || reader.state === "loading" ? (
+        <Progress key={reader.state} reader={reader} />
+      ) : null}
       {reader.error && (
         <p className={s.error} role="alert">
           {reader.error}
@@ -119,7 +133,15 @@ export function Model({
             <p>
               Use a recent desktop browser with WebAssembly SIMD over HTTPS or localhost. Allow
               <strong> 816 MiB of RAM</strong> for the reader plus memory for the browser and document.
-              CPU reads can take several minutes per crop.
+              CPU reads can take several minutes per field.
+            </p>
+            <p>
+              In{" "}
+              <a href={`${project}/tree/main/evidence/browser`} target="_blank" rel="noreferrer">
+                one Chromium test
+              </a>
+              , the first field took 11 minutes and the next field on the same image took 6 minutes.
+              Your times will vary.
             </p>
             <p>
               <strong>Download:</strong> {gb(totalBytes)} from Hugging Face. Allow 5 GB of free browser

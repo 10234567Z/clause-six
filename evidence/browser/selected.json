@@ -1,0 +1,72 @@
+[
+  {
+    "kind": "ready",
+    "kernel": "fused"
+  },
+  {
+    "kind": "result",
+    "pairs": [
+      [
+        {
+          "text": "3.98",
+          "tokens": 3,
+          "margin": 8.350303173065186,
+          "margins": [
+            8.350303173065186,
+            10.139488101005554,
+            10.811693787574768
+          ],
+          "truncated": false,
+          "seconds": 192.13829999999703
+        },
+        {
+          "text": "3.98",
+          "tokens": 3,
+          "margin": 6.869999408721924,
+          "margins": [
+            6.869999408721924,
+            10.094358682632446,
+            11.149762630462646
+          ],
+          "truncated": false,
+          "seconds": 160.48780000000073
+        }
+      ]
+    ],
+    "prefixCached": false,
+    "rgbSha256": "a89cd376a0c20cbaddfed2b8b2e7097299869009684ba2a94ac5267eda401b35",
+    "seconds": 655.5136999999993
+  },
+  {
+    "kind": "result",
+    "pairs": [
+      [
+        {
+          "text": "2022",
+          "tokens": 2,
+          "margin": 5.659998744726181,
+          "margins": [
+            5.659998744726181,
+            10.665001451969147
+          ],
+          "truncated": false,
+          "seconds": 206.11539999999852
+        },
+        {
+          "text": "2022",
+          "tokens": 2,
+          "margin": 5.662718951702118,
+          "margins": [
+            5.662718951702118,
+            9.881233394145966
+          ],
+          "truncated": false,
+          "seconds": 173.05390000000224
+        }
+      ]
+    ],
+    "prefixCached": true,
+    "rgbSha256": "a89cd376a0c20cbaddfed2b8b2e7097299869009684ba2a94ac5267eda401b35",
+    "seconds": 379.69969999999927
+  }
+]

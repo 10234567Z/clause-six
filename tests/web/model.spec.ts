@@ -12,6 +12,11 @@ test("reader setup is opt-in and recovers from a rejected file without a downloa
   const setup = page.locator("#model");
   await setup.getByRole("button", { name: /Patram 1.5/ }).click();
   await expect(setup).toContainText("816 MiB");
+  await expect(setup).toContainText("the first field took 11 minutes");
+  await expect(setup.getByRole("link", { name: "one Chromium test" })).toHaveAttribute(
+    "href",
+    /\/evidence\/browser$/,
+  );
   await expect(setup).toContainText("5 GB");
   await expect(setup.getByRole("button", { name: "Download 4.56 GB" })).toBeVisible();
   const choose = setup.locator("input[type=file]");
