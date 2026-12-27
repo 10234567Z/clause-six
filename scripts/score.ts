@@ -4,7 +4,8 @@ import { privateDirectory } from "./infer.ts";
 import { subsets } from "./traces.ts";
 import { analyze, replay, serialize } from "./analysis.ts";
 
-const [root = "evidence", scope = "all"] = process.argv.slice(2);
+const [root = "evidence", scope = "all", ...extraArgs] = process.argv.slice(2);
+if (extraArgs.length) throw Error(`Usage: node scripts/score.ts [root] [all|${subsets.join("|")}]`);
 const selected = scope === "all" ? subsets : subsets.filter((name) => name === scope);
 if (!selected.length) throw Error("Invalid scope");
 const output = root === "evidence" ? null : privateDirectory(root);

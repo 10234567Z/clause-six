@@ -67,6 +67,13 @@ function byCondition(items: Trial[]) {
 /** Shared by the offline scorer and static site. Load only requested first
  * responses; the original flat report format is also used for scoped replay. */
 export function analyze(root: string, scopes: readonly Subset[]) {
+  if (
+    !Array.isArray(scopes) ||
+    !scopes.length ||
+    new Set(scopes).size !== scopes.length ||
+    [...scopes].some((scope) => !subsets.includes(scope))
+  )
+    throw Error("Select one or more distinct evaluation scopes: " + subsets.join(", "));
   const tables: Partial<Record<TableId, Summary>> = {};
   const extra: {
     pairs?: ReturnType<typeof factPairs>;

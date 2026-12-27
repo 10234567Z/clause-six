@@ -15,6 +15,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { infer } from "../../scripts/infer.ts";
 import { replay, serialize } from "../../scripts/analysis.ts";
+import type { Subset } from "../../scripts/traces.ts";
+
+test("replay never reports success for a skipped or unknown scope", () => {
+  for (const scopes of [[], ["stress", "unknown"], ["chart", "chart"]])
+    assert.throws(() => replay(scopes as Subset[]), /distinct evaluation scopes/);
+  const result = spawnSync(process.execPath, ["scripts/score.ts", "evidence", "public", "chart"], {
+    encoding: "utf8",
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Usage: node scripts\/score.ts/);
+  assert.equal(result.stdout, "");
+});
 
 test("a full evaluation rejects old Node and unsafe cache paths before creating a run", (t) => {
   const folder = mkdtempSync(join(tmpdir(), "clause-six-host-"));
