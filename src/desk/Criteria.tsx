@@ -266,7 +266,11 @@ export function Criteria({ draft, change }: Props) {
               />
               Amount unreadable · test every positive value
             </label>
-            {w.open && <p>If too many combinations remain, verify the date or value first.</p>}
+            {w.open && (
+              <p>
+                The desk tests all positive whole rupees, including amounts above the highest minimum.
+              </p>
+            )}
             <div className={s.field}>
               <label htmlFor={`work-${i + 1}-count`}>Include this work?</label>
               <select

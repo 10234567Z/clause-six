@@ -75,34 +75,39 @@ function band(amounts: bigint[], i: number): AmountBand {
   };
 }
 
+function factor(rule: Case, start: string, convention: Convention, completionDate: string) {
+  const span = age(completionDate, rule.asOf);
+  const inWindow = completionDate >= start && completionDate < rule.asOf;
+  const { numerator, denominator } = ratio(span, rule.basisPoints, convention);
+  return { span, completionDate, inWindow, numerator: inWindow ? numerator : 0n, denominator };
+}
+
+type Factor = ReturnType<typeof factor>;
+function choice(work: Work, i: number, date: Factor, qualifies: boolean): Choice {
+  const gross = work.amounts[i];
+  // Floor only at the end; comparisons with whole-rupee minima are exact.
+  const amount = qualifies ? (gross * date.numerator) / date.denominator : 0n;
+  return {
+    amount,
+    valuation: {
+      id: work.id,
+      document: work.document,
+      certifiedGrossRupees: String(gross),
+      ...(work.open ? { band: band(work.amounts, i) } : {}),
+      completionDate: date.completionDate,
+      qualifies,
+      inWindow: date.inWindow,
+      ...date.span,
+      adjustedRupees: amount ? String(amount) : null,
+    },
+  };
+}
+
 function choices(work: Work, rule: Case, start: string, convention: Convention) {
   const result: Choice[] = [];
-  const { id, document } = work;
-  for (const [i, gross] of work.amounts.entries())
-    for (const completionDate of work.dates) {
-      const span = age(completionDate, rule.asOf);
-      const inWindow = completionDate >= start && completionDate < rule.asOf;
-      const { numerator, denominator } = ratio(span, rule.basisPoints, convention);
-      // Floor only at the end; comparisons with whole-rupee minima are exact.
-      const adjusted = (gross * numerator) / denominator;
-      for (const qualifies of work.flags) {
-        const amount = qualifies && inWindow ? adjusted : 0n;
-        result.push({
-          amount,
-          valuation: {
-            id,
-            document,
-            certifiedGrossRupees: String(gross),
-            ...(work.open ? { band: band(work.amounts, i) } : {}),
-            completionDate,
-            qualifies,
-            inWindow,
-            ...span,
-            adjustedRupees: amount ? String(amount) : null,
-          },
-        });
-      }
-    }
+  const dates = work.dates.map((d) => factor(rule, start, convention, d));
+  for (let i = 0; i < work.amounts.length; i++)
+    for (const date of dates) for (const flag of work.flags) result.push(choice(work, i, date, flag));
   return result;
 }
 
@@ -117,6 +122,165 @@ function witness(rule: Case, partialYears: Convention, selected: Choice[]): Witn
     alternatives,
     meets: alternatives.some((a) => a.meets),
   };
+}
+
+type Position = { qualifies: number; completionDates: number; certifiedGrossRupees: number };
+type Dimension = keyof Position;
+
+/** Find the least and most favourable day by the exact multiplier, including
+ * zero outside the window. Ranking before flooring makes each chosen date
+ * valid even when a different amount or inclusion flag is held fixed. */
+function extremes(rule: Case, start: string, convention: Convention) {
+  const dates = rule.works.map((w) => w.dates.map((d) => factor(rule, start, convention, d)));
+  function end(maximum: boolean) {
+    return rule.works.map((work, i): Position => {
+      let index = 0;
+      for (const [k, a] of dates[i].entries()) {
+        const b = dates[i][index];
+        const diff = a.numerator * b.denominator - b.numerator * a.denominator;
+        if (maximum ? diff > 0n : diff < 0n) index = k;
+      }
+      return {
+        qualifies: maximum ? work.flags.length - 1 : 0,
+        completionDates: index,
+        certifiedGrossRupees: maximum ? work.amounts.length - 1 : 0,
+      };
+    });
+  }
+  function at(i: number, position: Position) {
+    const w = rule.works[i];
+    return choice(
+      w,
+      position.certifiedGrossRupees,
+      dates[i][position.completionDates],
+      w.flags[position.qualifies],
+    );
+  }
+  function select(points: Position[]) {
+    return points.map((p, i) => at(i, p));
+  }
+  const low = end(false);
+  const high = end(true);
+  const minima = select(low);
+  const maxima = select(high);
+  return {
+    convention,
+    at,
+    select,
+    low,
+    high,
+    minima,
+    maxima,
+    weakest: witness(rule, convention, minima),
+    strongest: witness(rule, convention, maxima),
+  };
+}
+
+/** A year on just two works already gives over 130,000 possible date pairs.
+ * No sampling: for a fixed convention the acceptance function is monotone
+ * in each countable value, and independent fields attain both joint bounds.
+ * When they differ, walk between them one field at a time. Every field
+ * suggested here has a concrete pair of opposite outcomes. */
+function largeProduct(
+  rule: Case,
+  window: { start: string; end: string },
+  count: bigint,
+  uncertainFields: number,
+): Decision {
+  const evidence = {
+    window,
+    uncertainFields,
+    bounded: true as const,
+    interpretations: count > BigInt(Number.MAX_SAFE_INTEGER) ? String(count) : Number(count),
+  };
+  const sets = rule.conventions.map((c) => extremes(rule, window.start, c));
+  if (sets.every((s) => s.weakest.meets))
+    return {
+      ...evidence,
+      status: "accept",
+      meets: true,
+      proof: sets.map((s) => s.weakest),
+      check: null,
+    };
+  if (sets.every((s) => !s.strongest.meets))
+    return {
+      ...evidence,
+      status: "accept",
+      meets: false,
+      proof: sets.map((s) => s.strongest),
+      check: null,
+    };
+
+  const active = sets.find((s) => !s.weakest.meets && s.strongest.meets);
+  if (!active) {
+    // Each convention by itself is decisive. Keep exactly the same inputs.
+    const pass = sets.find((s) => s.weakest.meets)!;
+    const fail = sets.find((s) => !s.strongest.meets)!;
+    return {
+      ...evidence,
+      status: "review",
+      pass: pass.weakest,
+      fail: witness(rule, fail.convention, fail.select(pass.low)),
+      check: {
+        id: null,
+        document: "Tender",
+        field: "partialYears",
+        settles: true,
+        outcomes: sets.map((s) => ({ value: s.convention, meets: s.weakest.meets })),
+      },
+    };
+  }
+  const cursor = active.low.map((v) => ({ ...v }));
+  const chosen = active.minima.slice();
+  let fail = active.weakest;
+  const fields: Dimension[] = ["qualifies", "completionDates", "certifiedGrossRupees"];
+  for (const [i, w] of rule.works.entries()) {
+    for (const field of fields) {
+      if (cursor[i][field] === active.high[i][field]) continue;
+      cursor[i][field] = active.high[i][field];
+      chosen[i] = active.at(i, cursor[i]);
+      const pass = witness(rule, active.convention, chosen);
+      if (!pass.meets) {
+        fail = pass;
+        continue;
+      }
+      // For each possible resolution of the selected field, all other
+      // dimensions stay free. The two restricted bounds are still attainable.
+      const values =
+        field === "qualifies" ? w.flags : field === "completionDates" ? w.dates : w.amounts.map(String);
+      const outcomes = values.map((value, k) => {
+        let always = true,
+          never = true;
+        for (const s of sets) {
+          const lower = s.minima.slice(),
+            upper = s.maxima.slice();
+          lower[i] = s.at(i, { ...s.low[i], [field]: k });
+          upper[i] = s.at(i, { ...s.high[i], [field]: k });
+          always &&= witness(rule, s.convention, lower).meets;
+          never &&= !witness(rule, s.convention, upper).meets;
+        }
+        return {
+          value,
+          meets: always ? true : never ? false : null,
+          ...(w.open && field === "certifiedGrossRupees" ? { band: band(w.amounts, k) } : {}),
+        };
+      });
+      return {
+        ...evidence,
+        status: "review",
+        pass,
+        fail,
+        check: {
+          field,
+          id: w.id,
+          document: w.document,
+          settles: outcomes.every((o) => o.meets !== null),
+          outcomes,
+        },
+      };
+    }
+  }
+  throw Error("Unable to isolate a check");
 }
 
 // Mixed-radix indexing: changing only one field adds a multiple of its
@@ -178,7 +342,7 @@ function decide(rule: Case): Decision {
   const start = new Date(shiftTime(asOf, -rule.lookbackYears)).toISOString().slice(0, 10);
   const window = { start, end: new Date(Date.parse(asOf) - 86400000).toISOString().slice(0, 10) };
   const axes: Axis[] = [];
-  let interpretations = 1;
+  let product = 1n;
   function add(
     id: string | null,
     document: string,
@@ -187,17 +351,14 @@ function decide(rule: Case): Decision {
     intervals?: AmountBand[],
   ) {
     if (values.length === 1) return;
-    axes.push({ id, document, field, values, stride: interpretations, intervals });
-    interpretations *= values.length;
-    requireValid(
-      interpretations <= LIMITS.interpretations,
-      `More than ${LIMITS.interpretations} interpretations`,
-    );
+    // Strides are used only in the small-product branch.
+    axes.push({ id, document, field, values, stride: Number(product), intervals });
+    product *= BigInt(values.length);
   }
   const strides = works.map((work) => {
     if (work.open) work.amounts = intervals(work, rule, start);
     const { id, document, amounts, dates, flags } = work;
-    const stride = interpretations;
+    const stride = Number(product);
     add(id, document, "qualifies", flags);
     add(id, document, "completionDates", dates);
     add(
@@ -209,7 +370,7 @@ function decide(rule: Case): Decision {
     );
     return stride;
   });
-  const perConvention = interpretations;
+  const perConvention = Number(product);
   if (
     !rule.basisPoints ||
     !works.some(
@@ -220,6 +381,8 @@ function decide(rule: Case): Decision {
   )
     conventions.splice(1);
   add(null, "Tender", "partialYears", conventions);
+  if (product > BigInt(LIMITS.interpretations)) return largeProduct(rule, window, product, axes.length);
+  const interpretations = Number(product);
   const evidence = { window, interpretations, uncertainFields: axes.length };
   const tables = conventions.map((c) => works.map((w) => choices(w, rule, start, c)));
   // Each alternative is monotone in each countable amount. For a fixed

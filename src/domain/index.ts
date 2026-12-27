@@ -83,7 +83,11 @@ export interface Check {
 
 interface Evidence {
   window: { start: string; end: string };
-  interpretations: number;
+  /** Number of date, inclusion, amount-band and convention combinations.
+   * Counts above the safe integer range use exact decimal strings. */
+  interpretations: number | string;
+  /** Large products use attainable extremes and a single-field witness path. */
+  bounded?: true;
   uncertainFields: number;
 }
 

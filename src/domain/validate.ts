@@ -4,6 +4,7 @@ export const LIMITS = Object.freeze({
   projects: 64,
   alternatives: 16,
   readings: 8,
+  /** Above this size use exact monotone bounds without the full priority ranking. */
   interpretations: 65536,
   moneyDigits: 30,
   lookbackYears: 100,

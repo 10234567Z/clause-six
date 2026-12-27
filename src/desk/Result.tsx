@@ -57,6 +57,15 @@ function options({ field, outcomes }: Check) {
       meets: g.meets,
     }));
   }
+  if (field === "certifiedGrossRupees" && outcomes.every((v) => v.band)) {
+    const groups: { range: AmountBand; meets: boolean | null }[] = [];
+    for (const { band: range, meets } of outcomes) {
+      const prev = groups.at(-1);
+      if (prev && prev.meets === meets) prev.range.atMost = range!.atMost;
+      else groups.push({ range: { ...range! }, meets });
+    }
+    return groups.map((g) => ({ label: band(g.range), meets: g.meets }));
+  }
   const human = (o: Outcome) => {
     if (o.band) return band(o.band);
     if (field === "completionDates") return day(String(o.value));
@@ -148,8 +157,6 @@ function Proof({ witness: w, links }: { witness: Witness; links: Links }) {
 }
 
 function explain(reason: string) {
-  if (reason.includes("More than 65536"))
-    return "Over 65,536 combinations. Confirm a date, amount or partial-year rule to narrow the possibilities.";
   if (reason.includes("Completion later"))
     return "A possible completion day comes after the bid deadline. Check the year or supply the exact date.";
   if (reason.startsWith("Duplicate document"))
@@ -233,9 +240,11 @@ export function Result({
           ) : (
             <p>
               {failed && "Decision status: accept. "}
-              {result.interpretations > 1
-                ? `The result holds across all ${digits(result.interpretations)} combinations tested.`
-                : "The entered values give a single result."}{" "}
+              {result.bounded
+                ? "The weakest and strongest possible cases give the same result."
+                : result.interpretations !== 1
+                  ? `The result holds across all ${digits(result.interpretations)} combinations tested.`
+                  : "The entered values give a single result."}{" "}
               This covers the amount only.
             </p>
           )}
@@ -258,12 +267,21 @@ export function Result({
           <summary>
             <ChevronDown size={17} /> {review ? "See what changes the result" : "Show calculations"}{" "}
             <span>
-              {digits(result.interpretations)}{" "}
-              {result.interpretations === 1 ? "combination" : "combinations"}
+              {result.bounded
+                ? `${result.uncertainFields} uncertain fields`
+                : `${digits(result.interpretations)} ${result.interpretations === 1 ? "combination" : "combinations"}`}
             </span>
           </summary>
           <div className={s.detailBody}>
             {review && <Outcomes check={result.check} />}
+            {result.bounded && (
+              <p>
+                The desk bounds every combination using the lowest and highest possible adjusted values
+                for each work, including every day of a reported year.
+                {review &&
+                  " It shows one field that can change the result. Other checks may also matter."}
+              </p>
+            )}
             <div className={s.proofs}>
               {(review ? [result.pass, result.fail] : result.proof).map((w, i) => (
                 <Proof key={i} witness={w} links={links} />

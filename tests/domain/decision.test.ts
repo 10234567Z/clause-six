@@ -245,13 +245,19 @@ test("abstains on malformed evidence, injection, unsupported structures and dupl
     assert.equal(evaluate(input as DecisionInput).status, "abstain", JSON.stringify(input));
 });
 
-test("caps are inclusive and excess combinations never get silently truncated", () => {
+test("at the enumeration cap use full ranking; above it use exact bounds without truncation", () => {
   const projects = Array.from({ length: 16 }, (_, i) => work(String(i), 3300000));
   const atLimit = run(projects, { alternatives: [{ count: 16, minimumRupees: 3600000 }] });
   assert.equal(atLimit.status, "review");
   assert.equal(atLimit.interpretations, LIMITS.interpretations);
   assert.equal(atLimit.check.settles, false);
-  assert.equal(run([...projects, first]).status, "abstain");
+  assert.equal(atLimit.bounded, undefined);
+  const aboveLimit = run([...projects, first], {
+    alternatives: [{ count: 17, minimumRupees: 3600000 }],
+  });
+  assert.equal(aboveLimit.status, "review");
+  assert.equal(aboveLimit.bounded, true);
+  assert.equal(aboveLimit.interpretations, 131072);
   assert.equal(
     run([
       { ...first, certifiedGrossRupees: Array.from({ length: LIMITS.readings + 1 }, (_, i) => i + 1) },
