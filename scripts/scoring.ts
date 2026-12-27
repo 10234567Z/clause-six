@@ -35,6 +35,7 @@ export function metrics(items: Selection[]) {
     errors,
     review,
     abstain,
+    numericalAccuracy: ratio(accepted.length - wrong, accepted.length),
     accuracy: ratio(accepted.length - errors, accepted.length),
     coverage: ratio(accepted.length, total),
     reviewShare: ratio(review, total),
@@ -199,6 +200,8 @@ export function decisionStudy(rows: Trial[]) {
     { gate: 0, targeted: false },
     { gate: minMargin, targeted: false },
     { gate: minMargin, targeted: true },
+    // Retrospective follow-up, evaluated on the same eight works. See FOLLOWUP.md.
+    { gate: 0, targeted: true },
   ].map(({ gate, targeted }) => {
     const outcomes = cases.map((items) => run(items, gate as Rule, targeted));
     return {

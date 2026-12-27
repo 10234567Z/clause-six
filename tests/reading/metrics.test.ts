@@ -17,6 +17,7 @@ test("wrong and unsupported acceptance count once; abstention stays in manual lo
     errors: 1,
     review: 1,
     abstain: 1,
+    numericalAccuracy: 0.5,
     accuracy: 0.5,
     coverage: 0.5,
     reviewShare: 0.25,
@@ -27,6 +28,13 @@ test("wrong and unsupported acceptance count once; abstention stays in manual lo
 test("with no accepted answers accuracy is undefined", () => {
   const m = metrics([{ status: "abstain", wrong: false, unsupported: false }]);
   assert.equal(m.accuracy, null);
+  assert.equal(m.numericalAccuracy, null);
   assert.equal(m.coverage, 0);
   assert.equal(m.manualShare, 1);
+});
+
+test("a lucky unsupported answer raises numerical accuracy only", () => {
+  const m = metrics([{ status: "accept", wrong: false, unsupported: true }]);
+  assert.equal(m.numericalAccuracy, 1);
+  assert.equal(m.accuracy, 0);
 });

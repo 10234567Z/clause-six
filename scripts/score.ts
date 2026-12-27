@@ -32,9 +32,13 @@ function load(name: "public" | "stress" | "chart") {
           : label.id.startsWith("fact-")
             ? "fact"
             : "number";
-    trace(r, stress?.[i] ?? { id: label.id, task, sha256: label.group, promptHash: hashes[label.id] });
+    trace(
+      r,
+      stress?.[i] ?? { id: label.id, task, sha256: label.group, promptHash: hashes[label.id] },
+      rows[i - 1]?.sha256,
+    );
     if (r.id !== label.id || r.task !== task) throw Error("Label mismatch: " + r.id);
-    if (source) trace(r, source[i]);
+    if (source) trace(r, source[i], rows[i - 1]?.sha256);
     return { ...r, label };
   });
 }
@@ -85,8 +89,14 @@ if (scope === "all" || scope === "stress") {
 }
 const report = JSON.stringify(data, null, 2) + "\n";
 if (root === "evidence") {
-  if (report !== read("evidence/scores.json")) throw Error("Replay differs from the published scores");
-  console.log("All scores agree with the public report.");
+  const published = read("evidence/scores.json");
+  const all = JSON.parse(published);
+  const expected =
+    scope === "all"
+      ? published
+      : JSON.stringify(Object.fromEntries(Object.keys(data).map((k) => [k, all[k]])), null, 2) + "\n";
+  if (report !== expected) throw Error("Replay differs from the published scores");
+  console.log(`Replayed scores (${scope}) agree with the public report.`);
 } else {
   const file = join(root, scope === "all" ? "scores.json" : scope + "-scores.json");
   writeFileSync(file, report);

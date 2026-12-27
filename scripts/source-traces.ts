@@ -48,7 +48,7 @@ export function sourceTraces(dir = "evidence/records") {
   if (rows.length !== fields.length) throw Error("All fourteen first-response pairs are required");
   return rows.map((row, i) => {
     const { spec, ...field } = fields[i];
-    trace(row, spec);
+    trace(row, spec, rows[i - 1]?.sha256);
     const assessment = assess(row.task, row.reads);
     const matches =
       assessment.answer === null

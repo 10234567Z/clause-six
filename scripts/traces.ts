@@ -8,6 +8,7 @@ export const frozen = {
   public: "c18859e47046370c4a1edf26beaf2b9930809f8e87b9ed829c8f2f9e34b9cb99",
   stress: "4f4ab804dbc1452c9d6021d0411f5d9f8b46bede5a92060c0f08c0da4813aab8",
   records: "d6a1ce1f4b1c2874e62b524310097863745791bd83da232d5c91c755b03eaeec",
+  filing: "69cb2b9b466c9b07cd92702e9da8a44cc9fe0ca4d013846a2dae93ec33c13e3a",
 };
 
 export function bind(item: Item) {
@@ -20,7 +21,7 @@ export function inputsFor(root: string, name: keyof typeof frozen) {
   return lines<Item>(raw).map(bind);
 }
 
-export function trace(row: RecordRow, expected: ReturnType<typeof bind>) {
+export function trace(row: RecordRow, expected: ReturnType<typeof bind>, previousImage?: string) {
   const { id, task, sha256, promptHash } = expected;
   if (row.id !== id || row.task !== task || row.sha256 !== sha256 || row.promptHash !== promptHash)
     throw Error(`Mismatched trace: ${id}`);
@@ -40,10 +41,11 @@ export function trace(row: RecordRow, expected: ReturnType<typeof bind>) {
       v.seconds < 0 ||
       v.margin !== (v.tokens ? Math.min(...v.margins) : null) ||
       typeof v.text !== "string" ||
-      typeof v.prefixCached !== "boolean" ||
+      (v.tokens === 0 && v.text !== "") ||
+      v.prefixCached !== (view === 1 || previousImage === sha256) ||
       v.truncated !== (v.tokens === budgets[view]) ||
       !v.margins.every((m) => Number.isFinite(m) && m >= 0) ||
-      !v.logprobs.every(Number.isFinite)
+      !v.logprobs.every((p) => Number.isFinite(p) && p <= 0)
     )
       throw Error("Bad trace: " + id);
   }
