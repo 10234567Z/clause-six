@@ -203,8 +203,8 @@ export function RecordedInDesk({ rows }: { rows: PublicReading[] }) {
         <ChevronDown size={18} />
       </summary>
       <p>
-        These earlier runs show the original fields. The desk loads source-checked values. To read a PDF
-        again, save it from the issuer and open it below.
+        These earlier Linux runs show the registered fields. Public presets use the checked figures.
+        Your own selections and readings appear in the source log.
       </p>
       <Inspect rows={rows} compact />
     </details>

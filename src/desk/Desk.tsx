@@ -43,7 +43,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
   }, [draft, rows]);
   const checks = sourceChecks(draft, rows);
   const publicWork = draft.works.find((w) => w.basis);
-  const publicIds = publicSources(draft);
+  const { comparisons } = publicSources(draft, rows);
   useEffect(() => {
     const file = new URLSearchParams(window.location.search).get("file");
     if (file === "november" || file === "january") change(openDraft(file, true));
@@ -168,7 +168,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
         <div className={s.public}>
           <strong>Public comparison · Molvan Approach Road</strong>
           <p>
-            {publicWorkNote(publicWork)} The filing cannot certify the work or establish a bid.{" "}
+            {publicWorkNote(publicWork, rows)} The filing cannot certify the work or establish a bid.{" "}
             <Link href="/case/#sources" target="_blank" rel="noreferrer">
               See original records
             </Link>
@@ -197,7 +197,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
       )}
       <div className={s.columns}>
         <div className={s.stack}>
-          <RecordedInDesk rows={readings.filter((r) => publicIds.has(r.selection.record))} />
+          <RecordedInDesk rows={readings.filter((r) => comparisons.has(r.selection.record))} />
           <SourcePane
             key={session}
             works={draft.works}

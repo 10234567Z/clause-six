@@ -1,9 +1,17 @@
 import { assess, prompts, fieldGap, normalize, type Pair } from "../reading/protocol.ts";
-import { decide, questions, publicWorkNote, type Draft, type Field, type Target } from "./draft.ts";
+import {
+  checkedReference,
+  decide,
+  questions,
+  publicWorkNote,
+  type Draft,
+  type Field,
+  type Target,
+} from "./draft.ts";
 import { repository, revision } from "../../reader/browser/weights.ts";
 import type { Crop } from "./DocumentPicker.tsx";
 import sources from "../records/sources.json" with { type: "json" };
-import { citationScale, registeredArea } from "../records/regions.ts";
+import { citationScale, identify, registeredArea, type RecordId } from "../records/regions.ts";
 import type { PublicReading } from "../../scripts/source-traces.ts";
 import { documentFor, sourceChecks } from "./source-checks.ts";
 import { precisionChecks } from "./precision.ts";
@@ -44,13 +52,33 @@ export function fieldSources(draft: Draft, observations: readonly Observation[])
     ]),
   );
 }
-export function publicSources(draft: Draft) {
+export function publicSources(draft: Draft, observations: readonly Observation[]) {
   const cells = [...Object.values(draft.rules), ...draft.works.flatMap((w) => [w.gross, w.completion])];
-  const publicIds = new Set(
-    cells.flatMap((c) => (c.origin?.kind === "published" ? [c.origin.record] : [])),
-  );
-  for (const work of draft.works) if (work.basis) publicIds.add(work.basis);
-  return publicIds;
+  const log = new Map(observations.map((o) => [o.id, o]));
+  const documents = new Set<RecordId>();
+  const comparisons = new Set<RecordId>();
+  for (const { origin } of cells) {
+    if (!origin || origin.kind === "manual") continue;
+    if (origin.kind === "published") {
+      documents.add(origin.record);
+      comparisons.add(origin.record);
+      continue;
+    }
+    const row = log.get(origin.ref);
+    if (!row) continue;
+    const record = identify(row.source.sha256);
+    if (!record) continue;
+    documents.add(record);
+    // A link to another project in this filing still needs its issuer URL.
+    // It must not bring Molvan's recorded readings into a new review.
+    if (checkedReference(row.source, row.field) !== null) comparisons.add(record);
+  }
+  for (const { basis } of draft.works) {
+    if (!basis) continue;
+    documents.add(basis);
+    comparisons.add(basis);
+  }
+  return { documents, comparisons };
 }
 
 export function packet(
@@ -60,8 +88,8 @@ export function packet(
   recorded: PublicReading[] = [],
 ) {
   const { input, result } = decide(draft, observations);
-  const publicIds = publicSources(draft);
-  const published = Object.fromEntries([...publicIds].map((key) => [key, sources[key]]));
+  const { documents, comparisons } = publicSources(draft, observations);
+  const published = Object.fromEntries([...documents].map((key) => [key, sources[key]]));
   return {
     format: "clause-six/1",
     createdAt: now,
@@ -84,7 +112,7 @@ export function packet(
     },
     published,
     recorded: recorded
-      .filter((r) => publicIds.has(r.selection.record))
+      .filter((r) => comparisons.has(r.selection.record))
       .map(({ id, selection, sha256, reads, assessment, checked, matches, task, question }) => ({
         id,
         selection,
@@ -102,7 +130,7 @@ export function packet(
           "Earlier Linux CPU transcription of a public source. The preset uses the independently checked reference.",
       })),
     publicComparisons: draft.works.flatMap((w, i) =>
-      w.basis ? [{ work: `Work ${i + 1}`, basis: w.basis, note: publicWorkNote(w) }] : [],
+      w.basis ? [{ work: `Work ${i + 1}`, basis: w.basis, note: publicWorkNote(w, observations) }] : [],
     ),
     draft,
     fieldSources: fieldSources(draft, observations),

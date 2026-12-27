@@ -334,20 +334,36 @@ function decline(reason: string): Answer {
 }
 const many = (value: string) => value.split(";").map((s) => s.trim());
 
-export function publicEdits(work: Work) {
+/** An unchanged value still needs a link to the correct row. A reviewer may
+ * replace a preset with a fresh reading from the original filing. */
+export function fromMolvan(cell: Cell, target: Entry, log: ReadonlyMap<number, Observation>) {
+  const { origin, text } = cell;
+  if (!origin || origin.kind === "manual" || text !== reference("molvan", target)) return false;
+  if (origin.kind === "published") return origin.record === "molvan";
+  const row = log.get(origin.ref);
+  return (
+    !!row &&
+    row.source.sha256 === records.molvan.sha256 &&
+    checkedReference(row.source, row.field) === text &&
+    !linkProblem(cell, target, log)
+  );
+}
+
+function publicEdits(work: Work, observations: readonly Observation[]) {
   if (!work.basis) return [];
   const name = comparison("november").projects[0].id;
+  const log = new Map(observations.map((o) => [o.id, o]));
   return [
     ...(work.reference === name ? [] : ["work name"]),
-    ...(work.gross.origin?.kind === "published" ? [] : ["amount"]),
-    ...(work.completion.origin?.kind === "published" ? [] : ["completion"]),
+    ...(!work.open && fromMolvan(work.gross, "gross", log) ? [] : ["amount"]),
+    ...(fromMolvan(work.completion, "completion", log) ? [] : ["completion"]),
     ...(work.count === "yes" ? [] : ["inclusion"]),
   ];
 }
 
-export function publicWorkNote(work: Work) {
+export function publicWorkNote(work: Work, observations: readonly Observation[]) {
   if (!work.basis) return "";
-  const edits = publicEdits(work);
+  const edits = publicEdits(work, observations);
   return edits.length
     ? `Hypothetical changes to Molvan: ${edits.join(", ")}. The filing supports only fields still labelled as sourced from it.`
     : "Molvan Approach Road · Krishna Buildspace draft prospectus, PDF p. 238, row 4. The reported value is used for comparison only.";

@@ -1,8 +1,7 @@
 import { evaluate, type Decision, type DecisionInput } from "../domain/index.ts";
 import { baseAmount, printedMillions } from "../records/case.ts";
-import type { Draft } from "./draft.ts";
+import { fromMolvan, type Draft } from "./draft.ts";
 import type { Observation } from "./evidence.ts";
-import { molvanFields } from "./selections.ts";
 
 // A 0.01 million interval is ₹10,000 wide. Half a step on either side is
 // an illustrative change, not a claim about how a particular row was rounded.
@@ -37,19 +36,9 @@ export function precisionChecks(
   observations: readonly Observation[],
   decision: Comparison,
 ) {
+  const log = new Map(observations.map((o) => [o.id, o]));
   return draft.works.flatMap(({ gross, open }, index) => {
-    const { origin, text } = gross;
-    if (open || text !== String(baseAmount) || !origin || origin.kind === "manual") return [];
-    if (origin.kind === "published") {
-      if (origin.record !== "molvan") return [];
-    } else {
-      const source = observations.find((o) => o.id === origin.ref)?.source;
-      if (
-        !source ||
-        (source.citation?.record !== "molvan" && !molvanFields(source).includes("millions"))
-      )
-        return [];
-    }
+    if (open || !fromMolvan(gross, "gross", log)) return [];
     return [
       {
         work: `Work ${index + 1}`,

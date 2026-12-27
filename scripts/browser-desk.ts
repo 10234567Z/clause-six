@@ -286,10 +286,13 @@ async function checkDecision(page: Page, notice: "november" | "january", used: b
   await page.locator("#notice").selectOption(notice);
   const data = await report(page);
   assert.deepEqual(data.draft.rules, tenderRules(notice));
-  assert.deepEqual(Object.keys(data.published), [notice]);
+  const linked = used.some(Boolean);
+  assert.deepEqual(Object.keys(data.published).sort(), linked ? [notice, "molvan"].sort() : [notice]);
   assert.equal(data.published[notice].sha256, records[notice].sha256);
-  assert.equal(data.recorded.length, 6);
-  assert(data.recorded.every((r) => r.selection.record === notice));
+  if (linked) assert.equal(data.published.molvan.url, records.molvan.url);
+  assert.equal(data.recorded.length, linked ? 8 : 6);
+  assert.equal(data.recorded.filter((r) => r.selection.record === notice).length, 6);
+  assert.equal(data.recorded.filter((r) => r.selection.record === "molvan").length, linked ? 2 : 0);
   assert.equal(data.observations.length, 2);
   for (const [i, { target, expected }] of checks.entries()) {
     const row = data.observations[i];

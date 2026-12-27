@@ -193,6 +193,11 @@ async function review(page: Page) {
     }
     const data = await report(page);
     assert.equal(data.observations.length, expected.length);
+    assert.deepEqual(Object.keys(data.published).sort(), [...new Set(["molvan", record])].sort());
+    assert.equal(data.published.molvan.url, records.molvan.url);
+    assert.equal(data.published[record].url, source.url);
+    assert.equal(data.recorded.length, record === "molvan" ? 2 : 8);
+    await expect(page.getByLabel("Recorded field").locator("option")).toHaveCount(data.recorded.length);
     for (const [i, { record: id, region, key, entered }] of expected.entries()) {
       const row = data.observations[i];
       const area = records[id].regions[region];

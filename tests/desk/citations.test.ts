@@ -102,6 +102,46 @@ test("links to a Patram result require a matching accepted reading in the log", 
   assert.equal(decide(insert(d, "three", 0, linked("2400000")), [row]).result.status, "accept");
 });
 
+test("rechecking both Molvan figures retains the issuer URL, references and comparison", () => {
+  const rows = sourceTraces();
+  const selection = { record: "molvan", region: 0 } as const;
+  const amount = cited("millions", selection);
+  const year = { ...cited("year", selection), id: 2 };
+  const log = [amount, year];
+  const linkYear = { text: "2022", origin: { kind: "verified" as const, ref: 2 } };
+  for (const preset of [false, true]) {
+    const draft = openDraft("january", preset);
+    const current = insert(draft, "gross", 1, linked("3980000"), "renamed.pdf · p. 238");
+    const both = insert(current, "completion", 1, linkYear, "renamed.pdf · p. 238");
+    const saved = packet(both, log, time, rows);
+    assert(saved.result.status === "accept" && saved.result.meets);
+    assert.equal(saved.published.molvan.url, records.molvan.url);
+    assert.equal(saved.recorded.length, 8);
+    assert.equal(saved.observations.length, 2);
+    assert.equal(saved.precisionChecks.length, 1);
+    assert.deepEqual(saved.publicComparisons, packet(draft, [], time, rows).publicComparisons);
+    if (preset) {
+      const unlinked = insert(both, "completion", 1, manual("2022"));
+      assert.match(
+        packet(unlinked, log, time).publicComparisons[0].note,
+        /changes to Molvan: completion\./,
+      );
+    }
+  }
+  // A fresh check from the same pixels may also use a hand-drawn rectangle.
+  delete amount.source.citation;
+  const amountOnly = insert(openDraft("november", true), "gross", 1, linked("3980000"));
+  assert.doesNotMatch(packet(amountOnly, log, time).publicComparisons[0].note, /Hypothetical/);
+  amount.source.page = 239;
+  assert.match(packet(amountOnly, log, time).publicComparisons[0].note, /changes to Molvan: amount\./);
+  const otherRow = insert(openDraft(), "gross", 1, linked("3980000"));
+  const other = packet(otherRow, log, time, rows);
+  assert.equal(other.published.molvan.sha256, records.molvan.sha256);
+  assert.deepEqual(other.recorded, []);
+  assert.deepEqual(other.precisionChecks, []);
+  assert.deepEqual(packet(openDraft(), log, time, rows).published, {});
+});
+
 test("the two identified notices cannot be reconciled as one, even if renamed", () => {
   const d = insert(openDraft("november", true), "completion", 1, manual("10-12-2022"));
   const initial = decide(d).result;

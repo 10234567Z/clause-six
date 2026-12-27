@@ -70,7 +70,7 @@ To audit the JSON:
 
 1. Read `result.status` and, for `accept`, `result.meets`. For `review`, `result.check.outcomes` marks answers that still need a check with `meets: null`. When only one other uncertain field remains, `result.check.followUp` names it. Check `sourceChecks` for pending or approved combinations. An unresolved source check gives `input: null` and `abstain`.
 2. Use `draft.rules` for the current tender links and `fieldSources` for each work’s amount and completion. When `completionYearOnly` gives a year, exact dates in the calculations are examples. Match a numbered `ref` to `observations[].id`. The `applications` list records past uses, including replaced values. Match `workKey` if work numbers have shifted. Editing a field by hand breaks its link; earlier applications remain in the log.
-3. `published` and `recorded` give public references and earlier Linux readings. Check `publicComparisons` for changes to the Molvan example. Its original filing can remain in the report after you replace both figures.
+3. `published` gives issuer URLs for presets and linked originals matched by file hash. `recorded` contains the earlier Linux readings for the corresponding registered fields. Selecting a different row of the same filing in a new review adds the issuer URL without bringing in Molvan’s readings. Check `publicComparisons` for changes to the Molvan example. Its filing remains in the report after you replace both figures. Relinking an unchanged value to the checked row keeps its source; typing the same value into the form creates an unlinked assumption.
 
 Reports include filenames, transcriptions and unused completed readings. They exclude document pixels. Protect downloads and **Print review** copies.
 
