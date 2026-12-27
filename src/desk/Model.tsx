@@ -144,8 +144,9 @@ export function Model({
               Your times will vary.
             </p>
             <p>
-              <strong>Download:</strong> {gb(totalBytes)} from Hugging Face. Allow 5 GB of free browser
-              storage (OPFS). Keep only one reader open because it locks the cached files.
+              <strong>Download:</strong> {gb(totalBytes)} from Hugging Face. Use a regular window with 5
+              GB of free browser storage (OPFS). Private windows may run out of space. Keep only one
+              reader open because it locks the cached files.
             </p>
             <p>
               <strong>Local files:</strong> Select all four files together to skip the download and

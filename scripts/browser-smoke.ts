@@ -1,21 +1,21 @@
 /** Run the issued browser bundle in Chromium. No exported site or server-side inference needed.
  * Usage after npm run assets: node scripts/browser-smoke.ts /private/records [--download]
  */
-import { chromium } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { createServer } from "node:http";
-import { files } from "../reader/browser/weights.ts";
-import { verifyInputs } from "./infer.ts";
+import { files, totalBytes } from "../reader/browser/weights.ts";
+import { privateDirectory, verifyInputs } from "./infer.ts";
 import { frozen } from "./traces.ts";
 import { assess } from "../src/reading/protocol.ts";
 import { sourceTraces } from "./source-traces.ts";
 import type { Reply } from "../reader/browser/messages.ts";
 
-const [dir, flag] = process.argv.slice(2);
-if (!dir || (flag && flag !== "--download"))
+const [dir, flag, ...extra] = process.argv.slice(2);
+if (!dir || extra.length || (flag && flag !== "--download"))
   throw Error("Usage: node scripts/browser-smoke.ts /private/records [--download]");
 const [value, year] = verifyInputs(dir, frozen.records);
 assert.equal(value.id, "molvan-value");
@@ -36,12 +36,76 @@ const server = createServer((req, res) => {
     res.end(readFileSync(path === "/crop.png" ? resolve(dir, value.image) : "public/cpu" + path));
   } else res.writeHead(404).end();
 });
-const browser = await chromium.launch();
+// Playwright's usual private context can report 10 GiB in estimate() while
+// enforcing a much smaller in-memory quota. Use an empty, disposable profile
+// on disk for the full OPFS path. Never open a personal browser profile.
+function temporaryProfile() {
+  const cache = resolve(homedir(), ".cache");
+  mkdirSync(cache, { recursive: true, mode: 0o700 });
+  return mkdtempSync(resolve(privateDirectory(cache), "clause-six-chromium-"));
+}
+
+async function checkCache(page: Page) {
+  const attempts: string[] = [];
+  await page.route("https://**/*", (route) => {
+    attempts.push(new URL(route.request().url()).hostname);
+    return route.abort();
+  });
+  const result = await page.evaluate(
+    (total) =>
+      new Promise<string>((resolve, reject) => {
+        const worker = new Worker("/read.js");
+        const stop = (message: string) => {
+          worker.terminate();
+          reject(Error(message));
+        };
+        const timer = setTimeout(() => stop("Cache verification timed out"), 300_000);
+        let verified = 0;
+        let ready = false;
+        worker.onerror = (e) => stop(e.message);
+        worker.onmessage = (event: MessageEvent<Reply>) => {
+          const r = event.data;
+          if (r.kind === "failure") return stop(r.reason);
+          if (r.kind === "progress") {
+            if (r.phase !== "verify") return stop("Expected offline verification only");
+            verified = r.done;
+          } else if (r.kind === "size" && !ready) {
+            if (r.bytes !== total) return stop(`Expected a complete cache, got ${r.bytes} bytes`);
+            worker.postMessage({ kind: "init" });
+          } else if (r.kind === "ready") {
+            if (verified !== total) return stop("Missing verification progress");
+            ready = true;
+            worker.postMessage({ kind: "remove" });
+          } else if (r.kind === "size" && r.removed) {
+            if (r.bytes !== 0) return stop("Removal did not clear the cache");
+            worker.postMessage({ kind: "size" });
+          } else if (r.kind === "size" && ready && r.bytes === 0) {
+            clearTimeout(timer);
+            worker.terminate();
+            resolve(`Reopened and verified ${verified} bytes offline; removed browser cache.`);
+          } else stop("Unexpected cache reply");
+        };
+        worker.postMessage({ kind: "size" });
+      }),
+    totalBytes,
+  );
+  assert.deepEqual(attempts, []);
+  console.log(result);
+}
+
+const profile = flag ? temporaryProfile() : null;
+let browser;
 try {
+  browser = profile
+    ? await chromium.launchPersistentContext(profile, { serviceWorkers: "block" })
+    : await chromium.launch();
   await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
   const addr = server.address();
   assert(addr && typeof addr === "object");
   const page = await browser.newPage();
+  console.log(
+    `Chromium ${profile ? "disk cache" : "selected files"} · ${page.context().browser()?.version()}`,
+  );
   page.on("console", (m) => console.error(m.text().slice(0, 170)));
   page.on("pageerror", (e) => console.error(e.message));
   await page.goto(`http://127.0.0.1:${addr.port}/`);
@@ -66,7 +130,7 @@ try {
         worker.onmessage = (event: MessageEvent<Reply>) => {
           const r = event.data;
           if (r.kind === "progress") {
-            if (r.phase !== phase || r.done === r.total)
+            if (r.phase !== phase || r.done === r.total || r.phase === "decode")
               console.log(
                 r.phase,
                 r.index,
@@ -115,7 +179,9 @@ try {
     assert.equal(proposal.status, "accept", `${item.id}: reading requires a person`);
     assert.equal(proposal.answer, checked, `${item.id}: browser disagrees with the printed field`);
   }
+  if (profile) await checkCache(page);
 } finally {
   server.close();
-  await browser.close();
+  await browser?.close();
+  if (profile) rmSync(profile, { recursive: true, force: true });
 }

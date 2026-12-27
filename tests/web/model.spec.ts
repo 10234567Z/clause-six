@@ -18,6 +18,7 @@ test("reader setup is opt-in and recovers from a rejected file without a downloa
     /\/evidence\/browser$/,
   );
   await expect(setup).toContainText("5 GB");
+  await expect(setup).toContainText("Private windows may run out of space");
   await expect(setup.getByRole("button", { name: "Download 4.56 GB" })).toBeVisible();
   const choose = setup.locator("input[type=file]");
   await choose.setInputFiles({

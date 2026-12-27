@@ -16,7 +16,9 @@ processes both prompts and streams the decoder weights for each step.
   5 GB of free browser storage. This mode needs the origin private file
   system (OPFS) with synchronous worker handles. Keep only one reader open:
   the handles lock the files. Stopped shard downloads can resume by byte
-  range. Browser quotas and eviction vary by device and profile.
+  range. Browser quotas and eviction vary by device and profile. Use a
+  regular window: a private window can enforce a much smaller quota than
+  the one reported to the page.
 - **Select local files** opens all four files below together using
   `FileReaderSync`. This skips the model download and OPFS copy. Select
   the files again after closing the reader.
@@ -124,8 +126,11 @@ node scripts/browser-smoke.ts "$records"
 `fetch.py --offline` checks the pinned release manifest and file hashes in
 `~/.cache/clause-six-model`. [browser-smoke.ts](../scripts/browser-smoke.ts)
 selects the four files there and exercises the worker’s own hash checks.
-Append `--download` to the smoke command to exercise Hugging Face and OPFS
-instead, allowing another 4.56 GB transfer.
+Append `--download` to the smoke command to exercise Hugging Face and OPFS,
+allowing another 4.56 GB transfer. This uses a fresh disk profile under
+`~/.cache`, checks the initial answers, reopens the cache in a new worker
+with external downloads blocked and checks removal. The script deletes the
+temporary profile on normal exit.
 
 The smoke test verifies the frozen records manifest and crop hashes, serves
 the bundle and one Molvan crop on loopback, then asks for the value and
