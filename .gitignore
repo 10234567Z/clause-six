@@ -19,3 +19,4 @@ next-env.d.ts
 *.gguf
 *.onnx
 /public/pdf/
+/public/cpu/read.js

@@ -3,8 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.14.0" },
+  "engines": {
+    "node": ">=24.14.0"
+  },
   "scripts": {
+    "assets": "node scripts/assets.mjs",
+    "predev": "npm run assets",
+    "prebuild": "npm run assets",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "build:pages": "NEXT_PUBLIC_BASE_PATH=/clause-six npm run build",
@@ -30,6 +35,7 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
     "prettier": "3.10.3",
     "tsx": "4.23.16",
     "typescript": "6.0.3"
