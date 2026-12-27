@@ -276,6 +276,7 @@ export class Patram {
     if (offset + ids.length + max_tokens > capacity)
       throw Error("Shorten the question for this reader");
     const output: number[] = [];
+    const margins: number[] = [];
     let margin: number | null = null;
     for (let i = 0; i < max_tokens; i++) {
       // Reset to the image prefix. No answer or question text survives as context.
@@ -300,6 +301,7 @@ export class Patram {
       }
       if (id === 100257 || id === 100265) break;
       margin = Math.min(margin ?? Infinity, high - runner);
+      margins.push(high - runner);
       ids = [id];
       output.push(id);
       this.progress("decode", i + 1, max_tokens);
@@ -308,6 +310,7 @@ export class Patram {
       text: this.vocab.decode(output),
       tokens: output.length,
       margin,
+      margins,
       truncated: output.length === max_tokens,
       seconds: (performance.now() - start) / 1000,
     };

@@ -18,6 +18,7 @@ export type Reading = {
   seconds: number;
   /** Top minus runner-up decoder logit, minimum across generated content tokens. Not a probability. */
   margin: number | null;
+  margins?: number[];
   truncated: boolean;
 };
 export type Prompt = { prompt: string; max_tokens: number };

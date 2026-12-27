@@ -7,6 +7,7 @@ import type { Source } from "./weights.ts";
 
 let sources: Source[] = [];
 let model: Patram | undefined;
+let pixels: Uint8Array | undefined;
 let index = 0,
   busy = false;
 function post(message: Reply) {
@@ -40,6 +41,7 @@ async function receive(data: Request) {
       for (const source of sources) source.close();
       sources = [];
       model = undefined;
+      pixels = undefined;
       await clearDisk();
       post({ kind: "size", bytes: 0 });
     } else if (data.kind === "init") {
@@ -48,7 +50,14 @@ async function receive(data: Request) {
       if (!model) throw Error("Load the reader first");
       const t = performance.now();
       index = 0;
-      model.prepare(resize(data.rgba, data.width, data.height));
+      const rgb = resize(data.rgba, data.width, data.height);
+      // Prefix state contains only the fixed visual tokens. Reuse only for
+      // byte-identical model inputs, including when reading a second column.
+      const prefixCached = !!pixels && pixels.every((b, i) => b === rgb[i]);
+      if (!prefixCached) {
+        model.prepare(rgb);
+        pixels = rgb;
+      }
       const pairs: Pair[] = [];
       for (const { task, question } of data.fields) {
         const [a, b] = prompts(task, question);
@@ -58,7 +67,7 @@ async function receive(data: Request) {
         index++;
         pairs.push([first, second]);
       }
-      post({ kind: "result", pairs, seconds: (performance.now() - t) / 1000 });
+      post({ kind: "result", pairs, prefixCached, seconds: (performance.now() - t) / 1000 });
     }
   } finally {
     busy = false;
@@ -69,6 +78,7 @@ self.onmessage = (event: MessageEvent<Request>) => {
     for (const source of sources) source.close();
     sources = [];
     model = undefined;
+    pixels = undefined;
     const reason = err instanceof Error ? err.message : "The reader could not load this page";
     post({ kind: "failure", reason });
   });
