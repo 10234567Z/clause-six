@@ -1,0 +1,6 @@
+:HL["/clause-six/_next/static/css/7a7e3f2c954ac80f.css","style"]
+:HL["/clause-six/_next/static/css/dd4ac9933b968656.css","style"]
+:HL["/clause-six/_next/static/css/092657db4c6fdd7f.css","style"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"case","h":96,"c":"$Q2"}]]
+0:{"b":"J3e2kEP4BZx1POpTgig32","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
