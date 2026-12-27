@@ -73,6 +73,23 @@ export function StressExample({ samples }: { samples: Sample[] }) {
           <a href={url} download className="textlink">
             <Download size={15} /> Download test input · PNG
           </a>
+          <details>
+            <summary>Try this image with Patram</summary>
+            <p>
+              Save the PNG. In a blank{" "}
+              <a href={asset("review/")} target="_blank" rel="noreferrer">
+                review desk
+              </a>
+              , choose the file, select <strong>Use whole image</strong> and keep{" "}
+              <strong>Gross completed value · ₹</strong>.
+            </p>
+            <p>
+              Choose <strong>Set up Patram to read</strong>, open the four model files or download 4.56
+              GB, then choose <strong>Read with Patram</strong>. Allow minutes on a desktop CPU. Compare
+              the new answers with this Linux run. Browser results can differ.
+            </p>
+            <p>This is a synthetic test. Keep it separate from real work records.</p>
+          </details>
         </figcaption>
       </figure>
     </>

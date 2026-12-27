@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { inputsFor } from "../../scripts/traces.ts";
 
 test("the stress comparison shows the two actual test images and their first responses", async ({
@@ -28,6 +29,34 @@ test("the stress comparison shows the two actual test images and their first res
       href!,
     );
   }
+});
+
+test("the downloaded synthetic input opens intact for a separate local test", async ({ page }) => {
+  await page.goto("evaluation/");
+  const region = page.getByRole("region", { name: "Synthetic stress comparison" });
+  await region.getByText("Try this image with Patram").click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    region.getByRole("link", { name: /Download test input/ }).click(),
+  ]);
+  const name = download.suggestedFilename();
+  expect(name).toBe("work-02-stress.png");
+  const buffer = await readFile(await download.path());
+  const item = inputsFor("evaluation", "stress").find((i) => i.id === "work-02-stress")!;
+  expect(createHash("sha256").update(buffer).digest("hex")).toBe(item.sha256);
+  const [desk] = await Promise.all([
+    page.waitForEvent("popup"),
+    region.getByRole("link", { name: "review desk" }).click(),
+  ]);
+  await expect(desk.locator("#result")).toHaveAttribute("data-status", "blank");
+  await desk.locator('input[accept*="pdf"]').setInputFiles({ name, mimeType: "image/png", buffer });
+  await desk.getByRole("button", { name: "Use whole image" }).click();
+  await expect(desk.getByLabel("Field to read")).toHaveValue("gross");
+  await expect(desk.getByText("480 × 420 px", { exact: true })).toBeVisible();
+  await desk.getByRole("button", { name: "Set up Patram to read" }).click();
+  await expect(desk.getByRole("button", { name: "Select local files" })).toBeVisible();
+  await desk.close();
+  await download.delete();
 });
 
 async function stress(page: Page) {
