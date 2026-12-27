@@ -1,0 +1,220 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { chromium } from "playwright";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { replay, type TableId } from "../analysis.ts";
+import { subsets } from "../traces.ts";
+import { sourceTraces } from "../source-traces.ts";
+import { dateGap } from "../../src/records/case.ts";
+import sources from "../../src/records/sources.json" with { type: "json" };
+import { repository, site, model } from "../../src/site.ts";
+import { minMargin } from "../../src/reading/protocol.ts";
+
+const args = process.argv.slice(2);
+const preview = args[0] === "--preview";
+if (preview) args.shift();
+if (args.length !== 1 || !args[0].endsWith(".pdf"))
+  throw Error("Usage: node scripts/brief/print.ts [--preview] path/to/brief.pdf");
+
+const labels = {
+  rupees: "Stress · rupees",
+  holdout: "Unseen · rupees",
+  millions: "Filing · INR million",
+  years: "Filing · year",
+  dateContext: "Goa · context",
+  dateDetail: "Goa · detail",
+  dateAcross: "Goa · across crops",
+  fact: "TableVQA · claims",
+  number: "TableVQA · numbers",
+  chart: "ChartQA · numbers",
+} satisfies Record<TableId, string>;
+
+function published() {
+  const manifest = readFileSync("evidence/SHA256SUMS", "utf8").split("\n");
+  const selected = subsets.filter((s) =>
+    manifest.some((line) => line.endsWith(`  ${s}/predictions.jsonl`)),
+  );
+  if (!selected.length) throw Error("No published subsets");
+  return selected;
+}
+const scopes = preview ? published() : subsets;
+const { tables, extra } = preview ? replay(scopes) : replay();
+const lost = sourceTraces().find((r) => r.id === "january-three");
+if (
+  !lost ||
+  lost.assessment.reason !== "disagree" ||
+  lost.reads[0].text + "0" !== lost.checked ||
+  lost.assessment.values[1] !== lost.checked
+)
+  throw Error("Revisit the lost-zero example");
+const escape = (s: string) =>
+  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const link = (url: string, text: string) => `<a href="${url}">${text}</a>`;
+const ref = (path: string, text: string) => link(`${repository}/blob/main/${path}`, text);
+const data = (path: string, mime: string) =>
+  `data:${mime};base64,${readFileSync(path).toString("base64")}`;
+const font = (name: string, style = "normal") =>
+  `@font-face{font-family:${name};font-weight:100 900;font-style:${style};src:url(${data(
+    `node_modules/@fontsource-variable/${name}/files/${name}-latin-wght-${style}.woff2`,
+    "font/woff2",
+  )})}`;
+const header = `<header><img alt="" src="${data("public/mark.svg", "image/svg+xml")}"/>
+  <b>Clause Six</b><small>${preview ? "Preview &nbsp; / &nbsp; " : ""}Patram Innovision Hackathon &nbsp; / &nbsp; Track 3</small></header>`;
+const footer = (n: number, links: string[]) =>
+  `<footer>${links.join(" · ")}<small>0${n} / 02</small></footer>`;
+const percent = (x: number | null) => (x === null ? "—" : `${Number((100 * x).toFixed(1))}%`);
+
+const rows = (Object.keys(labels) as TableId[])
+  .map((key) => {
+    const t = tables[key];
+    if (!t && preview) return "";
+    if (!t) throw Error(`Missing table: ${key}`);
+    const gate = t.examples[0].gate;
+    const first = t.scores.find((r) => r.gate === "direct")!;
+    const rule = t.scores.find((r) => r.gate === gate)!;
+    const match = t.budget.find((r) => r.gate === gate)!;
+    return `<tr><th>${labels[key]}</th><td>${rule.total}</td>
+    <td>${first.accepted} / ${first.errors}</td><td>${gate}</td>
+    <td>${rule.accepted}</td><td>${rule.errors}</td><td>${percent(rule.accuracy)}</td>
+    <td>${percent(rule.manualShare)}</td>
+    <td>${match.rankedErrors}</td><td>${match.randomErrors!.toFixed(2)}</td></tr>`;
+  })
+  .join("");
+
+function failure() {
+  const example = tables.rupees?.examples.find((r) => r.id === "work-02-stress");
+  if (!example) return "";
+  if (example.reason !== "disagree" || example.values.includes(example.expected))
+    throw Error("Revisit the stress example");
+  return `<p class="note failure"><b>Why check the original?</b> On synthetic ${ref("evidence/stress/predictions.jsonl#L8", "work-02-stress")},
+    Patram returned ${example.raw.map(escape).join(" and ")}. The reference is ${escape(example.expected)}.
+    Neither reading is right. An unresolved amount stays open to any positive whole-rupee value.</p>`;
+}
+
+function study() {
+  if (!extra.decisions || !tables.rupees) return "";
+  const direct = extra.decisions.find((r) => r.gate === "direct")!;
+  const stop = extra.decisions.find((r) => r.gate === 0 && r.targeted)!;
+  const strict = tables.rupees.scores.find((r) => r.gate === minMargin)!;
+  return `<aside><h2>When can the reviewer stop?</h2>
+    <p>Eight synthetic works in four conditions yield ${stop.total} overlapping packs.
+    Against independent paise arithmetic, one prompt settled ${direct.accepted} packs with ${direct.errors} errors.
+    Agreement plus stopping once the outcome is fixed settled ${stop.accepted} with ${stop.errors} errors;
+    ${stop.review + stop.abstain} needed review.</p>
+    <p>Assuming perfect inspections, checking every unresolved amount took ${stop.checkAll} checks.
+    Stopping early took <b>${stop.randomChecks} on average</b> over all orders, ${stop.checks} in ID order and
+    ${stop.reversedChecks} in reverse. This retrospective simulation cannot establish time savings.</p></aside>
+    <div class="columns"><div><h3>Where it fails</h3>
+    <p>At gap ${minMargin}, ${strict.accepted} of ${strict.total} stress amounts passed.
+    We chose agreement alone for work values and years after this run, before follow-up.
+    Both prompts can still repeat a wrong digit.</p></div>
+    <div><h3>Next test</h3><p>Small samples and repeated layouts limit transfer.
+    Test unseen issuers and scripts with reviewer-selected crops. Compare missed errors and minutes per file with manual review.</p></div></div>`;
+}
+
+const html = `<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Clause Six | Patram Innovision Hackathon · Track 3</title>
+<style>${font("newsreader")}${font("newsreader", "italic")}${font("hanken-grotesk")}
+${readFileSync(new URL("./print.css", import.meta.url), "utf8")}</style>
+<body><article>${header}
+<main>
+<h1>Which detail could<br><em>change the decision?</em></h1>
+<p class="lead">In Indian public works tenders, a missing completion day can matter as much as a missing zero.
+Clause Six shows a reviewer which fact to verify before accepting a contractor’s experience value.</p>
+<aside class="dark">
+<small>Unscored case &nbsp; / &nbsp; BARC Tarapur · January notice · page 3</small>
+<h2>Patram dropped a zero.</h2>
+<div class="trace"><div>First prompt<b>${escape(lost.reads[0].text)}</b></div>
+<div>Second prompt<b>${escape(lost.reads[1].text)}</b></div>
+<div>Checked minimum per work<b>INR ${Number(lost.checked).toLocaleString("en-IN")}</b></div></div>
+<p>The first reading cuts the threshold tenfold for the three-work route. The two readings disagree after parsing Indian digit groups, so the desk sends the clause to review.</p>
+</aside>
+<h2>One road, two deadlines, ${dateGap} days apart</h2>
+<p>Both notices require similar work in seven years: one worth 48 lakh, two worth 36 lakh each or three worth 24 lakh each. Clause 5 counts charged client materials and excludes free supplies. Clause 6 adds 7% a year without compounding. It leaves partial years open.</p>
+<p>Krishna Buildspace reports INR 3.98 million for Molvan Approach Road in Surat, finished in 2022.
+We test all 365 dates under whole anniversaries and day proration. Starting in April, as the filing’s fiscal window suggests, gives the same two conclusions.</p>
+<div class="columns dates">
+<div><h3>19 Nov 2025 &nbsp; / &nbsp; Check the date</h3>
+<p>A 19 November 2022 finish clears both ways. On 20 November only proration clears the bar. By 10 December both fall short.</p></div>
+<div><h3>31 Jan 2026 &nbsp; / &nbsp; Year suffices</h3>
+<p>Even the latest finish earns three years. Testing INR 5,000 below the rounded figure still gives 39.75 × 1.21 = 48.0975 lakh.</p></div></div>
+<p class="note">Historical amount check only. The filing postdates November and rounds to two decimals. It establishes neither a bid nor certified value, similar scope or eligibility.</p>
+<h2>From selected pixels to a review request</h2>
+<div class="columns">
+<div><p>${link(model + "/tree/02bef1fe7f87ee19288aacca852a7314567e3d96", "BharatGen Patram1.5-7B")} (02bef1f), via
+${link("https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/tree/9e18547c423aee9832f3c183c054848e1b052dc0", "marutichintan’s MLX 4-bit release")} (9e18547), encodes a 378 × 378 crop.
+Two greedy prompts share only the image context. Accept matching complete answers; dates and clauses also need gap ${minMargin}. Abstain if neither parses. Otherwise refer unresolved readings for review.</p></div>
+<div><p>We measured Linux CPU inference with NumPy and AVX2. WebAssembly runs the same weights locally in a browser; rendering and arithmetic can change answers.
+A person chooses what to apply. Exact arithmetic tests alternatives and flags a field if changing it can reverse the outcome.</p></div></div>
+${failure()}
+</main>
+${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sources.november.url + "#page=3", "November notice"), link(sources.january.url + "#page=3", "January notice"), ref("evidence/records/predictions.jsonl#L12", "Trace"), ref("docs/model.md", "Model"), link(site + "/case/", "Try the case")])}
+</article>
+<article class="results">${header}<main>
+<h1>What gets through <em>unchecked?</em></h1>
+<p>We score frozen first responses on supplied crops. Accuracy is the share of automatic answers that are correct and supported. A wrong answer or any guess on an erased target counts as one error. Manual share includes review and abstention. A dash means no proposals.</p>
+<div class="matrix">
+<div class="reserve"><table><thead><tr><th colspan="2">Native CPU</th><th>First only</th><th colspan="5">Two readings</th><th colspan="2">Matched errors</th></tr>
+<tr><th>Field</th><th>N</th><th>Auto / err.</th><th>Gap</th><th>Auto</th><th>Err.</th><th>Acc.</th><th>Manual</th><th>Ranked</th><th>Random</th></tr></thead>
+<tbody>${rows}</tbody></table></div>
+<p class="note">Coverage = auto / N. Gap 0 requires agreement alone. Gap ${minMargin} also requires a top-two logit difference of at least ${minMargin} on every answer token in both readings. This signal is uncalibrated.</p>
+<p class="note"><b>Matched budget.</b> Keep as many valid first answers as the rule accepts, ranked by minimum gap or sampled uniformly (expected errors). This matches manual count retrospectively; a second prompt costs extra compute.</p>
+<p class="note"><b>Sampling.</b> Stress and unseen works are synthetic. Filing fields share rows; Goa views share certificates.
+Across crops uses the first prompt twice, once per view; the baseline uses context alone. TableVQA-Bench and ChartQA use selected subsets. Do not pool rows.</p>
+</div>
+${study()}
+<section><h3>Reproduce offline &nbsp; / &nbsp; Node 24.14+</h3>
+<p>From the ${link(repository, "repository")} run <code>npm run replay${preview ? ` -- evidence ${scopes[0]}` : ""}</code> to verify trace hashes and recompute scores.
+Run <code>node scripts/check-sources.ts</code> for the separate case. The ${ref("evaluation/README.md", "CPU guide")} covers fresh inference.</p></section>
+</main>${footer(2, [ref("evaluation/PROTOCOL.md", "Protocol"), ref("evaluation/FOLLOWUP.md", "Follow-up"), ref("evaluation/MATCHED.md", "Matched budget"), ref("evidence/scores.json", "Scores"), ref("scripts/scoring.ts", "Scorer"), link(site + "/review/", "Open desk")])}</article></body></html>`;
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ offline: true });
+  await page.emulateMedia({ media: "print" });
+  await page.setContent(html);
+  const links = await page.evaluate(async () => {
+    await document.fonts.ready;
+    if ([...document.fonts].some((font) => font.status !== "loaded")) throw Error("Font missing");
+    for (const article of document.querySelectorAll("article")) {
+      const gap =
+        article.clientHeight -
+        parseFloat(getComputedStyle(article).paddingBottom) -
+        article.querySelector("footer")!.offsetHeight -
+        article.querySelector("main")!.getBoundingClientRect().bottom +
+        article.getBoundingClientRect().top;
+      if (gap < 6 || article.scrollWidth > article.clientWidth)
+        throw Error(`Page overflow: ${gap}px to footer`);
+    }
+    return [...document.links].map((a) => a.href);
+  });
+  const bytes = await page.pdf({
+    preferCSSPageSize: true,
+    printBackground: true,
+    displayHeaderFooter: false,
+    tagged: true,
+  });
+  const task = getDocument({ data: new Uint8Array(bytes) });
+  const pdf = await task.promise;
+  if (pdf.numPages !== 2) throw Error(`Expected two pages; got ${pdf.numPages}`);
+  const urls = new Set<string>();
+  for (const n of [1, 2]) {
+    const sheet = await pdf.getPage(n);
+    const { width, height } = sheet.getViewport({ scale: 1 });
+    const text = (await sheet.getTextContent()).items.map((i) => ("str" in i ? i.str : "")).join("");
+    if (
+      Math.abs(width - 595) > 2 ||
+      Math.abs(height - 842) > 2 ||
+      !text.includes(n === 1 ? lost.reads[0].text : "npm run replay")
+    )
+      throw Error(`Invalid dimensions or text on page ${n}`);
+    for (const a of await sheet.getAnnotations()) if (a.url) urls.add(a.url);
+  }
+  for (const url of links) if (!urls.has(url)) throw Error(`Missing PDF link: ${url}`);
+  await task.destroy();
+  writeFileSync(args[0], bytes);
+  console.log(
+    `${args[0]}: two A4 pages, ${urls.size} links, ${Object.keys(tables).length} result rows`,
+  );
+} finally {
+  await browser.close();
+}
