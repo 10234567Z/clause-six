@@ -1,0 +1,27 @@
+.label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 5px;
+  font: 500 0.73rem/1.1 var(--mono);
+  letter-spacing: 0.067em;
+  padding: 7px 10px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.label svg {
+  stroke-width: 2.4;
+}
+.accept {
+  background: #dceede;
+  color: #0c543c;
+}
+.review {
+  background: #ffebca;
+  color: #8b3b0b;
+}
+.abstain {
+  background: #e5e9e7;
+  color: #394a46;
+}
