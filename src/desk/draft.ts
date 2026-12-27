@@ -1,0 +1,253 @@
+import {
+  evaluate,
+  type Convention,
+  type Decision,
+  type DecisionInput,
+  type Project,
+} from "../domain/index.ts";
+import { normalize, dateFromText, rupees, grossQuestion, type Task } from "../reading/protocol.ts";
+import { barc, comparison, type Notice } from "../records/case.ts";
+
+export const ruleKeys = ["deadline", "years", "rate", "one", "two", "three"] as const;
+export const amounts = ["one", "two", "three"] as const;
+export type RuleKey = (typeof ruleKeys)[number];
+export type Entry = "gross" | "completion";
+export type Target = RuleKey | Entry;
+export type Field = Target | "year" | "millions";
+type FieldSpec = { title: string; task: Task; question: string; target: Target };
+export const questions: Record<Field, FieldSpec> = {
+  gross: {
+    title: "Gross completed value · ₹",
+    task: "rupees",
+    question: grossQuestion,
+    target: "gross",
+  },
+  completion: {
+    title: "Completion date",
+    task: "date",
+    question: "What is the actual date of completion of the work?",
+    target: "completion",
+  },
+  year: {
+    title: "Completion year",
+    task: "year",
+    question: "What is the calendar year of completion?",
+    target: "completion",
+  },
+  millions: {
+    title: "Work completed value · ₹ million",
+    task: "decimal",
+    question: "What is the Work Completed Value in millions of rupees?",
+    target: "gross",
+  },
+  deadline: {
+    title: "Last day to submit",
+    task: "date",
+    question: "What is the last date for online submission of bids?",
+    target: "deadline",
+  },
+  years: {
+    title: "Lookback period · years",
+    task: "years",
+    question: "How many years of previous work does this condition cover?",
+    target: "years",
+  },
+  rate: {
+    title: "Simple annual uplift · %",
+    task: "rate",
+    question: "What is the simple annual rate for enhancing the value of work?",
+    target: "rate",
+  },
+  one: {
+    title: "Minimum for one work · ₹",
+    task: "threshold",
+    question: "What minimum rupee amount is required for 1 (One) similar work?",
+    target: "one",
+  },
+  two: {
+    title: "Each of two works · ₹",
+    task: "threshold",
+    question: "For 2 (Two) similar works, what is the minimum value in rupees of each?",
+    target: "two",
+  },
+  three: {
+    title: "Each of three works · ₹",
+    task: "threshold",
+    question: "For 3 (Three) similar works, what is the minimum value in rupees of each?",
+    target: "three",
+  },
+};
+
+export type Origin =
+  | { kind: "patram" | "verified" | "open"; ref: number }
+  | { kind: "manual" }
+  | { kind: "published"; record: Notice | "molvan" };
+export type Cell = { text: string; origin?: Origin };
+export type Work = {
+  key: number;
+  reference: string;
+  gross: Cell;
+  completion: Cell;
+  open: boolean;
+  count: "yes" | "no" | "unclear";
+};
+export type Draft = {
+  notice: Notice | "custom";
+  rules: Record<RuleKey, Cell>;
+  convention: Convention | "both";
+  works: Work[];
+  independent: boolean;
+};
+export const manual = (text: string): Cell => ({
+  text,
+  ...(text ? { origin: { kind: "manual" } } : {}),
+});
+export const emptyWork = (key: number): Work => ({
+  key,
+  reference: "",
+  gross: manual(""),
+  completion: manual(""),
+  open: false,
+  count: "yes",
+});
+export function tenderRules(notice: Draft["notice"]): Draft["rules"] {
+  if (notice === "custom")
+    return {
+      deadline: manual(""),
+      years: manual(""),
+      rate: manual(""),
+      one: manual(""),
+      two: manual(""),
+      three: manual(""),
+    };
+  const t = barc(notice);
+  const cell = (value: string | number): Cell => ({
+    text: String(value),
+    origin: { kind: "published", record: notice },
+  });
+  return {
+    deadline: cell(t.asOf),
+    years: cell(t.lookbackYears),
+    rate: cell(t.annualUpliftPercent),
+    one: cell(t.alternatives[0].minimumRupees),
+    two: cell(t.alternatives[1].minimumRupees),
+    three: cell(t.alternatives[2].minimumRupees),
+  };
+}
+export function openDraft(notice: Draft["notice"] = "custom", includeWork = false): Draft {
+  const work = emptyWork(1);
+  if (includeWork && notice !== "custom") {
+    const p = comparison(notice).projects[0];
+    if (p.certifiedGrossRupees === "unreadable" || !("year" in p.completionDates))
+      throw Error("Missing filing");
+    const origin = { kind: "published" as const, record: "molvan" as const };
+    work.reference = `${p.id} · ${p.document}`;
+    work.gross = { text: String(p.certifiedGrossRupees[0]), origin };
+    work.completion = { text: String(p.completionDates.year), origin };
+  }
+  return { notice, rules: tenderRules(notice), convention: "both", works: [work], independent: false };
+}
+export function isWork(key: Target): key is Entry {
+  return key === "gross" || key === "completion";
+}
+export function insert(
+  draft: Draft,
+  key: Target,
+  workKey: number,
+  cell: Cell,
+  reference?: string,
+): Draft {
+  if (!isWork(key)) return { ...draft, notice: "custom", rules: { ...draft.rules, [key]: cell } };
+  if (!draft.works.some((w) => w.key === workKey)) throw Error("Choose an existing work record");
+  return {
+    ...draft,
+    independent: false,
+    works: draft.works.map((w) => {
+      if (w.key !== workKey) return w;
+      return {
+        ...w,
+        reference: w.reference || reference || "",
+        [key]: cell,
+        ...(key === "gross" ? { open: cell.origin?.kind === "open" } : {}),
+      };
+    }),
+  };
+}
+
+/** Convert an explicitly selected million-rupee column without floating-point rounding. */
+export function deskValue(field: Field, text: string) {
+  const read = normalize(questions[field].task, text);
+  if (!read) return null;
+  if (field !== "millions") return read;
+  const [whole, fraction = ""] = read.split(".");
+  const amount = BigInt(whole) * 1000000n + BigInt(fraction.padEnd(6, "0"));
+  return amount > 0n ? String(amount) : null;
+}
+
+type Answer = { input: DecisionInput | null; result: Decision };
+function decline(reason: string): Answer {
+  return { input: null, result: { status: "abstain", reason } };
+}
+const many = (value: string) => value.split(";").map((s) => s.trim());
+export function needsIndependence(d: Draft) {
+  return (
+    d.works.length > 1 ||
+    d.works.some(
+      (w) =>
+        (!w.open && w.gross.text.includes(";")) ||
+        w.completion.text.includes(";") ||
+        w.count === "unclear",
+    )
+  );
+}
+export function decide(draft: Draft): Answer {
+  const { rules, works, convention } = draft;
+  const asOf = dateFromText(rules.deadline.text);
+  if (!asOf) return decline("Enter the bid submission date, including its four-digit year.");
+  const years = normalize("years", rules.years.text);
+  if (!years) return decline("Enter a lookback period between 1 and 100 years.");
+  const rate = normalize("rate", rules.rate.text);
+  if (rate === null)
+    return decline("Enter a simple annual percentage from 0 to 100, with up to two decimals.");
+  const alternatives = [];
+  for (const [i, key] of amounts.entries()) {
+    if (!rules[key].text.trim()) continue;
+    const minimumRupees = rupees(rules[key].text);
+    if (!minimumRupees) return decline(`Use positive whole rupees for the ${i + 1}-work minimum.`);
+    alternatives.push({ count: i + 1, minimumRupees });
+  }
+  if (!alternatives.length) return decline("Enter a minimum value for at least one work-count option.");
+  const projects: Project[] = [];
+  for (const [index, w] of works.entries()) {
+    const id = `Work ${index + 1}`;
+    const document = w.reference.trim();
+    if (!document) return decline(`${id}: add the work name or document reference.`);
+    const gross = many(w.gross.text).map(rupees);
+    if (!w.open && gross.some((n) => !n))
+      return decline(`${id}: enter a positive whole-rupee value or mark the amount unreadable.`);
+    const year = normalize("year", w.completion.text);
+    const dates = many(w.completion.text).map(dateFromText);
+    if (!year && dates.some((d) => !d))
+      return decline(`${id}: enter a valid completion date or the reported four-digit year.`);
+    projects.push({
+      id,
+      document,
+      certifiedGrossRupees: w.open ? "unreadable" : (gross as string[]),
+      completionDates: year ? { year: Number(year) } : (dates as string[]),
+      qualifies: w.count === "unclear" ? [true, false] : [w.count === "yes"],
+    });
+  }
+  if (needsIndependence(draft) && !draft.independent)
+    return decline("Confirm that the works are distinct and any readings can vary independently.");
+  const input: DecisionInput = {
+    tender: {
+      asOf,
+      lookbackYears: Number(years),
+      annualUpliftPercent: Number(rate),
+      alternatives,
+      ...(convention === "both" ? {} : { partialYears: convention }),
+    },
+    projects,
+  };
+  return { input, result: evaluate(input) };
+}
