@@ -156,9 +156,10 @@ export default function EvaluationPage() {
             </h2>
           </div>
           <p>
-            Accuracy counts correct, supported answers among automatic acceptances.{" "}
-            <strong>Manual share</strong> includes review and abstention. We count a wrong or
-            unsupported acceptance once, even when both descriptions apply.
+            Accuracy counts correct, supported answers among automatic acceptances. A wrong or
+            unsupported acceptance counts as one error. <strong>Manual share</strong> is the percentage
+            flagged for review or abstention. A person still chooses whether to apply each accepted
+            reading in the desk.
           </p>
         </div>
         <details className={s.rules}>

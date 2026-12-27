@@ -59,8 +59,9 @@ export default function Home() {
             <em>Two deadlines.</em>
           </h2>
           <p>
-            A company filing lists ₹39.80 lakh for a road in Surat. It gives only the completion year,
-            2022. Two BARC notices set the same ₹48 lakh minimum, {dateGap} days apart.
+            A filing lists ₹39.80 lakh for a road in Surat, finished in 2022. Two BARC notices add 7%
+            per year up to the bid deadline. Does the road clear ₹48 lakh at both deadlines, {dateGap}{" "}
+            days apart?
           </p>
           <div className="actions">
             <Link href="/case/#calendar" className="textlink">

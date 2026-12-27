@@ -1,0 +1,82 @@
+# Clause Six
+
+**Track 3 · Reviewing completed-work values in Indian public tenders with BharatGen Patram 1.5 7B**
+
+[Clause Six](https://10234567z.github.io/clause-six/) · [Review desk](https://10234567z.github.io/clause-six/review/) · [Case study](https://10234567z.github.io/clause-six/case/) · [Evaluation and failures](https://10234567z.github.io/clause-six/evaluation/)
+
+Krishna Buildspace reports **₹3.98 million** for Molvan Approach Road and gives only **2022** for completion. Does ₹39,80,000 reach a BARC Tarapur tender’s ₹48 lakh minimum after clause 6 adds 7% simple enhancement per year? For the November 2025 notice, even a single day can change the answer.
+
+One missing zero can change the test itself. Asked twice for the January notice’s minimum per work under the three-work option, Patram returned `240000` and `24,00,000/-`. The first answer was ten times too small. [The recorded pair](evidence/records/predictions.jsonl#L12) went to review. The desk uses the independently checked **₹24,00,000**.
+
+## Try the public case
+
+The presets load checked figures immediately. You can do this without downloading a PDF or model.
+
+1. In the **[Review desk](https://10234567z.github.io/clause-six/review/)**, choose **Open public file → BARC Tarapur · 19 Nov 2025**. Open **See what changes the result**. The year alone leaves both passing and failing dates possible.
+2. Choose **Check field**. Try `09-12-2022`, then `10-12-2022`. On the 9th, counting completed anniversaries and prorating by day give different answers. On the 10th, both fall short at the printed amount. These dates are hypothetical.
+3. Use **Open public file → BARC Tarapur · 31 Jan 2026** and confirm clearing the edits. Every completion day in 2022 now clears the one-work minimum under both methods. Open **Show calculations** to check the arithmetic.
+
+Check [the filing](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf#page=238) (PDF p. 238, row 4) against the [November](https://www.barc.gov.in/tenders/tender335.pdf) and [January](https://www.barc.gov.in/tenders/tender13.pdf) notices (pp. 2–3). Both allow one work at ₹48 lakh, two at ₹36 lakh **each**, or three at ₹24 lakh **each**, within seven years. Because the filing rounds to two decimal places in millions, the desk separately tests whether a ₹5,000 difference could reverse a settled result.
+
+**Scope:** This comparison assumes Molvan counts. The filing establishes neither a bid nor a certified gross value. Verify the bidder, work similarity, certificates, distinct contracts and amendments separately. The desk checks only the amount test. It asks for review when plausible inputs change the outcome and abstains when evidence is insufficient. [Reviewer guide and report format](docs/review.md)
+
+## How Patram reads a field
+
+Select a region with its heading in a local PDF or image. Transcribe it yourself or choose **Set up Patram to read**. The [browser worker](reader/README-browser.md) runs on CPU with WebAssembly SIMD over HTTPS or localhost. Select the pinned tokenizer and three shards locally or download 4.56 GB from Hugging Face. Allow at least 5 GB of browser storage for the download.
+
+Two prompts read the same 378 × 378 RGB selection. Both answers must parse completely and agree after normalization. Full dates and tender terms also require a minimum gap of 2 between the top two token logits. This threshold is uncalibrated. Both readings can repeat an error. **Check the row, digits and units before choosing Use.** Separate [calculation code](src/domain/) tests the supplied alternatives.
+
+Documents and inference stay in the browser. Downloads contact external hosts. Use only permitted records. **Save report** before leaving the tab; the JSON includes filenames, transcriptions and unused readings. Keep it private.
+
+## What the runs show
+
+These [Linux CPU results](evidence/scores.json) count **accepted answers / total**, with errors among accepted answers in parentheses. The other items require review or abstention.
+
+| Sample                                                 | First prompt | Two prompts agree | Agree + gap ≥ 2 |
+| ------------------------------------------------------ | -----------: | ----------------: | --------------: |
+| [Synthetic work amounts](evaluation/stress/README.md)  |    30/32 (4) |         26/32 (0) |        0/32 (—) |
+| [TableVQA-Bench claims](evaluation/public/README.md)   |   52/52 (15) |        46/52 (14) |        2/52 (0) |
+| [TableVQA-Bench integers](evaluation/public/README.md) |    18/20 (9) |         12/20 (3) |        3/20 (0) |
+
+The 32 images show eight fictional works four ways. That development run informed the [rule for amounts and years](evaluation/FOLLOWUP.md). Agreement still let 14 wrong claims through on the table sample. The stricter rule accepted only two claims.
+
+The [14 public case fields](evaluation/records/README.md) are separate from scoring. In [one Chromium run](evidence/browser/README.md), both prompts returned `3.98` and `2022` for their respective fields, taking about 17 minutes combined after setup. Browser rendering and CPU arithmetic can change answers and timings.
+
+## Reproduce the evidence
+
+From the repository root with Node.js ≥24.14.0 (`.nvmrc` selects 26), **replay offline** without installing packages, fetching images or loading weights:
+
+```sh
+npm run replay -- evidence stress
+npm run replay -- evidence public
+node scripts/check-sources.ts
+node --test tests/browser/recorded.test.ts
+```
+
+Replay verifies [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader plus datasets and run directories. The [evaluation guide](evaluation/README.md) covers dependencies, private caches and offline preparation.
+
+```sh
+npm run evaluate -- --spot january-three records  # reproduce the missing zero
+npm run evaluate -- records                       # all 14 public case fields
+npm run evaluate                                  # six scored sets, 576 answers; allow hours
+```
+
+## Develop locally
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000/). Run `npm run typecheck` and `npm test` for local checks. To verify the static export under `/clause-six/`, run `npm run build:pages`, then `npm run check:pages` and `npm run serve:pages`.
+
+| Directory                                                               | Contents                                                  |
+| ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| [src/app](src/app/) · [src/desk](src/desk/)                             | Next.js pages, document selection, source log and reports |
+| [src/records](src/records/) · [src/domain](src/domain/)                 | Public references, tender rules and calculations          |
+| [src/reading](src/reading/) · [reader](reader/)                         | Prompts, parsing, browser and Linux CPU readers           |
+| [evaluation](evaluation/) · [evidence](evidence/) · [scripts](scripts/) | Protocols, sample manifests, saved answers and scoring    |
+
+## License and credits
+
+Original Clause Six code is [MIT licensed](LICENSE). Both readers use [marutichintan’s 4-bit quantization](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit) of [BharatGen Patram 1.5 7B](https://huggingface.co/bharatgenai/Patram1.5-7B), © 2026 BharatGen Technology Foundation, Apache 2.0. Clause Six is independent and ships no weights. See [checkpoint provenance](docs/model.md) and [third-party credits and terms](THIRD_PARTY.md) for the model, public records, datasets, fonts and libraries.
