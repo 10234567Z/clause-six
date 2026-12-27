@@ -5,6 +5,7 @@ import { ArrowRight, Check, ScanText, SquareDashedMousePointer } from "lucide-re
 import { assess, prompts } from "../reading/protocol";
 import { day, money, prettySeconds } from "../ui/format";
 import { Readings } from "../ui/Readings";
+import { fieldsFor, registeredArea } from "../records/regions";
 import { DocumentPicker, type Crop } from "./DocumentPicker";
 import { Model } from "./Model";
 import {
@@ -44,7 +45,7 @@ export function SourcePane({ works, remember, onApply }: Props) {
   const [message, notify] = useState("");
   const chosen = works.find((w) => w.key === record) ?? works[0];
   const workIndex = works.indexOf(chosen);
-  const { task, target, title, question } = questions[field];
+  const { task, target, title } = questions[field];
   const pair = current?.run?.pair;
   const assessment = pair ? assess(task, pair) : null;
   const accepted = assessment?.answer ? deskValue(field, assessment.answer) : null;
@@ -98,6 +99,8 @@ export function SourcePane({ works, remember, onApply }: Props) {
         disabled={reading}
         onChange={(value) => {
           reset();
+          if (value?.citation) setField(fieldsFor(value.citation)[0]);
+          else if (value && field === "submissionEnd") setField("deadline");
           select(value);
         }}
       />
@@ -117,20 +120,30 @@ export function SourcePane({ works, remember, onApply }: Props) {
                   setField(e.target.value as Field);
                 }}
               >
-                <optgroup label="Work record">
-                  {workFields.map((key) => (
+                {crop.citation ? (
+                  fieldsFor(crop.citation).map((key) => (
                     <option key={key} value={key}>
                       {questions[key].title}
                     </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Tender notice">
-                  {ruleKeys.map((key) => (
-                    <option key={key} value={key}>
-                      {questions[key].title}
-                    </option>
-                  ))}
-                </optgroup>
+                  ))
+                ) : (
+                  <>
+                    <optgroup label="Work record">
+                      {workFields.map((key) => (
+                        <option key={key} value={key}>
+                          {questions[key].title}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Tender notice">
+                      {ruleKeys.map((key) => (
+                        <option key={key} value={key}>
+                          {questions[key].title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </>
+                )}
               </select>
             </label>
             {isWork(target) && (
@@ -265,8 +278,13 @@ export function SourceLog({ rows }: { rows: Observation[] }) {
               <strong>{source.name}</strong>
             </p>
             <p>
-              Selection [{source.box.join(", ")}] · page {source.pageSize.join(" × ")} px, rotated{" "}
-              {source.rotation}°
+              Selection{" "}
+              {source.citation
+                ? registeredArea(source.citation)
+                    .boxes.map((b) => `[${b.join(", ")}]`)
+                    .join(" + ")
+                : `[${source.box.join(", ")}]`}{" "}
+              · page {source.pageSize.join(" × ")} px, rotated {source.rotation}°
             </p>
             <p>
               File SHA-256 · <code>{source.sha256}</code>

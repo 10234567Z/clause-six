@@ -3,6 +3,7 @@ import { decide, questions, publicWorkNote, type Draft, type Field } from "./dra
 import { repository, revision } from "../../reader/browser/weights.ts";
 import type { Crop } from "./DocumentPicker.tsx";
 import sources from "../records/sources.json" with { type: "json" };
+import { citationScale, registeredArea } from "../records/regions.ts";
 
 export type Observation = {
   id: number;
@@ -46,13 +47,32 @@ export function packet(draft: Draft, observations: Observation[], now: string) {
     result,
     observations: observations.map(({ field, source, id, timestamp, run }) => {
       // Enumerate metadata explicitly so that a canvas buffer can never be exported by accident.
-      const { name, sha256, width, height, page, pageSize, rotation, box } = source;
+      const { name, sha256, width, height, page, pageSize, rotation, box, citation } = source;
       const { task, question } = questions[field];
       return {
         id,
         timestamp,
         field,
-        source: { name, sha256, page, pageSize, rotation, box, width, height },
+        source: {
+          name,
+          sha256,
+          page,
+          pageSize,
+          rotation,
+          box,
+          width,
+          height,
+          ...(citation
+            ? {
+                citation: {
+                  ...citation,
+                  ...registeredArea(citation),
+                  scale: citationScale,
+                  renderer: "PDF.js",
+                },
+              }
+            : {}),
+        },
         ...(run
           ? {
               ...run,

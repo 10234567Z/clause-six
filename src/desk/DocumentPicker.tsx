@@ -16,6 +16,8 @@ import {
   X,
 } from "lucide-react";
 import { drawPage, openFile, PickerError, type Source } from "./pdf";
+import { identify, type Selection } from "../records/regions";
+import { CitedRegion, RegionChoices } from "./CitedRegion";
 import styles from "./DocumentPicker.module.css";
 
 export type Crop = {
@@ -29,6 +31,8 @@ export type Crop = {
   sha256: string;
   box: [number, number, number, number];
   pageSize: [number, number];
+  /** If present, box is the last (value) rectangle. The citation includes any extra heading. */
+  citation?: Selection;
 };
 type Props = { onChange: (value: Crop | null) => void; disabled: boolean };
 type Box = Crop["box"];
@@ -148,6 +152,7 @@ function Document({ file, disabled, onChange }: Props & { file: File }) {
   const [page, setPage] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [invalid, setInvalid] = useState(false);
+  const [index, choose] = useState<number | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     openFile(file, controller.signal)
@@ -167,6 +172,7 @@ function Document({ file, disabled, onChange }: Props & { file: File }) {
   if (error) return <ErrorText message={error} />;
   if (!source) return <Loading label="Opening document…" />;
   const pages = source.pages;
+  const record = identify(source.sha256);
   function go(next: number) {
     const bad = !Number.isInteger(next) || next < 1 || next > pages;
     setInvalid(bad);
@@ -177,77 +183,101 @@ function Document({ file, disabled, onChange }: Props & { file: File }) {
   }
   return (
     <>
-      <div className={styles.nav}>
-        {pages > 1 ? (
-          <>
-            <button
-              type="button"
-              aria-label="Previous page"
-              title="Previous page"
-              onClick={() => go(page - 1)}
-              disabled={disabled || page === 1}
-            >
-              <ChevronLeft />
-            </button>
-            <label>
-              Page{" "}
-              <input
-                key={page}
-                disabled={disabled}
-                type="text"
-                inputMode="numeric"
-                defaultValue={page}
-                onFocus={(e) => e.currentTarget.select()}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === "Escape") {
-                    e.preventDefault();
-                    if (e.key === "Escape") e.currentTarget.value = String(page);
-                    e.currentTarget.blur();
-                  }
-                }}
-                onBlur={(e) => {
-                  const value = e.target.value.trim();
-                  go(/^\d+$/.test(value) ? Number(value) : NaN);
-                  e.target.value = String(page);
-                }}
-              />
-            </label>
-            <span>of {pages}</span>
-            <button
-              type="button"
-              aria-label="Next page"
-              title="Next page"
-              onClick={() => go(page + 1)}
-              disabled={disabled || page === pages}
-            >
-              <ChevronRight />
-            </button>
-          </>
-        ) : (
-          <span>Page 1 of 1</span>
-        )}
-        <button
-          type="button"
-          className={styles.end}
-          aria-label="Rotate page clockwise"
-          title="Rotate page clockwise"
+      {record && (
+        <RegionChoices
+          record={record}
+          index={index}
           disabled={disabled}
-          onClick={() => {
+          choose={(next) => {
+            if (next === index) return;
             onChange(null);
-            setRotation((rotation + 90) % 360);
+            choose(next);
           }}
-        >
-          <RotateCw />
-        </button>
-      </div>
-      {invalid && (
-        <ErrorText message={`Enter a page from 1 to ${pages}. Still showing page ${page}.`} />
+        />
       )}
-      <Editor
-        key={`${page}:${rotation}`}
-        {...{ source, page, rotation, disabled, onChange }}
-        name={file.name}
-      />
+      {record && index !== null ? (
+        <CitedRegion
+          key={index}
+          source={source}
+          selection={{ record, region: index }}
+          name={file.name}
+          onChange={onChange}
+        />
+      ) : (
+        <>
+          <div className={styles.nav}>
+            {pages > 1 ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous page"
+                  title="Previous page"
+                  onClick={() => go(page - 1)}
+                  disabled={disabled || page === 1}
+                >
+                  <ChevronLeft />
+                </button>
+                <label>
+                  Page{" "}
+                  <input
+                    key={page}
+                    disabled={disabled}
+                    type="text"
+                    inputMode="numeric"
+                    defaultValue={page}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === "Escape") {
+                        e.preventDefault();
+                        if (e.key === "Escape") e.currentTarget.value = String(page);
+                        e.currentTarget.blur();
+                      }
+                    }}
+                    onBlur={(e) => {
+                      const value = e.target.value.trim();
+                      go(/^\d+$/.test(value) ? Number(value) : NaN);
+                      e.target.value = String(page);
+                    }}
+                  />
+                </label>
+                <span>of {pages}</span>
+                <button
+                  type="button"
+                  aria-label="Next page"
+                  title="Next page"
+                  onClick={() => go(page + 1)}
+                  disabled={disabled || page === pages}
+                >
+                  <ChevronRight />
+                </button>
+              </>
+            ) : (
+              <span>Page 1 of 1</span>
+            )}
+            <button
+              type="button"
+              className={styles.end}
+              aria-label="Rotate page clockwise"
+              title="Rotate page clockwise"
+              disabled={disabled}
+              onClick={() => {
+                onChange(null);
+                setRotation((rotation + 90) % 360);
+              }}
+            >
+              <RotateCw />
+            </button>
+          </div>
+          {invalid && (
+            <ErrorText message={`Enter a page from 1 to ${pages}. Still showing page ${page}.`} />
+          )}
+          <Editor
+            key={`${page}:${rotation}`}
+            {...{ source, page, rotation, disabled, onChange }}
+            name={file.name}
+          />
+        </>
+      )}
     </>
   );
 }

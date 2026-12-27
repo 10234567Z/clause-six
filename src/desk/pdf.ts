@@ -89,13 +89,14 @@ export async function drawPage(
   rotation: number,
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
+  targetScale = 3,
 ) {
   if ("getPage" in content) {
     const page = await content.getPage(pageNumber);
     signal.throwIfAborted();
     const base = page.getViewport({ scale: 1 });
     const viewport = page.getViewport({
-      scale: scaleFor(base.width, base.height, 3),
+      scale: scaleFor(base.width, base.height, targetScale),
       rotation: (page.rotate + rotation) % 360,
     });
     canvas.width = Math.ceil(viewport.width);

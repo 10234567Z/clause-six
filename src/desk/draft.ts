@@ -14,7 +14,7 @@ export const amounts = ["one", "two", "three"] as const;
 export type RuleKey = (typeof ruleKeys)[number];
 export type Entry = "gross" | "completion";
 export type Target = RuleKey | Entry;
-export type Field = Target | "year" | "millions";
+export type Field = Target | "year" | "millions" | "submissionEnd";
 type FieldSpec = { title: string; task: Task; question: string; target: Target };
 export const questions: Record<Field, FieldSpec> = {
   gross: {
@@ -45,6 +45,12 @@ export const questions: Record<Field, FieldSpec> = {
     title: "Last day to submit",
     task: "date",
     question: "What is the last date for online submission of bids?",
+    target: "deadline",
+  },
+  submissionEnd: {
+    title: "End of submission period",
+    task: "date",
+    question: "What is the submission end date shown after 'to'?",
     target: "deadline",
   },
   years: {

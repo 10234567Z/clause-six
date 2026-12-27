@@ -266,6 +266,49 @@
   margin: 8px 0;
   color: var(--orange);
 }
+.cited {
+  margin: 12px 0;
+  padding: 13px 14px;
+  border-radius: 7px;
+  background: #eff4eb;
+  color: var(--muted);
+}
+.cited strong,
+.cited > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+}
+.cited p {
+  margin: 6px 0 9px;
+}
+.cited > div {
+  flex-wrap: wrap;
+}
+.cited button {
+  background: var(--white);
+  border: 1px solid #becfc0;
+  font-size: 0.84rem;
+}
+.cited button[aria-pressed="true"] {
+  border-color: var(--green);
+}
+.preview figcaption {
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+.preview canvas {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.preview p {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
 @media (pointer: coarse) {
   .root button {
     min-width: 39px;
