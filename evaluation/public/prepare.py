@@ -15,13 +15,21 @@ from PIL import Image
 
 
 SAMPLE = Path(__file__).with_name("sample.json")
+CHECKOUT = Path(__file__).resolve().parents[2]
 EXCLUDED = {"nu-39", "nu-3297"}  # See README for the manual screen.
+
+
+def private_path(path, option):
+    resolved = path.resolve()
+    if not path.is_absolute() or resolved.is_relative_to(CHECKOUT):
+        raise ValueError(f"{option} must be an absolute path outside the checkout")
+    return resolved
 
 
 def source(spec, cache, task):
     parquet = spec["parquets"][task]
     filename, expected = parquet["file"], parquet["sha256"]
-    path = cache / filename
+    path = private_path(cache / filename, "--cache entry")
     if path.exists():
         data = path.read_bytes()
     else:
@@ -84,7 +92,14 @@ def build(spec, cache):
 
 
 def prepare(out, cache):
+    out = private_path(out, "--out")
+    cache = private_path(cache, "--cache")
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise ValueError("--out must be an empty or new directory")
     spec = json.loads(SAMPLE.read_bytes())
+    # Check both entries before downloading either split.
+    for parquet in spec["parquets"].values():
+        private_path(cache / parquet["file"], "--cache entry")
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     inputs, labels, images = build(spec, cache)
     if labels != spec["labels"] or sha256(inputs).hexdigest() != spec["inputsSha256"]:
@@ -106,7 +121,11 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True, help="absolute path to an empty or new directory")
     parser.add_argument("--cache", type=Path, help="directory for verified Parquet files")
     args = parser.parse_args()
-    if not args.out.is_absolute() or (args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir()))):
-        parser.error("--out must be an absolute path to an empty or new directory")
-    with TemporaryDirectory() as tmp:
-        prepare(args.out, args.cache or Path(tmp))
+    try:
+        if args.cache is None:
+            with TemporaryDirectory() as tmp:
+                prepare(args.out, Path(tmp))
+        else:
+            prepare(args.out, args.cache)
+    except ValueError as error:
+        parser.error(str(error))

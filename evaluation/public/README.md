@@ -56,8 +56,10 @@ python evaluation/public/prepare.py --out "$HOME/clause-six-eval/public" \
 TABLEVQA_CACHE="$HOME/.cache/clause-six/tablevqa" python -m unittest discover -s evaluation/public -v
 ```
 
-Use a new or empty **absolute** output directory outside the repository. Keep
-the cache and outputs private. `--cache` names a directory containing the
+Use a new or empty output directory. Both `--out` and any supplied `--cache`
+must be **absolute paths outside the checkout**. The builder resolves symlinks
+and checks the individual Parquet paths too. Keep the cache and outputs
+private. `--cache` names a directory containing the
 original Parquet filenames in `sample.json`. Missing files are fetched from
 the pinned Hugging Face revision; omit `--cache` to use a temporary download
 directory. A corrupt cache entry aborts the run; remove that entry to fetch
@@ -110,4 +112,10 @@ derive for these splits from [TabFact](https://github.com/wenhuchen/Table-Fact-C
 and [WikiTableQuestions](https://ppasupat.github.io/WikiTableQuestions/).
 This repository publishes a selected, reordered label manifest with new
 IDs and checksums. It omits the question text, table contents and images.
-Respect applicable upstream rights when using the original data.
+The `license` field in `sample.json` records the **benchmark card** declaration.
+The [TabFact dataset](https://tabfact.github.io/about.html) states CC BY 4.0.
+Panupong Pasupat and Percy Liang’s [WikiTableQuestions](https://github.com/ppasupat/WikiTableQuestions/blob/master/LICENSE)
+uses [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). To the
+extent the VWTQ_SYN portion of the label manifest adapts covered material,
+it is shared under CC BY-SA 4.0. Check the rights for underlying Wikipedia
+content before redistribution. See [sources and licenses](../../THIRD_PARTY.md).

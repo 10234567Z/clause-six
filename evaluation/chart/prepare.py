@@ -10,6 +10,7 @@ from urllib.request import urlopen
 import duckdb
 from PIL import Image
 
+CHECKOUT = Path(__file__).resolve().parents[2]
 REVISION = "af8b6f5c08c95085271561c2a3f9d15f2b5a9031"
 SHA = "84889bae30aaf6e24ff899e1604221606c0b65e658b6c70a7d02c79f50fc87df"
 PIXELS = "8779cdcd9a19740a3486f13ae629044d4a5241fba06f236ca490b425901631ea"
@@ -18,9 +19,17 @@ VALUES = (682, 922, 1250, 1270, 1276, 1338, 1341, 1351, 1355, 1365, 1372, 1446, 
           1552, 1568, 1643, 1661)
 
 
+def private_path(path, option):
+    resolved = path.resolve()
+    if not path.is_absolute() or resolved.is_relative_to(CHECKOUT):
+        raise ValueError(f"{option} must be an absolute path outside the checkout")
+    return resolved
+
+
 def raw(cache):
+    cache = private_path(cache, "--cache")
+    path = private_path(cache / "test.parquet", "--cache entry")
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
-    path = cache / "test.parquet"
     if path.exists():
         data = path.read_bytes()
     else:
@@ -35,12 +44,16 @@ def raw(cache):
 
 
 def prepare(out, cache):
+    out = private_path(out, "--out")
+    if out.exists():
+        raise ValueError("--out must be a new directory")
+    parquet = raw(cache)
     rows = duckdb.connect().execute(f"""
         SELECT file_row_number, imgname, query, label, type, image
         FROM read_parquet(?, file_row_number=true)
         WHERE file_row_number IN {YEARS + VALUES}
         ORDER BY file_row_number
-    """, [str(raw(cache))]).fetchall()
+    """, [str(parquet)]).fetchall()
     if len(rows) != 28 or sha256(b"".join(row[-1] for row in rows)).hexdigest() != PIXELS:
         raise ValueError("ChartQA selection changed")
     out.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -72,6 +85,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--cache", required=True, type=Path)
     args = parser.parse_args()
-    if not args.out.is_absolute() or args.out.exists():
-        parser.error("Use a fresh absolute path outside the repository")
-    prepare(args.out, args.cache)
+    try:
+        prepare(args.out, args.cache)
+    except ValueError as error:
+        parser.error(str(error))

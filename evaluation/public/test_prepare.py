@@ -7,10 +7,32 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-import prepare
+from evaluation.public import prepare
 
 
 class PreparationTests(unittest.TestCase):
+    def test_private_directories(self):
+        self.assertEqual(prepare.CHECKOUT, Path(__file__).resolve().parents[2])
+        with TemporaryDirectory() as tmp, patch.object(prepare, "urlopen", side_effect=AssertionError):
+            root = Path(tmp)
+            link = root / "link"
+            link.symlink_to(prepare.CHECKOUT, target_is_directory=True)
+            for path in (Path("relative"), prepare.CHECKOUT, link, link / "missing" / "child"):
+                with self.subTest(path=path):
+                    with self.assertRaisesRegex(ValueError, "--out.*outside"):
+                        prepare.prepare(path, root / "cache")
+                    with self.assertRaisesRegex(ValueError, "--cache.*outside"):
+                        prepare.prepare(root / "output", path)
+            self.assertEqual(list(root.iterdir()), [link])
+
+    def test_second_cache_link_checked_before_first_download(self):
+        filename = json.loads(prepare.SAMPLE.read_bytes())["parquets"]["number"]["file"]
+        with TemporaryDirectory() as tmp, patch.object(prepare, "urlopen", side_effect=AssertionError):
+            root = Path(tmp)
+            (root / filename).symlink_to(prepare.CHECKOUT / filename)
+            with self.assertRaisesRegex(ValueError, "--cache entry.*outside"):
+                prepare.prepare(root / "out", root)
+
     def test_frozen_sample(self):
         rows = json.loads(prepare.SAMPLE.read_bytes())["labels"]
         self.assertEqual(len(rows), 72)
