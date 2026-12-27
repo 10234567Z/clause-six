@@ -451,7 +451,7 @@ export function decide(draft: Draft, observations: readonly Observation[] = []):
     const observation = ref === undefined ? undefined : log.get(ref);
     if (!distinctAmount(molvan, ref, observation))
       return decline(
-        `Work ${i + 1}: this amount selection overlaps one already linked to another work. Select each amount separately or remove the duplicate.`,
+        `Work ${i + 1}: this amount selection overlaps one already linked to another work. Select separate rows without shared pixels or remove the duplicate.`,
       );
   }
   const unconfirmed = sourceChecks(draft, observations).find((check) => !check.approved);

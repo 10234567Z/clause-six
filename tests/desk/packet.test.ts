@@ -321,6 +321,22 @@ test("a renamed or quarter-turned selection cannot count as the value of two dif
   const r = packet(d, [one, two], one.timestamp);
   assert.equal(r.result.status, "abstain");
   assert.match(r.result.reason, /already linked/);
+  // A single 30 lakh work falls short. Counting it as two would pass.
+  const single = decide({ ...d, works: d.works.slice(0, 1) }, [one]).result;
+  assert(single.status === "accept" && !single.meets);
+  for (const shift of [15, 85, 99, 100]) {
+    // Shift vertically in the original (x goes left on the rotated page).
+    two.source.box = [580 - shift, 10, 680 - shift, 210];
+    const report = packet(d, [one, two], one.timestamp);
+    if (shift < 100) {
+      assert.equal(report.input, null);
+      assert.equal(report.result.status, "abstain");
+      assert.match(report.result.reason, /overlaps/);
+    } else {
+      assert(report.result.status === "accept" && report.result.meets);
+    }
+  }
+  two.source.box = [580, 10, 680, 210];
   two.source.page = 2;
   const valid = decide(d, [one, two]);
   assert.equal(valid.result.status, "accept");

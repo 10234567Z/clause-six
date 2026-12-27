@@ -35,17 +35,16 @@ function unrotate({ pageSize, rotation, box }: Region) {
   return { l: l / width, t: t / height, r: r / width, b: b / height };
 }
 
-/** The PDF shortcut and hand selection render at different scales. Compare
- * page fractions after reversing rotation. Require separate, specific crops
- * if one selection covers at least 90% of the other, even after renaming. */
-function covers(a: Region, b: Region) {
+/** A small shared strip can contain a complete printed amount. For different
+ * works require disjoint value areas on the same page. Compare page fractions
+ * after reversing rotation so two adjacent areas may still share an edge. */
+function overlaps(a: Region, b: Region) {
   if (a.page !== b.page || a.sha256 !== b.sha256) return false;
   const x = unrotate(a),
     y = unrotate(b);
   const w = Math.min(x.r, y.r) - Math.max(x.l, y.l);
   const h = Math.min(x.b, y.b) - Math.max(x.t, y.t);
-  const smaller = Math.min((x.r - x.l) * (x.b - x.t), (y.r - y.l) * (y.b - y.t));
-  return w > 0 && h > 0 && w * h >= 0.9 * smaller;
+  return w > 0 && h > 0;
 }
 
 /** Registration is directional: a tiny selection inside a single digit
@@ -101,7 +100,7 @@ export function amountSelections() {
       if (inkExtent(observation.source, molvanAmount) !== "none") areas.push(molvanAmount);
       if (observation.run?.rgbSha256) ids.push(`rgb:${observation.run.rgbSha256}`);
     }
-    if (ids.some((key) => matched.has(key)) || areas.some((a) => prior.some((b) => covers(a, b))))
+    if (ids.some((key) => matched.has(key)) || areas.some((a) => prior.some((b) => overlaps(a, b))))
       return false;
     prior.push(...areas);
     for (const key of ids) matched.add(key);
