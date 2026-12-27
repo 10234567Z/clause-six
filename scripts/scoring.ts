@@ -81,6 +81,39 @@ export function factPairs(rows: Trial[]) {
   });
 }
 
+/** Both questions have to clear their gates. An abstention in either cell
+ * leaves the row incomplete. All declined rows form part of manual load. */
+export function filingPairs(rows: Trial[]) {
+  const groups = [...Map.groupBy(rows, (t) => t.label.group).values()];
+  if (
+    groups.some(
+      ([a, b, ...rest]) =>
+        !a || !b || rest.length || a.task !== "decimal" || b.task !== "year" || a.sha256 !== b.sha256,
+    )
+  )
+    throw Error("Missing or mismatched filing pair");
+  return grid.map((gate) => {
+    const outcomes = groups.map(([a, b]) => {
+      const x = field(a, gate),
+        y = field(b, gate);
+      const status =
+        x.status === "abstain" || y.status === "abstain"
+          ? "abstain"
+          : x.status === "review" || y.status === "review"
+            ? "review"
+            : "accept";
+      return { status, wrong: x.wrong || y.wrong, unsupported: false } as Selection;
+    });
+    return {
+      gate,
+      ...metrics(outcomes),
+      failures: groups
+        .filter((_, i) => outcomes[i].status === "accept" && outcomes[i].wrong)
+        .map(([a]) => a.label.group),
+    };
+  });
+}
+
 const tender: Tender = {
   asOf: "2026-01-31",
   lookbackYears: 7,

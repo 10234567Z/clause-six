@@ -14,5 +14,12 @@ python3 -Bs evaluation/public/prepare.py --out "$run/public" --cache "$cache/par
 python3 -Bs evaluation/chart/prepare.py --out "$run/chart" --cache "$cache/chartqa"
 python3 -Bs evaluation/stress/prepare.py --out "$run/stress"
 python3 -Bs evaluation/stress/check.py "$run/stress"
+python3 -Bs evaluation/holdout/prepare.py --out "$run/holdout"
+python3 -Bs evaluation/holdout/check.py "$run/holdout"
+if [ -n "${CLAUSE_SIX_RECORDS:-}" ]; then
+    python3 -Bs evaluation/filing/prepare.py --out "$run/filing" --supplied "$CLAUSE_SIX_RECORDS"
+else
+    python3 -Bs evaluation/filing/prepare.py --out "$run/filing"
+fi
 node scripts/benchmark.ts "$run"
 node scripts/score.ts "$run"

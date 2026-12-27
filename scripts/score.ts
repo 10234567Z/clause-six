@@ -1,56 +1,25 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { minMargin } from "../src/reading/protocol.ts";
-import { type RecordRow, lines } from "./infer.ts";
-import { inputsFor, trace } from "./traces.ts";
-import { type Trial, type Label, field, sweep, factPairs, decisionStudy } from "./scoring.ts";
+import { fieldGap } from "../src/reading/protocol.ts";
+import { subsets } from "./traces.ts";
+import { trials } from "./trials.ts";
+import { type Trial, field, sweep, factPairs, filingPairs, decisionStudy } from "./scoring.ts";
 
 const [root = "evidence", scope = "all"] = process.argv.slice(2);
-if (!["public", "stress", "chart", "all"].includes(scope)) throw Error("Invalid scope");
+if (![...subsets, "all"].includes(scope)) throw Error("Invalid scope");
 const read = (f: string) => readFileSync(f, "utf8");
-const sample = JSON.parse(read("evaluation/public/sample.json"));
-const hashes = {
-  ...JSON.parse(read("evaluation/public/prompts.json")),
-  ...JSON.parse(read("evaluation/chart/prompts.json")),
-};
 const data: Record<string, unknown> = {};
-function load(name: "public" | "stress" | "chart") {
-  const rows = lines<RecordRow>(read(join(root, name, "predictions.jsonl")));
-  const labels: Label[] =
-    name === "public" ? sample.labels : lines<Label>(read(`evaluation/${name}/labels.jsonl`));
-  const stress = name === "stress" ? inputsFor("evaluation", "stress") : null;
-  const source = root === "evidence" ? null : inputsFor(root, name);
-  if (rows.length !== labels.length || (source && source.length !== labels.length))
-    throw Error(`Trace incomplete for ${name}`);
-  return rows.map((r, i): Trial => {
-    const label = labels[i];
-    const task =
-      name === "stress"
-        ? "rupees"
-        : name === "chart"
-          ? "chart"
-          : label.id.startsWith("fact-")
-            ? "fact"
-            : "number";
-    trace(
-      r,
-      stress?.[i] ?? { id: label.id, task, sha256: label.group, promptHash: hashes[label.id] },
-      rows[i - 1]?.sha256,
-    );
-    if (r.id !== label.id || r.task !== task) throw Error("Label mismatch: " + r.id);
-    if (source) trace(r, source[i], rows[i - 1]?.sha256);
-    return { ...r, label };
-  });
-}
 function show(name: string, rows: Trial[]) {
   const scores = sweep(rows);
   data[name] = scores;
   console.log(name);
   console.table(scores.map(({ failures: _, ...summary }) => summary));
   data[name + "ById"] = rows.map((t) => {
-    const result = field(t, minMargin);
+    const gate = fieldGap(t.task);
+    const result = field(t, gate);
     return {
       id: t.id,
+      gate,
       source: t.label.sourceId ?? t.label.transformation,
       expected: t.label.answer,
       raw: t.reads.map((r) => r.text),
@@ -60,7 +29,7 @@ function show(name: string, rows: Trial[]) {
   });
 }
 if (scope === "all" || scope === "public") {
-  const items = load("public");
+  const items = trials(root, "public");
   const facts = items.filter((i) => i.task === "fact");
   show("fact", facts);
   show(
@@ -70,22 +39,43 @@ if (scope === "all" || scope === "public") {
   data.pairs = factPairs(facts);
 }
 if (scope === "all" || scope === "chart") {
-  const items = load("chart");
+  const items = trials(root, "chart");
   show("chart", items);
   data.chartGroups = Object.fromEntries(
     ["year", "quantity"].map((k) => [k, sweep(items.filter((i) => i.label.variant === k))]),
   );
 }
-if (scope === "all" || scope === "stress") {
-  const items = load("stress");
-  show("rupees", items);
-  data.conditions = Object.fromEntries(
+for (const name of ["stress", "holdout"] as const) {
+  if (scope !== "all" && scope !== name) continue;
+  const items = trials(root, name);
+  show(name === "stress" ? "rupees" : "holdout", items);
+  data[name === "stress" ? "conditions" : "holdoutConditions"] = Object.fromEntries(
     [...Map.groupBy(items, (i) => i.label.variant)].map(([k, rows]) => [k, sweep(rows)]),
   );
+  if (name === "holdout") {
+    data.holdoutVisible = sweep(items.filter((i) => !i.label.occluded));
+    data.holdoutErased = sweep(items.filter((i) => i.label.occluded));
+    continue;
+  }
   const decisions = decisionStudy(items);
   data.decisions = decisions;
   console.log("Experience · 368 correlated calculations, eight underlying works");
   console.table(decisions.map(({ failures: _, ...m }) => m));
+}
+if (scope === "all" || scope === "filing") {
+  const items = trials(root, "filing");
+  show(
+    "millions",
+    items.filter((t) => t.task === "decimal"),
+  );
+  show(
+    "years",
+    items.filter((t) => t.task === "year"),
+  );
+  const paired = filingPairs(items);
+  data.filingPairs = paired;
+  console.log("Filing · both fields on the same row");
+  console.table(paired.map(({ failures: _, ...m }) => m));
 }
 const report = JSON.stringify(data, null, 2) + "\n";
 if (root === "evidence") {
