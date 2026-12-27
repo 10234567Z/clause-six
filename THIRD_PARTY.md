@@ -71,6 +71,10 @@ pypdfium2 with PDFium; their wheels carry separate licenses and notices.
   and two BARC Tarapur tenders. The case publishes factual values, calculations
   and references. The original PDFs and page images remain with their
   publishers. Public access does not establish a redistribution license.
+- **Goa electricity works.** The [completion date study](evaluation/dates/README.md)
+  uses factual dates and page coordinates from the Goa Legislative Assembly’s
+  scanned record bundle. The builder downloads the original from the issuer
+  for local preparation. The repository and site exclude scans and crops.
 - **TableVQA-Bench.** Yoonsik Kim, Moonbin Yim and Ka Yeon Song (2024),
   [TableVQA-Bench](https://arxiv.org/abs/2404.19205). The
   [pinned dataset card](https://huggingface.co/datasets/terryoo/TableVQA-Bench/blob/17e291af2b1cbc9340509a0412a6f1c05b0a76b5/README.md)
