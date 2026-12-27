@@ -57,6 +57,52 @@ test("Escape while panning protects the current unlinked transcription", async (
   await expect(entry).toHaveValue("500000");
 });
 
+test("taps, cancelled drags and a lost pointer keep the original pixels and entry", async ({
+  page,
+}) => {
+  const editor = await twoPages(page);
+  await page.getByLabel("Field to read").selectOption("millions");
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await entry.fill("3.98");
+  const selection = editor.locator('[data-mode="move"]');
+  const description = await editor.getAttribute("aria-describedby");
+  const position = page.locator(`[id="${description!.split(" ")[1]}"]`);
+  const original = await position.textContent();
+  expect(original).toMatch(/Left \d+, top \d+/);
+  const dialogs: string[] = [];
+  page.on("dialog", async (d) => {
+    dialogs.push(d.message());
+    await d.dismiss();
+  });
+  await selection.click();
+  await editor.click({ position: { x: 5, y: 5 } });
+  await expect(page.getByText(/Drag a larger rectangle/)).toBeVisible();
+  for (const via of ["escape", "release"]) {
+    await selection.hover();
+    const r = (await selection.boundingBox())!;
+    await page.mouse.down();
+    await page.mouse.move(r.x + 16, r.y + 16);
+    await expect(page.locator("div[inert] input").first()).toHaveValue("3.98");
+    if (via === "escape") await page.keyboard.press("Escape");
+    else {
+      await editor.evaluate((el) => el.releasePointerCapture(1));
+      await page.mouse.move(r.x + 20, r.y + 18);
+    }
+    await page.mouse.up();
+    await expect(position).toHaveText(original!);
+    await expect(entry).toHaveValue("3.98");
+    await expect(page.getByLabel("Field to read")).toHaveValue("millions");
+  }
+  expect(dialogs).toEqual([]);
+  await page.getByRole("button", { name: "Link ₹39,80,000" }).click();
+  const linked = page.getByRole("status").filter({ hasText: "applied · Work 1 · source 1" });
+  await selection.click();
+  await expect(linked).toBeVisible();
+  await editor.press("ArrowRight");
+  await expect(linked).toHaveCount(0);
+  await expect(position).not.toHaveText(original!);
+});
+
 test("linking terms across pages in a bundle requires checking the notice and revision", async ({
   page,
 }) => {

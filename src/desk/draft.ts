@@ -193,6 +193,14 @@ export function isWork(key: Target): key is Entry {
   return key === "gross" || key === "completion";
 }
 
+/** The default work label is reproducible from the linked source. */
+export function sourceReference({ name, page }: Pick<Observation["source"], "name" | "page">) {
+  return `${name} · p. ${page}`
+    .replace(/[\p{C}<>]/gu, "")
+    .trim()
+    .slice(0, 230);
+}
+
 /** The notices provide the annual rate, without specifying a partial-year method. */
 export function partialYearRule({ convention, notice }: Draft) {
   if (convention === "both")

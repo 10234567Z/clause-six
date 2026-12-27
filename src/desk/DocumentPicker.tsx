@@ -36,6 +36,7 @@ export type Crop = {
 };
 type Props = {
   onChange: (value: Crop | null, mode?: "adjust") => void;
+  onEditing: (active: boolean) => void;
   disabled: boolean;
   canReplace: () => boolean;
 };
@@ -49,7 +50,7 @@ type Drag = {
   original: Box | null;
 };
 
-export function DocumentPicker({ onChange, disabled, canReplace }: Props) {
+export function DocumentPicker({ onChange, onEditing, disabled, canReplace }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [item, setItem] = useState<{ file: File | null; id: number }>({ file: null, id: 0 });
   const [dragging, setDragging] = useState(false);
@@ -125,7 +126,7 @@ export function DocumentPicker({ onChange, disabled, canReplace }: Props) {
               <X />
             </button>
           </div>
-          <Document key={item.id} file={item.file} {...{ disabled, onChange, canReplace }} />
+          <Document key={item.id} file={item.file} {...{ disabled, onChange, onEditing, canReplace }} />
         </>
       )}
       {error && <ErrorText message={error} />}
@@ -152,7 +153,7 @@ function Loading({ label }: { label: string }) {
   );
 }
 
-function Document({ file, disabled, onChange, canReplace }: Props & { file: File }) {
+function Document({ file, disabled, onChange, onEditing, canReplace }: Props & { file: File }) {
   const [source, setSource] = useState<Source>();
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
@@ -280,7 +281,7 @@ function Document({ file, disabled, onChange, canReplace }: Props & { file: File
           )}
           <Editor
             key={`${page}:${rotation}`}
-            {...{ source, page, rotation, disabled, onChange, canReplace }}
+            {...{ source, page, rotation, disabled, onChange, onEditing, canReplace }}
             name={file.name}
           />
         </>
@@ -306,6 +307,7 @@ function Editor({
   rotation,
   name,
   onChange,
+  onEditing,
   disabled,
   canReplace,
 }: Props & { source: Source; page: number; rotation: number; name: string }) {
@@ -317,9 +319,12 @@ function Editor({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [box, setBox] = useState<Box | null>(null);
+  const [preview, setPreview] = useState<Box | null>(null);
+  const outline = preview ?? box;
   const [zoom, setZoom] = useState(0);
-  const [pan, setPan] = useState(false);
+  const [pan, setPan] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const helpId = useId();
+  const selectionId = useId();
   useEffect(() => {
     const controller = new AbortController();
     const el = canvas.current!;
@@ -337,45 +342,44 @@ function Editor({
     };
   }, [source, page, rotation]);
 
-  function commit(next: Box | null, mode?: "adjust") {
-    // Only a selection drag clears the previous entry on pointer down.
-    // A pan can still have an unlinked transcription when Escape is pressed.
-    if ((!drag.current || drag.current.mode === "pan") && !canReplace()) return;
+  // A drag only previews the next rectangle. Keep the linked pixels and any
+  // reading intact until a different, usable selection has been confirmed.
+  function cancelDrag() {
     drag.current = null;
+    setPreview(null);
+    onEditing(false);
+  }
+  function commit(next: Box | null, mode?: "adjust") {
+    cancelDrag();
     setNotice("");
+    if (next && box && next.every((v, i) => v === box[i])) return false;
     if (next) {
       const [left, top, right, bottom] = next;
       const width = right - left,
         height = bottom - top;
-      if (width >= 2 && height >= 2) {
-        let rgba: Uint8ClampedArray | undefined;
-        try {
-          rgba = canvas.current!.getContext("2d")!.getImageData(left, top, width, height).data;
-        } catch {
-          setNotice("Couldn’t read these pixels. Try a smaller selection.");
-        }
-        if (rgba) {
-          setBox(next);
-          onChange(
-            {
-              rgba,
-              width,
-              height,
-              page,
-              rotation,
-              name,
-              sha256: source.sha256,
-              box: next,
-              pageSize: size,
-            },
-            mode,
-          );
-          return;
-        }
-      } else setNotice("Drag a larger rectangle around the field.");
+      if (width < 2 || height < 2) {
+        setNotice("Drag a larger rectangle around the field.");
+        return false;
+      }
+      if (!canReplace()) return false;
+      let rgba: Uint8ClampedArray;
+      try {
+        rgba = canvas.current!.getContext("2d")!.getImageData(left, top, width, height).data;
+      } catch {
+        setNotice("Couldn’t read these pixels. Try a smaller selection.");
+        return false;
+      }
+      setBox(next);
+      onChange(
+        { rgba, width, height, page, rotation, name, sha256: source.sha256, box: next, pageSize: size },
+        mode,
+      );
+      return true;
     }
+    if (!box || !canReplace()) return false;
     setBox(null);
     onChange(null);
+    return true;
   }
   function point(e: PointerEvent) {
     const rect = canvas.current!.getBoundingClientRect();
@@ -386,7 +390,8 @@ function Editor({
   }
   function start(e: PointerEvent<HTMLDivElement>) {
     if (disabled || drag.current || e.button !== 0 || !e.isPrimary) return;
-    if (!pan && !canReplace()) return;
+    // Native touch scrolling can continue from the document to the outer page.
+    if (pan && e.pointerType === "touch") return;
     e.currentTarget.focus({ preventScroll: true });
     e.currentTarget.setPointerCapture(e.pointerId);
     if (pan) {
@@ -403,8 +408,7 @@ function Editor({
     const mode = ((e.target as HTMLElement).dataset.mode as Drag["mode"]) || "draw";
     drag.current = { id: e.pointerId, x, y, mode, original: box };
     setNotice("");
-    onChange(null, mode === "draw" ? undefined : "adjust");
-    if (mode === "draw") setBox([x, y, x, y]);
+    onEditing(true);
   }
   function update(e: PointerEvent, end = false) {
     const d = drag.current;
@@ -431,7 +435,7 @@ function Editor({
             );
     }
     if (end) commit(next, d.mode === "draw" ? undefined : "adjust");
-    else setBox(next);
+    else setPreview(next);
   }
   function magnify(index: number) {
     const frame = scroll.current!;
@@ -459,7 +463,7 @@ function Editor({
       <div hidden={!w}>
         <p className={styles.tip}>
           {pan
-            ? "Drag to move the page. Switch to Select area to crop."
+            ? "Scroll the page or drag to pan. Choose Select area to crop."
             : "Drag tightly around one field, including its heading."}
         </p>
         <div className={styles.tools}>
@@ -472,6 +476,7 @@ function Editor({
             onClick={() => setPan(false)}
           >
             <CropIcon />
+            <span>Select</span>
           </button>
           <button
             type="button"
@@ -482,6 +487,7 @@ function Editor({
             onClick={() => setPan(true)}
           >
             <Hand />
+            <span>Pan</span>
           </button>
           <button
             type="button"
@@ -495,7 +501,7 @@ function Editor({
           </button>
           <button
             type="button"
-            aria-label="Fit page width"
+            aria-label={`Fit page width · ${levels[zoom]}%`}
             title="Fit width"
             onClick={() => magnify(0)}
           >
@@ -516,7 +522,7 @@ function Editor({
             role="group"
             tabIndex={disabled ? -1 : 0}
             aria-label={`Page ${page} crop editor`}
-            aria-describedby={helpId}
+            aria-describedby={`${helpId} ${selectionId}`}
             data-pan={pan}
             data-disabled={disabled}
             className={styles.stage}
@@ -525,17 +531,17 @@ function Editor({
             onPointerMove={(e) => update(e)}
             onPointerUp={(e) => update(e, true)}
             onLostPointerCapture={(e) => {
-              const d = drag.current;
-              if (d?.id === e.pointerId) {
-                drag.current = null;
-                if (d.mode !== "pan") commit(d.original, "adjust");
-              }
+              if (drag.current?.id === e.pointerId) cancelDrag();
+            }}
+            onPointerCancel={(e) => {
+              if (drag.current?.id === e.pointerId) cancelDrag();
             }}
             onKeyDown={(e) => {
               if (disabled) return;
               if (e.key === "Escape") {
                 e.preventDefault();
-                commit(null);
+                if (drag.current && drag.current.mode !== "pan") cancelDrag();
+                else commit(null);
                 return;
               }
               if (drag.current) return;
@@ -565,7 +571,7 @@ function Editor({
               const next: Box = e.shiftKey
                 ? [l, t, Math.max(l + 2, clamp(r + dx, w)), Math.max(t + 2, clamp(b + dy, h))]
                 : moved(box, dx, dy, w, h);
-              commit(next, "adjust");
+              if (!commit(next, "adjust")) return;
               const frame = scroll.current!;
               const rect = canvas.current!.getBoundingClientRect();
               const bounds = frame.getBoundingClientRect();
@@ -578,16 +584,20 @@ function Editor({
               );
             }}
           >
-            <canvas ref={canvas} />
-            {box && (
+            <canvas
+              ref={canvas}
+              role="img"
+              aria-label={`Page ${page}, ${w} by ${h} pixels, rotated ${rotation} degrees. Use the original to verify the text.`}
+            />
+            {outline && (
               <div
                 data-mode="move"
                 className={styles.selection}
                 style={{
-                  left: `${(box[0] / w) * 100}%`,
-                  top: `${(box[1] / h) * 100}%`,
-                  width: `${((box[2] - box[0]) / w) * 100}%`,
-                  height: `${((box[3] - box[1]) / h) * 100}%`,
+                  left: `${(outline[0] / w) * 100}%`,
+                  top: `${(outline[1] / h) * 100}%`,
+                  width: `${((outline[2] - outline[0]) / w) * 100}%`,
+                  height: `${((outline[3] - outline[1]) / h) * 100}%`,
                 }}
               >
                 {["nw", "ne", "se", "sw"].map((mode) => (
@@ -597,10 +607,15 @@ function Editor({
             )}
           </div>
         </div>
+        <span className="sr" id={selectionId} aria-live="polite" aria-atomic="true">
+          {box
+            ? `Selection: ${box[2] - box[0]} by ${box[3] - box[1]} pixels. Left ${box[0]}, top ${box[1]}.`
+            : "No selection."}
+        </span>
         <div className={styles.status}>
           <span>
-            {box
-              ? `${box[2] - box[0]} × ${box[3] - box[1]} px`
+            {outline
+              ? `${outline[2] - outline[0]} × ${outline[3] - outline[1]} px`
               : pan
                 ? "Drag to pan"
                 : "No area selected"}

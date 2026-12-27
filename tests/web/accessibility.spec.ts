@@ -1,25 +1,89 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function checkPage(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    violations.map(({ id, nodes }) => ({
+      id,
+      issues: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+    })),
+  ).toEqual([]);
+}
 
 for (const route of ["./", "case/", "review/", "evaluation/"]) {
   test(`WCAG A/AA checks: ${route}`, async ({ page }) => {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(
-      violations.map(({ id, nodes }) => ({
-        id,
-        issues: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
-      })),
-    ).toEqual([]);
+    await checkPage(page);
   });
 }
 
 test.describe("narrow touch screen", () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+
+  test("touch scroll leaves the crop alone until Select, and setup remains accessible", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("review/");
+    await page.locator('input[accept*="pdf"]').setInputFiles("public/stress/work-02-clean.png");
+    const editor = page.getByRole("group", { name: "Page 1 crop editor" });
+    await expect(editor.getByRole("img")).toHaveAccessibleName(/Page 1, \d+ by \d+ pixels/);
+    const pan = page.getByRole("button", { name: "Pan page" });
+    await expect(pan).toHaveAttribute("aria-pressed", "true");
+    const touch = await context.newCDPSession(page);
+    const swipe = async (select = false) => {
+      await editor.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await expect(pan).toHaveAttribute("aria-pressed", String(!select));
+      const r = (await editor.boundingBox())!;
+      const movement =
+        !select &&
+        (await page.evaluateHandle(() => {
+          const start = window.scrollY;
+          return {
+            finished: new Promise<number>((resolve) => {
+              function finish() {
+                if (window.scrollY === start) return;
+                document.removeEventListener("scrollend", finish);
+                resolve(window.scrollY - start);
+              }
+              document.addEventListener("scrollend", finish);
+            }),
+          };
+        }));
+      const point = (f: number) => [
+        { x: r.x + r.width * (select ? 0.2 + f / 2 : 0.5), y: r.y + r.height * (0.8 - f * 0.6) },
+      ];
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(0) });
+      for (let i = 1; i <= 6; i++) {
+        await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(i / 6) });
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      // The first tap during a fling stops momentum instead of activating a button.
+      if (movement) expect(await movement.evaluate((m) => m.finished)).toBeGreaterThan(0);
+    };
+    await swipe();
+    await expect(page.getByLabel("Field to read")).toHaveCount(0);
+    await page.getByRole("button", { name: "Select area" }).tap();
+    await swipe(true);
+    await expect(page.getByLabel("Field to read")).toHaveValue("gross");
+    await expect(editor).toHaveAccessibleDescription(
+      /Selection: \d+ by \d+ pixels\. Left \d+, top \d+/,
+    );
+    const before = await page.getByText(/^\d+ × \d+ px$/).innerText();
+    await checkPage(page);
+    await pan.tap();
+    await swipe();
+    await expect(page.getByText(before, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Set up Patram to read" }).tap();
+    await expect(page.getByRole("button", { name: "Select local files" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await checkPage(page);
+  });
 
   test("menu, case, and populated desk fit the viewport", async ({ page }) => {
     const fits = async () => {

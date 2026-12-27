@@ -18,6 +18,7 @@ import {
   liveProposal,
   questions,
   ruleKeys,
+  sourceReference,
   type Cell,
   type Draft,
   type Field,
@@ -58,6 +59,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
   const reader = usePatram();
   const [setup, setSetup] = useState(false);
   const [crop, select] = useState<Crop | null>(null);
+  const [editing, setEditing] = useState(false);
   const [field, setField] = useState<Field>("gross");
   const [record, choose] = useState(works[0].key);
   const [entry, type] = useState("");
@@ -102,21 +104,29 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
   function discardEntry() {
     return !pending || window.confirm("Discard the unlinked transcription for this selection?");
   }
+  function canReplace() {
+    if (pending) return discardEntry();
+    return (
+      !current?.run ||
+      linked ||
+      window.confirm("Clear this proposal? The reading stays in the source log.")
+    );
+  }
   function run() {
-    if (!crop || blocked || missingWork) return;
+    if (!crop || editing || blocked || missingWork) return;
     if (reader.state !== "ready") {
       setSetup(true);
       document.getElementById("model")?.scrollIntoView({ block: "center" });
       return;
     }
-    if (!discardEntry()) return;
+    if (!canReplace()) return;
     reset();
     reader.read(crop, field, (result) => {
       setCurrent(remember(crop, field, result));
     });
   }
   function apply(kind: "patram" | "verified" | "open") {
-    if (!crop || blocked || missingWork) return;
+    if (!crop || editing || blocked || missingWork) return;
     const text = kind === "patram" ? accepted : kind === "verified" ? checked : "";
     // A completed model reading always has a log entry. A manual selection
     // only enters the report if the reviewer actually chooses to link it.
@@ -129,16 +139,12 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
       return;
     const obs = current ?? remember(crop, field);
     setCurrent(obs);
-    const ref = `${crop.name} · p. ${crop.page}`
-      .replace(/[\p{C}<>]/gu, "")
-      .trim()
-      .slice(0, 230);
     if (
       onApply(
         target,
         record,
         { text, origin: { kind, ref: obs.id } },
-        ref,
+        sourceReference(crop),
         obs,
         kind === "verified" ? entry : undefined,
       )
@@ -162,8 +168,10 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
       </p>
       <DocumentPicker
         disabled={reading}
-        canReplace={discardEntry}
+        canReplace={canReplace}
+        onEditing={setEditing}
         onChange={(value, mode) => {
+          setEditing(false);
           reset();
           const allowed = value && available(value);
           // A fresh region can have different headings and units. Only keep
@@ -174,7 +182,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
         }}
       />
       {crop && blocked && (
-        <div className={s.fields}>
+        <div className={s.fields} inert={editing}>
           <p role="alert">
             {clipsMolvan(crop)
               ? "This selection cuts through the Molvan amount or year. Include the full value, choose Row 4 + headings, or select a different row."
@@ -183,7 +191,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
         </div>
       )}
       {crop && !blocked && (
-        <div className={s.fields}>
+        <div className={s.fields} inert={editing}>
           <div className={s.selection}>
             <SquareDashedMousePointer size={16} /> Page {crop.page} · {crop.width} × {crop.height} px
           </div>
@@ -194,7 +202,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
                 disabled={reading}
                 value={field}
                 onChange={(e) => {
-                  if (!discardEntry()) return;
+                  if (!canReplace()) return;
                   reset();
                   setField(e.target.value as Field);
                 }}
@@ -232,16 +240,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
                   disabled={reading}
                   value={missingWork ? "" : record}
                   onChange={(e) => {
-                    if (!discardEntry()) return;
-                    if (
-                      current?.run &&
-                      !linked &&
-                      !pending &&
-                      !window.confirm(
-                        "Switch works and clear this proposal? The reading stays in the source log.",
-                      )
-                    )
-                      return;
+                    if (!canReplace()) return;
                     reset();
                     choose(Number(e.target.value));
                   }}
@@ -295,7 +294,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
       {crop && !blocked && !reading && !missingWork && (
         <>
           {current?.run && (
-            <div className={s.read} role="status">
+            <div className={s.read} role="status" inert={editing}>
               <div className={s.meta}>
                 <strong>Patram 1.5</strong> · {prettySeconds(current.run.seconds)}
                 {current.run.prefixCached ? " · reused image context" : ""}
@@ -319,7 +318,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
               ) : null}
             </div>
           )}
-          <div className={s.transcribe}>
+          <div className={s.transcribe} inert={editing}>
             <label>
               {current?.run ? "Verify from the original" : "Transcribe this selection"}
               <span>

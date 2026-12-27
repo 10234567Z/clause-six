@@ -6,6 +6,9 @@
   border-radius: 10px;
   min-width: 0;
 }
+.panel [inert] {
+  opacity: 0.55;
+}
 .panel h2,
 .log h2 {
   display: flex;

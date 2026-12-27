@@ -424,7 +424,13 @@ test("crop edits, replacement and rotation guard an unfinished transcription", a
     () => box.press("ArrowLeft"),
     () => box.press("Shift+ArrowUp"),
     () => box.press("Escape"),
-    () => box.click({ position: { x: 10, y: 10 } }),
+    async () => {
+      await box.hover({ position: { x: 10, y: 10 } });
+      const bounds = (await box.boundingBox())!;
+      await page.mouse.down();
+      await page.mouse.move(bounds.x + 55, bounds.y + 30);
+      await page.mouse.up();
+    },
     () => page.getByRole("button", { name: "Clear selection" }).click(),
     () => page.getByRole("button", { name: "Use whole image" }).click(),
     () => page.getByRole("button", { name: "Rotate page clockwise" }).click(),
