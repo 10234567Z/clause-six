@@ -233,6 +233,10 @@ export function Criteria({ draft, change, checks, pending }: Props) {
           Use the gross completed value, excluding estimates, orders and payments. Enter a day as
           DD-MM-YYYY (04/05 means 4 May), or just YYYY if the record gives only a year.
         </p>
+        <p className={s.hint}>
+          Check the notice’s definition of cost. Both BARC notices include government or client
+          materials charged to the contractor and exclude materials supplied free (clause 5).
+        </p>
         {works.map((w, i) => (
           <div key={w.key} className={s.work}>
             <div className={s.head}>

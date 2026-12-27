@@ -12,6 +12,7 @@ import { ValueInput } from "./ValueInput";
 import {
   checkedReference,
   deskValue,
+  handFields,
   isWork,
   questions,
   ruleKeys,
@@ -25,6 +26,9 @@ import type { Observation } from "./evidence";
 import s from "./SourcePane.module.css";
 
 const workFields: Field[] = ["gross", "completion", "year", "millions"];
+function available(crop: Crop) {
+  return crop.citation ? fieldsFor(crop.citation) : handFields(crop);
+}
 type Props = {
   works: Work[];
   remember: (crop: Crop, field: Field, run?: Observation["run"]) => Observation;
@@ -64,6 +68,7 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
   const accepted = assessment?.answer ? deskValue(field, assessment.answer) : null;
   const checked = deskValue(field, entry);
   const expected = crop ? checkedReference(crop, field) : null;
+  const options = crop && available(crop);
   const conflict = (value: string | null) => !!value && !!expected && value !== expected;
   const warning = expected && (
     <p role="alert">
@@ -154,7 +159,8 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
         onReplace={() => setField("gross")}
         onChange={(value) => {
           reset();
-          if (value?.citation) setField(fieldsFor(value.citation)[0]);
+          const allowed = value && available(value);
+          if (allowed && (value?.citation || !allowed.includes(field))) setField(allowed[0]);
           else if (value && field === "submissionEnd") setField("deadline");
           else if (!value && crop?.citation) setField("gross");
           select(value);
@@ -177,8 +183,8 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
                   setField(e.target.value as Field);
                 }}
               >
-                {crop.citation ? (
-                  fieldsFor(crop.citation).map((key) => (
+                {options ? (
+                  options.map((key) => (
                     <option key={key} value={key}>
                       {questions[key].title}
                     </option>
@@ -232,6 +238,15 @@ export function SourcePane({ works, remember, confirmLink, onBusy, onPending, on
           </div>
           {missingWork && (
             <p role="alert">That work was removed. Choose a work before linking this field.</p>
+          )}
+          {!crop.citation && options && (
+            <p>
+              {isWork(target)
+                ? expected
+                  ? "This area covers the Molvan row. Select a smaller area for a different work."
+                  : "This filing supplies work records. Use a notice for tender terms."
+                : "This notice supplies tender terms. Use a completed-work record for an amount or date."}
+            </p>
           )}
           {field === "millions" && (
             <p>

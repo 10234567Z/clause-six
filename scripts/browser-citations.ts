@@ -84,10 +84,40 @@ async function review(page: Page) {
     await page.locator('input[accept*="pdf"]').setInputFiles(pdf(record));
     await expect(page.getByText("Original PDF verified")).toBeVisible({ timeout: 30000 });
     await expect(page.getByText(`${source.title}. Its file hash matches`)).toBeVisible();
+    if (record === "molvan") {
+      const number = page.getByRole("textbox", { name: "Page", exact: true });
+      await number.fill("238");
+      await number.press("Enter");
+      const editor = page.getByRole("group", { name: "Page 238 crop editor" });
+      await editor.scrollIntoViewIfNeeded();
+      const box = await editor.boundingBox();
+      assert(box);
+      // Hand-select the digits, omitting both headings and the year. The
+      // picker renders at a different scale than the registered row.
+      const point = (x: number, y: number) =>
+        page.mouse.move(box.x + (x / 1348) * box.width, box.y + (y / 953) * box.height);
+      await point(710, 450);
+      await page.mouse.down();
+      await point(800, 495);
+      await page.mouse.up();
+      await expect(field).toHaveValue("millions");
+      await expect(field.locator("option")).toHaveCount(1);
+      await entry.fill("39.8");
+      await expect(link).toBeDisabled();
+      await expect(page.getByText(/The checked field is ₹39,80,000/)).toBeVisible();
+      await entry.fill("3.98");
+      await expect(link).toBeEnabled();
+      await entry.fill("");
+    }
     if (record === "november") {
       const editor = page.getByRole("group", { name: "Page 1 crop editor" });
       await editor.press("Enter");
-      await cancel("Next page", "gross", "123456");
+      await expect(field).toHaveValue("deadline");
+      assert.deepEqual(
+        await field.locator("option").evaluateAll((opts) => opts.map((o) => o.getAttribute("value"))),
+        ["deadline", "years", "rate", "one", "two", "three"],
+      );
+      await cancel("Next page", "deadline", "19-11-2025");
       await expect(editor).toBeVisible();
       await expect(page.getByRole("textbox", { name: "Page", exact: true })).toHaveValue("1");
       await entry.fill("");

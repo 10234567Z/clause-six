@@ -41,11 +41,13 @@ lists the resulting seven PNG hashes and the fourteen field questions.
 Two [prompts](../../src/reading/protocol.ts) are derived from each question.
 Neither source values nor labels enter the reader.
 
-For duplicate checks only, `amountInk` bounds the printed “3.98” in the
-original p. 238 coordinate system at 1.6 px/pt: `[744,459,771,471]` on a
-1348 × 953 page. The desk compares page fractions after undoing rotation
-so a hand crop of the same number cannot count as a second project. The
-reader still sees the complete registered row and headings.
+For reference and duplicate checks, `amountInk` bounds the printed “3.98”
+and `yearInk` bounds “2022” on p. 238 at 1.6 px/pt: `[744,459,771,471]`
+and `[868,459,900,471]` on a 1348 × 953 page. These enclose the PDFium
+character boxes. The desk compares page fractions after undoing rotation
+so a hand crop of the same digits cannot bypass the reference or count as
+a second project. The reader sees only the selected pixels. The shortcut
+keeps the two original boxes listed in the register.
 
 In the browser, choose an original PDF on the review desk. A fingerprint
 match enables shortcuts to the same boxes. The desk uses PDF.js. Its text
@@ -61,12 +63,21 @@ They remain separate from the model answers:
 - **Krishna Buildspace, PDF p. 238, printed p. 231, row 4.** The reported
   work-completed value is ₹3.98 million (₹39,80,000), year 2022. A calendar
   day is absent. The filing, dated 30 December 2025, postdates the November
-  submission window.
+  submission window. The table covers three fiscals and the six months
+  ended September 2025. Fiscal years end in March (PDF p. 27), suggesting
+  an April 2022 start. The full-year calculation conservatively includes
+  all 365 dates; both November outcomes also occur in April–December.
+  The filing describes rounding to two decimals (PDF pp. 28–29). The
+  ±₹5,000 sensitivity test does not assume a rule for ties.
 - **BARC Tarapur, both notices, PDF p. 2 item x and p. 3 clauses 4–6.**
   The original due dates are 19 November 2025 and 31 January 2026. Each
   requires ₹48 lakh for one work, ₹36 lakh each for two, or ₹24 lakh each
   for three. A seven-year window ends on the day before submission. The
   simple annual enhancement rate is 7%. The partial-year treatment is open.
+  Clause 5 includes government or client materials except free supplies.
+  It requires work in India, excludes joint ventures and defines similar
+  work differently: November specifies miscellaneous civil work; January
+  specifies any civil work.
 
 The verifier prints both raw readings, the automatic status, the normalised
 value where accepted and the checked reference. It never substitutes a

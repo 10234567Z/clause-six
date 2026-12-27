@@ -34,7 +34,8 @@ export function Calendar() {
           <p className="eyeline">Sensitivity test</p>
           <h2 id="day-heading">What changes in one day?</h2>
           <p>
-            Move the completion day. The filing gives only the year, so each day here is a possibility.
+            Move the completion day. The row gives only the year. We test all 365 days, including dates
+            before the likely April start of the reporting period.
           </p>
         </div>
         <button type="button" className={s.reset} onClick={reset}>
@@ -141,8 +142,8 @@ export function Calendar() {
             </select>
           </label>
           <p>
-            ₹3.98 million is printed to two decimals. If rounded to the nearest ₹0.01 million, the
-            prorated cutoff can move from 1 to 17 December.
+            The filing rounds to two decimals. Testing ₹5,000 either side of ₹3.98 million moves
+            November’s prorated cutoff from 1 to 17 December.
           </p>
         </aside>
       </div>

@@ -1,5 +1,5 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { imageSize } from "./image-size";
+import { imageSize } from "./image-size.ts";
 
 const assets = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/pdf/`;
 

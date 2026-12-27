@@ -8,6 +8,7 @@ import {
   insert,
   manual,
   openDraft,
+  reviseWork,
   type Field,
 } from "../../src/desk/draft.ts";
 import { packet, type Observation } from "../../src/desk/evidence.ts";
@@ -27,7 +28,7 @@ function cited(field: Field, citation: Selection): Observation {
       sha256: records[citation.record].sha256,
       page: r.page,
       rotation: 0,
-      pageSize: [1200, 1500],
+      pageSize: citation.record === "molvan" ? [1348, 953] : [1200, 1500],
       box: r.boxes.at(-1) as [number, number, number, number],
       width: r.frame[0],
       height: r.frame[1],
@@ -114,6 +115,74 @@ test("the two identified notices cannot be reconciled as one, even if renamed", 
   assert.equal(decide({ ...attempted, confirmedSources: [check.id] }, [row]).result.status, "abstain");
   delete row.source.citation;
   assert.equal(decide(attempted, [row]).result.status, "abstain");
+});
+
+test("known tenders cannot supply work evidence and the prospectus cannot supply terms", () => {
+  const d = openDraft("january", true);
+  for (const record of ["november", "january"] as const) {
+    for (const [field, target, text] of [
+      ["gross", "gross", "6000000"],
+      ["completion", "completion", "2026-01-12"],
+    ] as const) {
+      const row = cited(field, { record, region: 1 });
+      delete row.source.citation;
+      row.source.page = 1;
+      const candidate = insert(d, target, 1, linked(text));
+      const [check] = sourceChecks(candidate, [row]);
+      const result = decide(check ? confirmSources(candidate, check, true) : candidate, [row]).result;
+      assert.equal(result.status, "abstain");
+      assert.match(result.reason, /selection/i);
+    }
+  }
+  const row = cited("one", { record: "molvan", region: 0 });
+  delete row.source.citation;
+  const candidate = insert(d, "one", 1, linked("4800000"));
+  const [check] = sourceChecks(candidate, [row]);
+  assert.equal(decide(confirmSources(candidate, check, true), [row]).result.status, "abstain");
+});
+
+test("hand-selected Molvan digits keep their units, reference and print precision", () => {
+  const d = insert(openDraft("november", true), "completion", 1, manual("10-12-2022"));
+  const row = cited("millions", { record: "molvan", region: 0 });
+  delete row.source.citation;
+  row.source.pageSize = [1348, 953];
+  row.source.box = [710, 450, 800, 495];
+  for (let rotation = 0; rotation < 360; rotation += 90) {
+    row.source.rotation = rotation;
+    const wrong = insert(d, "gross", 1, linked("39800000"));
+    const right = insert(d, "gross", 1, linked("3980000"));
+    assert.equal(decide(wrong, [row]).result.status, "abstain");
+    const report = packet(right, [row], time);
+    assert(report.result.status === "accept" && !report.result.meets);
+    assert.equal(report.precisionChecks[0].sensitivity?.canChange, true);
+    assert.equal(decide(right, [{ ...row, field: "gross" }]).result.status, "abstain");
+    const [width, height] = row.source.pageSize;
+    const [l, t, r, b] = row.source.box;
+    row.source.pageSize = [height, width];
+    row.source.box = [height - b, l, height - t, r];
+  }
+  row.source.rotation = 0;
+  row.source.box = [829, 450, 920, 495];
+  row.field = "year";
+  assert.equal(decide(insert(d, "completion", 1, linked("2021")), [row]).result.status, "abstain");
+  assert.equal(decide(insert(d, "completion", 1, linked("2022")), [row]).result.status, "review");
+  row.field = "completion";
+  assert.equal(
+    decide(insert(d, "completion", 1, linked("2022-12-01")), [row]).result.status,
+    "abstain",
+  );
+});
+
+test("a replaced and renamed comparison keeps its history without claiming the original selection", () => {
+  let d = insert(openDraft("january", true), "gross", 1, manual("1000000"));
+  d = insert(d, "completion", 1, manual("2024"));
+  d.works[0] = reviseWork(d.works[0], { reference: "Another work" });
+  d.works.push({ ...emptyWork(2), completion: manual("2022") });
+  const row = cited("millions", { record: "molvan", region: 0 });
+  d = insert(d, "gross", 2, linked("3980000"), "Molvan");
+  const result = packet({ ...d, independent: true }, [row], time);
+  assert.equal(result.publicComparisons[0].basis, "molvan");
+  assert(result.result.status === "accept" && result.result.meets);
 });
 
 test("precision checks preserve the printed amount and flag both sides of the November boundary", () => {

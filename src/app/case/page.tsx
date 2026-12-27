@@ -85,6 +85,7 @@ function Sources() {
               {("alternate" in source
                 ? [
                     [238, "Completed projects · p. 238"],
+                    [27, "Fiscal years · p. 27"],
                     [28, "Rounding · pp. 28–29"],
                   ]
                 : [
@@ -194,14 +195,24 @@ export default function PublicCase() {
             <p>
               Both notices use seven years ending the day before submission. They allow one qualifying
               work of at least ₹48 lakh, two of at least ₹36 lakh each or three of at least ₹24 lakh
-              each. This example has a single work. Separate requirements include similar scope, client
-              certification and exclusion of joint ventures.
+              each. Clause 5 includes government or client materials charged to the contractor and
+              excludes free supplies. Verify the gross figure with the client.
+            </p>
+            <p>
+              The November notice calls for miscellaneous civil works and January for any civil work.
+              Both require work in India and exclude joint ventures. This calculation assumes one
+              countable work. It cannot verify similarity, certification or bidding capacity.
+            </p>
+            <p>
+              The table covers three fiscal years and the six months to September 2025. The filing’s
+              March year-end suggests an April 2022 start. We test the full calendar year as a
+              conservative range. Removing January to March leaves both conclusions unchanged.
             </p>
           </details>
         </div>
         <div className={s.bands}>
           <h3>November test at the printed value</h3>
-          <p>Possible completion dates in 2022</p>
+          <p>Completion dates tested in 2022</p>
           <div>
             <span>1 Jan – 19 Nov</span>
             <strong>Clears both ways</strong>

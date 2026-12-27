@@ -15,7 +15,7 @@ import {
 } from "../reading/protocol.ts";
 import { barc, baseAmount, comparison, filingYear, type Notice } from "../records/case.ts";
 import records from "../records/sources.json" with { type: "json" };
-import { amountSelections } from "./amount-sources.ts";
+import { amountSelections, molvanFields } from "./amount-sources.ts";
 import { sourceChecks } from "./source-checks.ts";
 import type { Observation } from "./evidence.ts";
 
@@ -260,13 +260,22 @@ function reference(record: keyof typeof records, target: Target) {
   return record === "molvan" ? null : tenderRules(record)[target].text;
 }
 
-/** Check against the registered field only after inference. The filing
- * includes other works; its reference applies to the row shortcut alone.
- * Each of the two notices has a unique set of these tender terms. */
+/** The known notices describe requirements, and the prospectus reports
+ * completed works. Don't let an estimate in a notice certify a work. */
+export function handFields(source: Observation["source"]): readonly Field[] | null {
+  if ([records.november.sha256, records.january.sha256].includes(source.sha256)) return ruleKeys;
+  if (source.sha256 !== records.molvan.sha256) return null;
+  const fields = molvanFields(source);
+  return fields.length ? fields : ["gross", "completion", "year", "millions"];
+}
+
+/** References constrain links after reading. They never enter a prompt. */
 export function checkedReference(source: Observation["source"], field: Field) {
   const { citation, sha256 } = source;
   const { target } = questions[field];
   if (citation) return reference(citation.record, target);
+  if ((field === "millions" || field === "year") && molvanFields(source).includes(field))
+    return reference("molvan", target);
   if (!isWork(target)) {
     for (const key of ["january", "november"] as const)
       if (records[key].sha256 === sha256) return reference(key, target);
@@ -277,7 +286,7 @@ export function checkedReference(source: Observation["source"], field: Field) {
 function matchesSelection(row: Observation) {
   const { field, source } = row;
   const { citation, width, height, rotation, sha256, page, box } = source;
-  if (!citation) return true;
+  if (!citation) return handFields(source)?.includes(field) ?? true;
   const original = records[citation.record];
   const area = original.regions[citation.region];
   if (
@@ -368,7 +377,15 @@ export function decide(draft: Draft, observations: readonly Observation[] = []):
       if (problem) return decline(`Work ${i + 1} ${key}: ${problem}`);
     }
     const origin = w.gross.origin;
-    const molvan = w.basis === "molvan" || (origin?.kind === "published" && origin.record === "molvan");
+    // Historical basis survives for audit, even when a reviewer replaces
+    // the work. Only an active link or original preset name reserves the row.
+    const completion = w.completion.origin;
+    const molvan =
+      (w.basis === "molvan" && w.reference.trim() === comparison("november").projects[0].id) ||
+      [origin, completion].some((o) => o?.kind === "published" && o.record === "molvan") ||
+      (!!completion &&
+        "ref" in completion &&
+        molvanFields(log.get(completion.ref)!.source).includes("year"));
     const ref = origin && "ref" in origin ? origin.ref : undefined;
     const observation = ref === undefined ? undefined : log.get(ref);
     if (!distinctAmount(molvan, ref, observation))

@@ -22,6 +22,7 @@ const molvanAmount: Region = {
   rotation: 0,
   box: first.amountInk,
 };
+const molvanYear: Region = { ...molvanAmount, box: first.yearInk };
 
 function unrotate({ pageSize, rotation, box }: Region) {
   let [width, height] = pageSize;
@@ -44,6 +45,15 @@ function covers(a: Region, b: Region) {
   const h = Math.min(x.b, y.b) - Math.max(x.t, y.t);
   const smaller = Math.min((x.r - x.l) * (x.b - x.t), (y.r - y.l) * (y.b - y.t));
   return w > 0 && h > 0 && w * h >= 0.9 * smaller;
+}
+
+/** Hand selections of the registered digits have the same units and
+ * reference as the row shortcut. Other rows in the filing remain separate. */
+export function molvanFields(source: Region) {
+  const fields: ("millions" | "year")[] = [];
+  if (covers(source, molvanAmount)) fields.push("millions");
+  if (covers(source, molvanYear)) fields.push("year");
+  return fields;
 }
 
 /** Compare only with previous works. A preset may legitimately be replaced
