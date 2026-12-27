@@ -32,6 +32,22 @@ were correct on just four of those ten. The single-prompt ranking made four
 fewer individual errors at the same manual count. The second prompt raised
 total claim-reading time from 1,958.517 to 2,539.087 seconds in this run.
 
+**Ordering bias, checked after inference.** In `qa_id` order, all 15 pairs
+with opposite labels put true first. Guessing true then false on every
+table would get 41/52 correct (30 on opposite pairs, 11 on same-label
+pairs), exceeding the direct prompt’s 37/52. This shortcut requires the
+pair order; Patram gets a single claim and pixels, without IDs or previous
+answers. It shows why this selection cannot support a broad accuracy claim.
+
+| Reference | Direct: accepted / errors | Agreement | Gap 1 | Gap 2 |
+| --- | ---: | ---: | ---: | ---: |
+| True (23) | 23 / 2 | 22 / 1 | 17 / 0 | 2 / 0 |
+| False (29) | 29 / 13 | 24 / 13 | 8 / 3 | 0 / 0 |
+
+No false claim was accepted at gap 2, so accepted accuracy for that class is
+undefined. Replay prints this [diagnostic](../../scripts/scoring.ts) separately.
+The sample, prompts, gates and original score file are unchanged.
+
 The three integer errors shared by both prompts were checked against the
 prepared images. They cover three different operations:
 

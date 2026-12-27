@@ -13,6 +13,7 @@ export type FieldSet = Summary & {
   id: TableId;
   title: string;
   description: string;
+  anchors: string[];
 };
 
 type Score = FieldSet["scores"][number];
@@ -348,7 +349,7 @@ function FieldVerdict({ set, index, score }: { set: FieldSet; index: number; sco
       </p>
       <a
         className="textlink"
-        href={`${repository}/blob/main/evidence/${catalog[set.id].study}/predictions.jsonl`}
+        href={`${repository}/blob/main/evidence/${catalog[set.id].study}/predictions.jsonl${set.anchors[index]}`}
         target="_blank"
         rel="noreferrer"
       >

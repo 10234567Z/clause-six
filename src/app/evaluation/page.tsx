@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, FileCode2 } from "lucide-react";
 import { replay } from "../../../scripts/analysis";
-import { inputsFor, subsets } from "../../../scripts/traces";
+import { inputsFor, publishedRows, subsets } from "../../../scripts/traces";
 import { sha } from "../../../scripts/infer";
 import { repository } from "@/site";
 import { StressExample } from "./StressExample";
@@ -108,8 +108,15 @@ export default function EvaluationPage() {
   const sets: FieldSet[] = order.flatMap((id) => {
     const values = tables[id];
     if (!values) return [];
-    const { title, description } = catalog[id];
-    return [{ id, title, description, ...values }];
+    const { title, description, study } = catalog[id];
+    const rows = publishedRows(study);
+    const anchors = values.examples.map(({ id: key }) => {
+      const first = rows.findIndex((r) => r.id === (id === "dateAcross" ? `${key}-context` : key));
+      if (first < 0 || (id === "dateAcross" && rows[first + 1]?.id !== `${key}-detail`))
+        throw Error(`Could not locate raw answers for ${key}`);
+      return `#L${first + 1}${id === "dateAcross" ? `-L${first + 2}` : ""}`;
+    });
+    return [{ id, title, description, anchors, ...values }];
   });
   // Across-crop comparisons reuse the two first answers already counted in the separate views.
   const pairs = sets.reduce((n, item) => n + (item.id === "dateAcross" ? 0 : item.examples.length), 0);

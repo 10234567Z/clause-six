@@ -41,6 +41,13 @@ one works on each side, all within ₹10,000–₹1,50,000 of the threshold.
 Labels retain original integer rupees throughout. Estimates and agreements
 refer to the same work.
 
+**Layout limitation.** The generator draws each gross amount in 21 or
+24 px type, compared with 17 px for competing values, and shades the
+target row on four of eight works. Visual prominence may help a reader
+find the field. The [follow-up](../holdout/README.md) removes this cue
+and emphasizes the contract sum in half the records. The question stays
+the same, but new works and layouts prevent isolating the effect of type size.
+
 Stress treatments are fixed per work, including a faint adversarial footer
 and damage away from the gross amount. `occluded` records demonstrated
 information loss: for work 01 (last three digits) and 05 (entire amount)

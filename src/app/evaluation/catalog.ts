@@ -1,4 +1,5 @@
 import type { TableId } from "../../../scripts/analysis";
+import type { Subset } from "../../../scripts/traces";
 
 /** Keep the populations separate, including the second view of each certificate. */
 export const catalog = {
@@ -62,7 +63,7 @@ export const catalog = {
       "28 hand-screened test questions on different charts. Exact integer match in the displayed units, stricter than relaxed ChartQA scoring.",
     study: "chart",
   },
-} satisfies Record<TableId, { title: string; description: string; study: string }>;
+} satisfies Record<TableId, { title: string; description: string; study: Subset }>;
 
 export const order = Object.keys(catalog) as TableId[];
 

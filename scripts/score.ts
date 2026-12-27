@@ -19,6 +19,26 @@ if (extra.decisions) {
   console.log("Experience · 368 correlated calculations, eight underlying works");
   console.table(extra.decisions.map(({ failures: _, ...m }) => m));
 }
+if (extra.claims) {
+  const { opposite, trueFirst, positionCorrect, truth } = extra.claims;
+  console.log(
+    `VTabFact · retrospective check: ${trueFirst}/${opposite} opposite pairs start true. ` +
+      `Guessing true then false gets ${positionCorrect}/${tables.fact!.scores[0].total} right.`,
+  );
+  console.table(
+    Object.entries(truth).flatMap(([label, rows]) =>
+      rows.map(({ gate, total, accepted, errors, review, abstain }) => ({
+        label,
+        gate,
+        total,
+        accepted,
+        errors,
+        review,
+        abstain,
+      })),
+    ),
+  );
+}
 if (extra.filingPairs) {
   console.log("Filing · both fields on the same row");
   console.table(extra.filingPairs.map(({ failures: _, ...m }) => m));

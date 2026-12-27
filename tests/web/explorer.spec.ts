@@ -37,6 +37,16 @@ async function stress(page: Page) {
   return explorer;
 }
 
+test("the paired table comparison shows label order and the untested class", async ({ page }) => {
+  await page.goto("evaluation/");
+  const groups = page.locator("#samples");
+  await groups.getByText(/Two claims about the same table/).click();
+  await expect(groups).toContainText("41 of 52");
+  const coverage = groups.getByRole("region", { name: "Claim coverage by reference label" });
+  await expect(coverage.getByRole("row", { name: /False Gap/ })).toContainText("0 / 29");
+  await expect(coverage.getByRole("row", { name: /False Gap/ })).toContainText("—");
+});
+
 // Regression checks against the serialized stress sweep and its equal-budget comparison.
 test("stress sweep separates accepted accuracy, manual load and matched errors", async ({ page }) => {
   const explorer = await stress(page);
@@ -86,6 +96,10 @@ test("direct failures retain the recorded default verdict on narrow screens", as
   await filter.selectOption({ label: "Disagreements (3)" });
   await explorer.getByRole("combobox", { name: "Field ID" }).selectOption({ label: "work-02-stress" });
   await expect(explorer.locator("strong").filter({ hasText: "work-02-stress" })).toBeVisible();
+  await expect(explorer.getByRole("link", { name: "Token scores" })).toHaveAttribute(
+    "href",
+    /stress\/predictions.jsonl#L8$/,
+  );
   await expect(explorer.getByText(/24998741 · wrong answer/)).toBeVisible();
   await explorer.getByRole("radio", { name: "Agreement" }).check();
   await filter.selectOption({ label: "Rank errors (1)" });

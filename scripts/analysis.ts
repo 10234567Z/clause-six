@@ -9,6 +9,7 @@ import {
   sweep,
   equalBudget,
   factPairs,
+  claimOrder,
   filingPairs,
   dateViews,
   decisionStudy,
@@ -69,6 +70,7 @@ export function analyze(root: string, scopes: readonly Subset[]) {
   const tables: Partial<Record<TableId, Summary>> = {};
   const extra: {
     pairs?: ReturnType<typeof factPairs>;
+    claims?: ReturnType<typeof claimOrder>;
     chartGroups?: Record<string, ReturnType<typeof sweep>>;
     conditions?: ReturnType<typeof byCondition>;
     holdoutConditions?: ReturnType<typeof byCondition>;
@@ -99,6 +101,8 @@ export function analyze(root: string, scopes: readonly Subset[]) {
       items.filter((i) => i.task === "number"),
     );
     record("pairs", factPairs(facts));
+    // Diagnostic shown on replay, outside the frozen report and gate selection.
+    extra.claims = claimOrder(facts);
   }
   if (scopes.includes("chart")) {
     const items = trials(root, "chart");

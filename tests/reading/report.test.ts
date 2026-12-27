@@ -32,6 +32,28 @@ test("the table benchmark preserves shared errors, low coverage and the stronger
   );
   assert.equal(fact.budget[0].rankedErrors, 10);
   assert.deepEqual(extra.pairs![1].opposite, { total: 15, bothAccepted: 10, bothCorrect: 4 });
+  const { trueFirst, opposite, positionCorrect, truth } = extra.claims!;
+  assert.deepEqual([trueFirst, opposite, positionCorrect], [15, 15, 41]);
+  assert.deepEqual(
+    Object.values(truth).map((rows) =>
+      rows.slice(0, 4).map(({ total, accepted, errors }) => [total, accepted, errors]),
+    ),
+    [
+      [
+        [23, 23, 2],
+        [23, 22, 1],
+        [23, 17, 0],
+        [23, 2, 0],
+      ],
+      [
+        [29, 29, 13],
+        [29, 24, 13],
+        [29, 8, 3],
+        [29, 0, 0],
+      ],
+    ],
+  );
+  assert.equal(truth.false[3].accuracy, null);
   const num = tables.number!;
   assert.deepEqual(num.scores[1].failures, ["number-009", "number-013", "number-017"]);
   assert.deepEqual(

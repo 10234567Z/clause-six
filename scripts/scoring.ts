@@ -157,6 +157,27 @@ export function factPairs(rows: Trial[]) {
   });
 }
 
+/** Post-run sampling diagnostic. The reader receives neither dataset IDs
+ * nor the other claim. This shortcut only uses position in the source order. */
+export function claimOrder(rows: Trial[]) {
+  const pairs = Array.from(Map.groupBy(rows, (t) => t.label.group).values());
+  if (pairs.some((p) => p.length !== 2 || p.some((t) => !/^[01]$/.test(t.label.answer))))
+    throw Error("Invalid VTabFact pair");
+  const opposite = pairs.filter(([a, b]) => a.label.answer !== b.label.answer);
+  return {
+    opposite: opposite.length,
+    trueFirst: opposite.filter(([a]) => a.label.answer === "1").length,
+    positionCorrect: pairs.reduce(
+      (n, [a, b]) => n + Number(a.label.answer === "1") + Number(b.label.answer === "0"),
+      0,
+    ),
+    truth: {
+      true: sweep(rows.filter((t) => t.label.answer === "1")),
+      false: sweep(rows.filter((t) => t.label.answer === "0")),
+    },
+  };
+}
+
 /** Both questions have to clear their gates. An abstention in either cell
  * leaves the row incomplete. All declined rows form part of manual load. */
 export function filingPairs(rows: Trial[]) {

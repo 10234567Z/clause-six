@@ -109,7 +109,8 @@ function Clipping({ report }: { report: Report }) {
 }
 
 export function Groups({ report }: { report: Report }) {
-  const { extra } = report;
+  const { extra, tables } = report;
+  const first = tables.fact?.scores[0];
   return (
     <section className={s.groups} id="samples" aria-labelledby="groups-heading">
       <p className="kicker">Closer comparisons</p>
@@ -137,7 +138,7 @@ export function Groups({ report }: { report: Report }) {
           </a>
         </details>
       )}
-      {extra.pairs && (
+      {extra.pairs && extra.claims && first && (
         <details>
           <summary>Two claims about the same table · VTabFact</summary>
           <p>
@@ -174,8 +175,20 @@ export function Groups({ report }: { report: Report }) {
             </table>
           </div>
           <p>
-            The other TableVQA-Bench task covers short integer answers on 20 separate tables. The
-            original reference answers, including possible ambiguities, are retained.
+            <strong>Order matters in this sample.</strong> In {extra.claims.trueFirst} of{" "}
+            {extra.claims.opposite} opposite pairs the true claim comes first. Guessing true then false
+            would score {extra.claims.positionCorrect} of {first.total} without looking at the table.
+            The first prompt got {first.accepted - first.errors} right. We found this pattern after the
+            run. Patram never sees the IDs or the other claim.
+          </p>
+          <Breakdown
+            caption="Claim coverage by reference label"
+            rows={facets(extra.claims.truth, { true: "True", false: "False" }, 2)}
+          />
+          <p>
+            Gap 2 accepted no false claims, so its accuracy on that group is unknown. Agreement alone
+            accepted {extra.claims.truth.false[1].errors} false claims as true. The other task covers
+            short integer answers on 20 separate tables. We retained the original references.
           </p>
           <a className="textlink" href={`${repository}/tree/main/evaluation/public`}>
             TableVQA-Bench selection <ArrowUpRight size={16} />
@@ -188,7 +201,8 @@ export function Groups({ report }: { report: Report }) {
           <p>
             Selected 28 out of 2,500 test questions with visibly supported integer answers, one per
             chart. Score in the units on the chart. These exact-match results apply to this selection
-            only.
+            only. All ten year questions are human-written. Sixteen of the eighteen quantity questions
+            are augmented, so the comparison also mixes question sources.
           </p>
           <Breakdown
             caption="Chart question types"
@@ -204,7 +218,8 @@ export function Groups({ report }: { report: Report }) {
         <p>
           The original test uses the same eight works in four conditions. Some damaged images include
           handwriting over digits, a stamp or an instruction to give another answer. Two have proven
-          information loss.
+          information loss. The original layouts give the gross amount larger type than competing
+          figures. Four of eight also shade its row.
         </p>
         <Breakdown
           caption="Original synthetic set by condition"
@@ -213,7 +228,8 @@ export function Groups({ report }: { report: Report }) {
         {extra.holdoutConditions && (
           <>
             <p>
-              In the follow-up each of 32 new works appears once. Differences between conditions can
+              In the follow-up each of 32 new works appears once, without special emphasis on the
+              requested amount. Half emphasize the contract sum. Differences between conditions can
               reflect the particular work as well as the damage. The final two groups split these same
               32 images by whether the target was erased.
             </p>
