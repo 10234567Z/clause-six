@@ -1,5 +1,5 @@
 import records from "../records/sources.json" with { type: "json" };
-import { molvanFields } from "./amount-sources.ts";
+import { molvanFields } from "./selections.ts";
 import type { Cell, Draft, Origin, Target } from "./draft.ts";
 import type { Observation } from "./evidence.ts";
 

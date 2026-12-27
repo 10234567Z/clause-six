@@ -1,5 +1,6 @@
 import records from "../records/sources.json" with { type: "json" };
 import type { Observation } from "./evidence.ts";
+import type { RuleKey } from "./draft.ts";
 
 type Region = {
   sha256: string;
@@ -47,12 +48,41 @@ function covers(a: Region, b: Region) {
   return w > 0 && h > 0 && w * h >= 0.9 * smaller;
 }
 
-/** Hand selections of the registered digits have the same units and
- * reference as the row shortcut. Other rows in the filing remain separate. */
+/** Registration is directional: a tiny selection inside a single digit
+ * cannot support the whole value. Any cut through it requires a new crop. */
+function inkExtent(selection: Region, ink: Region) {
+  if (selection.page !== ink.page || selection.sha256 !== ink.sha256) return "none";
+  const x = unrotate(selection);
+  const y = unrotate(ink);
+  if (x.r <= y.l || x.l >= y.r || x.b <= y.t || x.t >= y.b) return "none";
+  if (x.l <= y.l && x.r >= y.r && x.t <= y.t && x.b >= y.b) return "full";
+  return "partial";
+}
+
+export function clipsMolvan(source: Region) {
+  return [molvanAmount, molvanYear].some((ink) => inkExtent(source, ink) === "partial");
+}
+
 export function molvanFields(source: Region) {
   const fields: ("millions" | "year")[] = [];
-  if (covers(source, molvanAmount)) fields.push("millions");
-  if (covers(source, molvanYear)) fields.push("year");
+  if (inkExtent(source, molvanAmount) === "full") fields.push("millions");
+  if (inkExtent(source, molvanYear) === "full") fields.push("year");
+  return fields;
+}
+
+/** A known notice may support several terms on one page. Offer only those
+ * whose complete registered figures are in this hand-selected rectangle. */
+export function noticeFields(source: Region) {
+  const notice = [records.november, records.january].find((n) => n.sha256 === source.sha256);
+  if (!notice) return null;
+  const fields: RuleKey[] = [];
+  for (const { page, pageSize, ink } of notice.regions) {
+    if (page !== source.page) continue;
+    for (const [key, box] of Object.entries(ink)) {
+      const printed = { sha256: notice.sha256, page, pageSize, rotation: 0, box };
+      if (inkExtent(source, printed) === "full") fields.push(key as RuleKey);
+    }
+  }
   return fields;
 }
 
@@ -68,7 +98,7 @@ export function amountSelections() {
     if (ref !== undefined) ids.push(`source:${ref}`);
     if (observation) {
       areas.push(observation.source);
-      if (covers(observation.source, molvanAmount)) areas.push(molvanAmount);
+      if (inkExtent(observation.source, molvanAmount) !== "none") areas.push(molvanAmount);
       if (observation.run?.rgbSha256) ids.push(`rgb:${observation.run.rgbSha256}`);
     }
     if (ids.some((key) => matched.has(key)) || areas.some((a) => prior.some((b) => covers(a, b))))

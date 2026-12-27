@@ -181,6 +181,12 @@ test("approvals are specific to the documents, pages and links that are being co
   assert.equal(decide(insert(third, "two", 0, approved.rules.two), log).result.status, "abstain");
   log[3].source.sha256 = sources.november.sha256;
   assert.equal(sourceChecks(mixed, log).length, 0);
+  assert.equal(decide(mixed, log).result.status, "abstain"); // Right file, unrelated selection.
+  Object.assign(log[3].source, {
+    page: 3,
+    pageSize: [953, 1348],
+    box: [720, 788, 840, 836],
+  });
   assert.equal(decide(mixed, log).result.status, "review");
 });
 

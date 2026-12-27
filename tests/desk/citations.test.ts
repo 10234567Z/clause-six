@@ -5,6 +5,7 @@ import {
   decide,
   deskValue,
   emptyWork,
+  handFields,
   insert,
   manual,
   openDraft,
@@ -28,7 +29,7 @@ function cited(field: Field, citation: Selection): Observation {
       sha256: records[citation.record].sha256,
       page: r.page,
       rotation: 0,
-      pageSize: citation.record === "molvan" ? [1348, 953] : [1200, 1500],
+      pageSize: r.pageSize as [number, number],
       box: r.boxes.at(-1) as [number, number, number, number],
       width: r.frame[0],
       height: r.frame[1],
@@ -139,6 +140,62 @@ test("known tenders cannot supply work evidence and the prospectus cannot supply
   const candidate = insert(d, "one", 1, linked("4800000"));
   const [check] = sourceChecks(candidate, [row]);
   assert.equal(decide(confirmSources(candidate, check, true), [row]).result.status, "abstain");
+});
+
+test("a notice hash alone cannot attach an unrelated page or clause to a term", () => {
+  for (const record of ["january", "november"] as const) {
+    const d = insert(openDraft(record, true), "one", 0, linked("4800000"));
+    const row = cited("one", { record, region: 0 });
+    delete row.source.citation;
+    assert.deepEqual(handFields(row.source), ["deadline"]);
+    assert.equal(decide(d, [row]).result.status, "abstain");
+    row.source.page = 1;
+    assert.deepEqual(handFields(row.source), []);
+    row.source.page = 3;
+    row.source.box = [410, 1050, 490, 1120];
+    assert.deepEqual(handFields(row.source), ["rate"]);
+    assert.equal(decide(d, [row]).result.status, "abstain");
+    row.source.box = [733, 796, 808, 820]; // clipped last digit
+    assert.deepEqual(handFields(row.source), []);
+    row.source.box = [730, 796, 830, 820];
+    assert.deepEqual(handFields(row.source), ["one"]);
+    assert.notEqual(decide(d, [row]).result.status, "abstain");
+    row.source.pageSize = [1348, 953];
+    row.source.rotation = 90;
+    row.source.box = [528, 730, 552, 830];
+    assert.deepEqual(handFields(row.source), ["one"]);
+    row.source.box = [395, 112, 703, 885];
+    assert.deepEqual(handFields(row.source), ["one", "two", "three", "years"]);
+  }
+});
+
+test("a cut through Molvan’s printed amount or year cannot fall back to an unchecked link", () => {
+  let d = insert(openDraft("november", true), "completion", 1, manual("10-12-2022"));
+  d.works.push({ ...emptyWork(2), completion: manual("10-12-2022") });
+  d = insert(d, "gross", 2, linked("3980000"), "Separate reference");
+  const row = cited("millions", { record: "molvan", region: 0 });
+  delete row.source.citation;
+  for (const box of [
+    [1380, 864, 1460, 910], // Cuts the top of the amount at the manual render scale.
+    [1400, 867, 1404, 872], // Entirely inside the printed figure.
+    [1600, 844, 1660, 910], // Cuts through 2022.
+  ] as const) {
+    row.source.pageSize = [2526, 1787];
+    row.source.box = [...box];
+    for (let i = 0; i < 4; i++) {
+      row.source.rotation = i * 90;
+      const [width, height] = row.source.pageSize;
+      const [l, t, r, b] = row.source.box;
+      row.source.width = r - l;
+      row.source.height = b - t;
+      assert.deepEqual(handFields(row.source), []);
+      const report = packet({ ...d, independent: true }, [row], time);
+      assert.equal(report.result.status, "abstain");
+      assert.equal(report.input, null);
+      row.source.pageSize = [height, width];
+      row.source.box = [height - b, l, height - t, r];
+    }
+  }
 });
 
 test("hand-selected Molvan digits keep their units, reference and print precision", () => {

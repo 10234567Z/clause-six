@@ -2,7 +2,7 @@ import { evaluate, type Decision, type DecisionInput } from "../domain/index.ts"
 import { baseAmount, printedMillions } from "../records/case.ts";
 import type { Draft } from "./draft.ts";
 import type { Observation } from "./evidence.ts";
-import { molvanFields } from "./amount-sources.ts";
+import { molvanFields } from "./selections.ts";
 
 // A 0.01 million interval is ₹10,000 wide. Half a step on either side is
 // an illustrative change, not a claim about how a particular row was rounded.

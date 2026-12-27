@@ -96,6 +96,16 @@ async function review(page: Page) {
       // picker renders at a different scale than the registered row.
       const point = (x: number, y: number) =>
         page.mouse.move(box.x + (x / 1348) * box.width, box.y + (y / 953) * box.height);
+      await point(710, 465);
+      await page.mouse.down();
+      await point(800, 495);
+      await page.mouse.up();
+      await expect(page.getByText(/cuts through the Molvan amount/)).toBeVisible();
+      await expect(field).toHaveCount(0);
+      await expect(entry).toHaveCount(0);
+      // Clear the clipped box so its resize handles won't intercept the new drag.
+      await editor.press("Escape");
+      await expect(button("Clear selection")).toBeDisabled();
       await point(710, 450);
       await page.mouse.down();
       await point(800, 495);
@@ -109,17 +119,28 @@ async function review(page: Page) {
       await expect(link).toBeEnabled();
       await entry.fill("");
     }
-    if (record === "november") {
+    if (record !== "molvan") {
       const editor = page.getByRole("group", { name: "Page 1 crop editor" });
       await editor.press("Enter");
+      await expect(page.getByText(/No complete registered term/)).toBeVisible();
+      await expect(field).toHaveCount(0);
+      await expect(entry).toHaveCount(0);
+      await button("Next page").click();
+      const dates = page.getByRole("group", { name: "Page 2 crop editor" });
+      await dates.evaluate((el) => el.scrollIntoView({ block: "start" }));
+      const box = await dates.boundingBox();
+      assert(box);
+      const point = (x: number, y: number) =>
+        page.mouse.move(box.x + (x / 953) * box.width, box.y + (y / 1348) * box.height);
+      await point(618, 42);
+      await page.mouse.down();
+      await point(880, 114);
+      await page.mouse.up();
       await expect(field).toHaveValue("deadline");
-      assert.deepEqual(
-        await field.locator("option").evaluateAll((opts) => opts.map((o) => o.getAttribute("value"))),
-        ["deadline", "years", "rate", "one", "two", "three"],
-      );
-      await cancel("Next page", "deadline", "19-11-2025");
-      await expect(editor).toBeVisible();
-      await expect(page.getByRole("textbox", { name: "Page", exact: true })).toHaveValue("1");
+      await expect(field.locator("option")).toHaveCount(1);
+      await cancel("Next page", "deadline", record === "november" ? "19-11-2025" : "31-01-2026");
+      await expect(dates).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Page", exact: true })).toHaveValue("2");
       await entry.fill("");
     }
     const shortcuts = record === "molvan" ? filing : areas;

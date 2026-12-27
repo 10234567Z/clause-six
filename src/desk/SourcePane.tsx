@@ -6,6 +6,7 @@ import { assess, prompts } from "../reading/protocol";
 import { day, money, prettySeconds } from "../ui/format";
 import { Readings } from "../ui/Readings";
 import { fieldsFor, registeredArea } from "../records/regions";
+import { clipsMolvan } from "./selections";
 import { DocumentPicker, type Crop } from "./DocumentPicker";
 import { Model } from "./Model";
 import { ValueInput } from "./ValueInput";
@@ -74,6 +75,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
   const checked = deskValue(field, entry);
   const expected = crop ? checkedReference(crop, field) : null;
   const options = crop && available(crop);
+  const blocked = options?.length === 0;
   const conflict = (value: string | null) => !!value && !!expected && value !== expected;
   const warning = expected && (
     <p role="alert">
@@ -99,7 +101,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
     return !pending || window.confirm("Discard the unlinked transcription for this selection?");
   }
   function run() {
-    if (!crop || missingWork) return;
+    if (!crop || blocked || missingWork) return;
     if (reader.state !== "ready") {
       setSetup(true);
       document.getElementById("model")?.scrollIntoView({ block: "center" });
@@ -112,7 +114,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
     });
   }
   function apply(kind: "patram" | "verified" | "open") {
-    if (!crop || missingWork) return;
+    if (!crop || blocked || missingWork) return;
     const text = kind === "patram" ? accepted : kind === "verified" ? checked : "";
     // A completed model reading always has a log entry. A manual selection
     // only enters the report if the reviewer actually chooses to link it.
@@ -163,13 +165,22 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
         onChange={(value) => {
           reset();
           const allowed = value && available(value);
-          if (allowed && (value?.citation || !allowed.includes(field))) setField(allowed[0]);
+          if (allowed?.length && (value?.citation || !allowed.includes(field))) setField(allowed[0]);
           else if (value && field === "submissionEnd") setField("deadline");
           else if (!value && crop?.citation) setField("gross");
           select(value);
         }}
       />
-      {crop && (
+      {crop && blocked && (
+        <div className={s.fields}>
+          <p role="alert">
+            {clipsMolvan(crop)
+              ? "This selection cuts through the Molvan amount or year. Include the full value, choose Row 4 + headings, or select a different row."
+              : "No complete registered term in this selection. Use Bid deadline on page 2 or Clause 4 or 6 on page 3, or select the full figure by hand."}
+          </p>
+        </div>
+      )}
+      {crop && !blocked && (
         <div className={s.fields}>
           <div className={s.selection}>
             <SquareDashedMousePointer size={16} /> Page {crop.page} · {crop.width} × {crop.height} px
@@ -270,7 +281,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
         </div>
       )}
       <Model reader={reader} show={setup} toggle={setSetup} />
-      {crop && !reading && !missingWork && (
+      {crop && !blocked && !reading && !missingWork && (
         <>
           {current?.run && (
             <div className={s.read} role="status">

@@ -15,7 +15,7 @@ import {
 } from "../reading/protocol.ts";
 import { barc, baseAmount, comparison, filingYear, type Notice } from "../records/case.ts";
 import records from "../records/sources.json" with { type: "json" };
-import { amountSelections, molvanFields } from "./amount-sources.ts";
+import { amountSelections, clipsMolvan, molvanFields, noticeFields } from "./selections.ts";
 import { sourceChecks } from "./source-checks.ts";
 import type { Observation } from "./evidence.ts";
 
@@ -263,8 +263,8 @@ function reference(record: keyof typeof records, target: Target) {
 /** The known notices describe requirements, and the prospectus reports
  * completed works. Don't let an estimate in a notice certify a work. */
 export function handFields(source: Observation["source"]): readonly Field[] | null {
-  if ([records.november.sha256, records.january.sha256].includes(source.sha256)) return ruleKeys;
-  if (source.sha256 !== records.molvan.sha256) return null;
+  if (source.sha256 !== records.molvan.sha256) return noticeFields(source);
+  if (clipsMolvan(source)) return [];
   const fields = molvanFields(source);
   return fields.length ? fields : ["gross", "completion", "year", "millions"];
 }
@@ -274,6 +274,7 @@ export function checkedReference(source: Observation["source"], field: Field) {
   const { citation, sha256 } = source;
   const { target } = questions[field];
   if (citation) return reference(citation.record, target);
+  if (!handFields(source)?.includes(field)) return null;
   if ((field === "millions" || field === "year") && molvanFields(source).includes(field))
     return reference("molvan", target);
   if (!isWork(target)) {
@@ -294,6 +295,7 @@ function matchesSelection(row: Observation) {
     original.sha256 !== sha256 ||
     page !== area.page ||
     rotation !== 0 ||
+    !area.pageSize.every((value, i) => value === source.pageSize[i]) ||
     width !== area.frame[0] ||
     height !== area.frame[1] ||
     !area.boxes.at(-1)!.every((n, i) => n === box[i])
