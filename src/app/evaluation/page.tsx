@@ -169,9 +169,11 @@ export default function EvaluationPage() {
               abstain.
             </li>
             <li>
-              <b>Agreement:</b> ask the same question a second way on the same pixels. Accept two
-              complete answers that agree after normalization. Review disagreements or a single usable
-              answer. Abstain if neither is usable.
+              <b>Agreement:</b> ask the same question a second way on the same pixels. The Goa
+              comparison across crops instead uses the first prompt on each selection, with the
+              paragraph alone as the direct baseline. Accept two complete answers that agree after
+              normalization. Review disagreements or a single usable answer. Abstain if neither is
+              usable.
             </li>
             <li>
               <b>Gap:</b> also require the difference between the two highest model scores to reach this

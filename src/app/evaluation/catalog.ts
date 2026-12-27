@@ -24,7 +24,7 @@ export const catalog = {
   years: {
     title: "Filing · completion year",
     description:
-      "Four-digit year on the same 22 supplied rows. Molvan is held out for the case study. One issuer and one table layout.",
+      "Four-digit year on the same 22 supplied rows. One issuer and one layout. Times measure the additional work after reading each amount, with image context already available.",
     study: "filing",
   },
   dateContext: {
@@ -42,7 +42,7 @@ export const catalog = {
   dateAcross: {
     title: "Goa · both views",
     description:
-      "Separate experiment. Compare the first prompt on each of two selections of the same date. Both image passes incur model time.",
+      "Compare the first prompt on two selections of the same date. Direct uses only the paragraph. Agreement and gap rules use both the paragraph and the close-up, with two image passes.",
     study: "dates",
   },
   fact: {

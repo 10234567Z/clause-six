@@ -53,17 +53,22 @@ export function field(trial: FieldTrial, gate: Rule) {
     unsupported: verdict.status === "accept" && trial.label.occluded === true,
   };
 }
+
+function requestSeconds(items: FieldTrial[], gate: Rule) {
+  const seconds = items.reduce(
+    (s, t) => s + t.reads[0].seconds + (gate === "direct" ? 0 : t.reads[1].seconds),
+    0,
+  );
+  return Math.round(seconds * 1000) / 1000;
+}
+
 export function sweep(items: FieldTrial[]) {
   return grid.map((gate) => {
     const records = items.map((t) => field(t, gate));
     const failures = items
       .filter((_, i) => records[i].wrong || records[i].unsupported)
       .map((t) => t.id);
-    const seconds = items.reduce(
-      (s, t) => s + t.reads[0].seconds + (gate === "direct" ? 0 : t.reads[1].seconds),
-      0,
-    );
-    return { gate, ...metrics(records), failures, seconds: Math.round(seconds * 1000) / 1000 };
+    return { gate, ...metrics(records), failures, seconds: requestSeconds(items, gate) };
   });
 }
 
@@ -207,6 +212,8 @@ export function filingPairs(rows: Trial[]) {
       failures: groups
         .filter((_, i) => outcomes[i].status === "accept" && outcomes[i].wrong)
         .map(([a]) => a.label.group),
+      // Charge image preparation once per row, to the amount read first.
+      seconds: requestSeconds(rows, gate),
     };
   });
 }

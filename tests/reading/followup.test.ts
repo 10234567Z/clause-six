@@ -3,9 +3,27 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lines } from "../../scripts/infer.ts";
 import { inputsFor } from "../../scripts/traces.ts";
-import { filingLabels, trials } from "../../scripts/trials.ts";
+import { filingLabels, referenceFile, trials } from "../../scripts/trials.ts";
 import { field, filingPairs, sweep, type Label } from "../../scripts/scoring.ts";
 import { fieldGap } from "../../src/reading/protocol.ts";
+
+test("the scorer rejects changes to any frozen answer file or benchmark prompt register", () => {
+  for (const name of [
+    "stress/labels.jsonl",
+    "holdout/labels.jsonl",
+    "filing/labels.csv",
+    "dates/labels.csv",
+    "public/sample.json",
+    "chart/labels.jsonl",
+    "public/prompts.json",
+    "chart/prompts.json",
+  ] as const) {
+    const text = referenceFile(name);
+    const changed = text.replace(/\d/, (d) => (d === "0" ? "1" : "0"));
+    assert.notEqual(changed, text);
+    assert.throws(() => referenceFile(name, changed), /Frozen reference mismatch/);
+  }
+});
 
 test("filing labels exclude the case, covering both questions on each remaining crop", () => {
   const labels = filingLabels();
@@ -38,7 +56,10 @@ test("filing labels exclude the case, covering both questions on each remaining 
   example[1].reads[1].text = "2000";
   example[6].reads[0].text = example[6].reads[1].text = "unknown";
   example[10].reads[0].text = example[10].reads[1].text = "1.00";
-  const matched = filingPairs(example).find((row) => row.gate === 0)!;
+  const [direct, matched] = filingPairs(example);
+  assert.equal(direct.seconds, 44);
+  assert.equal(matched.gate, 0);
+  assert.equal(matched.seconds, 88);
   assert.equal(matched.total, 22);
   assert.equal(matched.accepted, 20);
   assert.equal(matched.review, 1);

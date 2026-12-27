@@ -21,7 +21,9 @@ for published replay. It needs `evidence/<scope>/predictions.jsonl` for each
 selected set and **`evidence/scores.json` even for one set**. It checks every
 archived response file against [SHA256SUMS](../evidence/SHA256SUMS), validates
 its structure, task, image and prompt hashes, then recomputes the report from
-the labels. Each token log probability must also be consistent with its top-two
+the labels. [Answer files and benchmark prompt registers](../scripts/trials.ts)
+must match their original SHA-256 fingerprints for both replay and fresh
+scoring. Each token log probability must also be consistent with its top-two
 gap and the model’s 100,278 output logits. Full replay compares the entire
 report byte for byte; scoped replay compares the corresponding keys.
 This checks scoring without Python, images, downloads or model execution.

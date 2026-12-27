@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { repository } from "@/site";
+import { prettySeconds } from "@/ui/format";
 import type { analyze, Summary } from "../../../scripts/analysis";
 import type { metrics, Rule } from "../../../scripts/scoring";
 import { percent, rule } from "./catalog";
@@ -72,9 +73,9 @@ function Clipping({ report }: { report: Report }) {
       <summary>How much does the crop matter? · Goa</summary>
       <p>
         We read all 40 completion records from one Goa electricity works bundle. For each, a person
-        supplied a paragraph and a closer selection centred on the date. The close-up supplies extra
-        location information and can remove the heading. Both views use the same original scan. Neither
-        tests automatic page search.
+        supplied a paragraph and a point on the date for a close-up. The close-up shifts or shrinks to
+        fit the paragraph. This extra location information can help, but the heading can disappear. Both
+        views use the same original scan. Neither tests automatic page search.
       </p>
       <Breakdown
         caption="Actual completion dates on the same certificates"
@@ -87,17 +88,17 @@ function Clipping({ report }: { report: Report }) {
             },
             { context: "Paragraph", detail: "Close-up", across: "Both views" },
             2,
-          ),
+          ).filter(([name, row]) => name !== "Both views" || row.gate !== "direct"),
         ]}
       />
       <p>
         Moving to the close-up gained {direct.gained.length} correct direct answers and lost{" "}
         {direct.lost.length} on the same records. With agreement and gap 2, it gained{" "}
         {fixed.gained.length} and lost {fixed.lost.length}. Both views together use the first prompt on
-        each. This comparison needs two image passes.
+        each. This comparison needs two image passes. Its direct baseline is the paragraph alone.
       </p>
       <p>
-        The reference is what was printed. The dates on pages 17 and 18 differ from the associated
+        The reference is what was printed. The order dates on pages 17 and 18 differ from the associated
         register. On page 24 the finish precedes an order reference. A transcription alone cannot
         resolve those conflicts.
       </p>
@@ -133,6 +134,11 @@ export function Groups({ report }: { report: Report }) {
             caption="Joint filing row results"
             rows={extra.filingPairs.map((row) => ["Both fields", row])}
           />
+          <p>
+            Model time for all 22 rows: {prettySeconds(extra.filingPairs[0].seconds)} for the first
+            prompt on each field and {prettySeconds(extra.filingPairs[1].seconds)} for both prompts. The
+            amount is read first. The year reuses that image context.
+          </p>
           <a className="textlink" href={`${repository}/tree/main/evaluation/filing`}>
             Inspect the 22 rows <ArrowUpRight size={16} />
           </a>

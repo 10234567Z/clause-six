@@ -23,6 +23,12 @@ both raw answers and the manual queue. A correct transcription says nothing
 about certification or eligibility. All rows share one issuer and layout.
 Keep this small set separate from the public benchmark results.
 
+The reader processes the amount first on each row. Its first prompt pays
+for the image context that is then reused for the second prompt and the
+year. The time reported for the year is incremental. Joint times sum both
+fields' requests before rounding: two first prompts per row for Direct,
+all four prompts for the other rules.
+
 `npm run evaluate` reconstructs the views in private storage. To inspect them
 separately after [native setup](../../reader/README-native.md):
 
