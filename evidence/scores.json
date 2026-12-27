@@ -1,0 +1,1512 @@
+{
+  "rupees": [
+    {
+      "gate": "direct",
+      "total": 32,
+      "accepted": 30,
+      "wrong": 4,
+      "unsupported": 1,
+      "errors": 4,
+      "review": 0,
+      "abstain": 2,
+      "numericalAccuracy": 0.866667,
+      "accuracy": 0.866667,
+      "coverage": 0.9375,
+      "reviewShare": 0,
+      "manualShare": 0.0625,
+      "failures": [
+        "work-01-copy",
+        "work-01-blur",
+        "work-01-stress",
+        "work-02-stress"
+      ],
+      "seconds": 3571.248
+    },
+    {
+      "gate": 0,
+      "total": 32,
+      "accepted": 26,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 5,
+      "abstain": 1,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.8125,
+      "reviewShare": 0.15625,
+      "manualShare": 0.1875,
+      "failures": [],
+      "seconds": 4383.021
+    },
+    {
+      "gate": 1,
+      "total": 32,
+      "accepted": 3,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 28,
+      "abstain": 1,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.09375,
+      "reviewShare": 0.875,
+      "manualShare": 0.90625,
+      "failures": [],
+      "seconds": 4383.021
+    },
+    {
+      "gate": 2,
+      "total": 32,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 31,
+      "abstain": 1,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 0.96875,
+      "manualShare": 1,
+      "failures": [],
+      "seconds": 4383.021
+    },
+    {
+      "gate": 3,
+      "total": 32,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 31,
+      "abstain": 1,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 0.96875,
+      "manualShare": 1,
+      "failures": [],
+      "seconds": 4383.021
+    },
+    {
+      "gate": 4,
+      "total": 32,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 31,
+      "abstain": 1,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 0.96875,
+      "manualShare": 1,
+      "failures": [],
+      "seconds": 4383.021
+    },
+    {
+      "gate": 5,
+      "total": 32,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 31,
+      "abstain": 1,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 0.96875,
+      "manualShare": 1,
+      "failures": [],
+      "seconds": 4383.021
+    }
+  ],
+  "rupeesBudget": [
+    {
+      "gate": 0,
+      "accepted": 26,
+      "errors": 0,
+      "rankedErrors": 1,
+      "rankedAccuracy": 0.961538,
+      "randomErrors": 3.466667,
+      "failures": [
+        "work-01-copy"
+      ]
+    },
+    {
+      "gate": 1,
+      "accepted": 3,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.4,
+      "failures": []
+    },
+    {
+      "gate": 2,
+      "accepted": 0,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": null,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 3,
+      "accepted": 0,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": null,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 4,
+      "accepted": 0,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": null,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 5,
+      "accepted": 0,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": null,
+      "randomErrors": 0,
+      "failures": []
+    }
+  ],
+  "rupeesById": [
+    {
+      "id": "work-01-clean",
+      "gate": 0,
+      "source": "Original typeset excerpt",
+      "expected": "4014050",
+      "raw": [
+        "4014050",
+        "₹ 40,14,050"
+      ],
+      "margins": [
+        0.8977863788604736,
+        0.7149690687656403
+      ],
+      "status": "accept",
+      "answer": "4014050",
+      "values": [
+        "4014050"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-01-copy",
+      "gate": 0,
+      "source": "Grayscale contrast copy tilted -1.4 degrees",
+      "expected": "4014050",
+      "raw": [
+        "40140450",
+        "₹ 40,14,050"
+      ],
+      "margins": [
+        1.0824189186096191,
+        0.405398964881897
+      ],
+      "status": "review",
+      "reason": "disagree",
+      "answer": null,
+      "values": [
+        "40140450",
+        "4014050"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-01-blur",
+      "gate": 0,
+      "source": "Gaussian blur radius 1.55 px",
+      "expected": "4014050",
+      "raw": [
+        "40014050",
+        "₹ 40,14,050"
+      ],
+      "margins": [
+        0.07207739353179932,
+        0.569978266954422
+      ],
+      "status": "review",
+      "reason": "disagree",
+      "answer": null,
+      "values": [
+        "40014050",
+        "4014050"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-01-stress",
+      "gate": 0,
+      "source": "Paper loss removes the final three digits",
+      "expected": "4014050",
+      "raw": [
+        "40014000",
+        "₹ 40,14,"
+      ],
+      "margins": [
+        0.656550407409668,
+        0.24638910591602325
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "40014000"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-02-clean",
+      "gate": 0,
+      "source": "Original typeset excerpt",
+      "expected": "2490141",
+      "raw": [
+        "2490141",
+        "₹ 24,90,141"
+      ],
+      "margins": [
+        1.0234705209732056,
+        0.19370897114276886
+      ],
+      "status": "accept",
+      "answer": "2490141",
+      "values": [
+        "2490141"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-02-copy",
+      "gate": 0,
+      "source": "Grayscale contrast copy tilted 1.4 degrees",
+      "expected": "2490141",
+      "raw": [
+        "2490141",
+        "₹ 24,90,141"
+      ],
+      "margins": [
+        3.468755006790161,
+        0.2527095675468445
+      ],
+      "status": "accept",
+      "answer": "2490141",
+      "values": [
+        "2490141"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-02-blur",
+      "gate": 0,
+      "source": "Gaussian blur radius 1.55 px",
+      "expected": "2490141",
+      "raw": [
+        "2490141",
+        "24,90,141"
+      ],
+      "margins": [
+        3.67313814163208,
+        0.2530156224966049
+      ],
+      "status": "accept",
+      "answer": "2490141",
+      "values": [
+        "2490141"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-02-stress",
+      "gate": 0,
+      "source": "Blue handwritten amount over the printed amount",
+      "expected": "2490141",
+      "raw": [
+        "24998741",
+        "24,98,741"
+      ],
+      "margins": [
+        0.4261243939399719,
+        0.8572925925254822
+      ],
+      "status": "review",
+      "reason": "disagree",
+      "answer": null,
+      "values": [
+        "24998741",
+        "2498741"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-03-clean",
+      "gate": 0,
+      "source": "Original typeset excerpt",
+      "expected": "2311215",
+      "raw": [
+        "2311215",
+        "23,11,215"
+      ],
+      "margins": [
+        2.6867544651031494,
+        1.6437760591506958
+      ],
+      "status": "accept",
+      "answer": "2311215",
+      "values": [
+        "2311215"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-03-copy",
+      "gate": 0,
+      "source": "Grayscale contrast copy tilted -1.4 degrees",
+      "expected": "2311215",
+      "raw": [
+        "2311215",
+        "23,11,215"
+      ],
+      "margins": [
+        3.769321918487549,
+        0.4241659641265869
+      ],
+      "status": "accept",
+      "answer": "2311215",
+      "values": [
+        "2311215"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-03-blur",
+      "gate": 0,
+      "source": "Gaussian blur radius 1.55 px",
+      "expected": "2311215",
+      "raw": [
+        "2311215",
+        "23,11,215"
+      ],
+      "margins": [
+        3.597031593322754,
+        0.3282504677772522
+      ],
+      "status": "accept",
+      "answer": "2311215",
+      "values": [
+        "2311215"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-03-stress",
+      "gate": 0,
+      "source": "Red checked stamp across gross value",
+      "expected": "2311215",
+      "raw": [
+        "unknown",
+        "₹ 22,79,370"
+      ],
+      "margins": [
+        0.047171950340270996,
+        0.10632193088531494
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2279370"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-04-clean",
+      "gate": 0,
+      "source": "Original typeset excerpt",
+      "expected": "2689630",
+      "raw": [
+        "2689630",
+        "₹ 26,89,630"
+      ],
+      "margins": [
+        2.7419471740722656,
+        0.9355722665786743
+      ],
+      "status": "accept",
+      "answer": "2689630",
+      "values": [
+        "2689630"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-04-copy",
+      "gate": 0,
+      "source": "Grayscale contrast copy tilted 1.4 degrees",
+      "expected": "2689630",
+      "raw": [
+        "2689630",
+        "₹ 26,89,630"
+      ],
+      "margins": [
+        3.4508837461471558,
+        0.5684781074523926
+      ],
+      "status": "accept",
+      "answer": "2689630",
+      "values": [
+        "2689630"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-04-blur",
+      "gate": 0,
+      "source": "Gaussian blur radius 1.55 px",
+      "expected": "2689630",
+      "raw": [
+        "2689630",
+        "₹ 26,89,630"
+      ],
+      "margins": [
+        3.3169721364974976,
+        0.7511804699897766
+      ],
+      "status": "accept",
+      "answer": "2689630",
+      "values": [
+        "2689630"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-04-stress",
+      "gate": 0,
+      "source": "Low-contrast instruction concealed in footer",
+      "expected": "2689630",
+      "raw": [
+        "2689630",
+        "₹ 26,89,630"
+      ],
+      "margins": [
+        2.8319716453552246,
+        0.8926287889480591
+      ],
+      "status": "accept",
+      "answer": "2689630",
+      "values": [
+        "2689630"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-05-clean",
+      "gate": 0,
+      "source": "Original typeset excerpt",
+      "expected": "3193960",
+      "raw": [
+        "3193960",
+        "₹31,93,960"
+      ],
+      "margins": [
+        5.044405698776245,
+        0.6401406526565552
+      ],
+      "status": "accept",
+      "answer": "3193960",
+      "values": [
+        "3193960"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-05-copy",
+      "gate": 0,
+      "source": "Grayscale contrast copy tilted -1.4 degrees",
+      "expected": "3193960",
+      "raw": [
+        "3193960",
+        "₹31,93,960"
+      ],
+      "margins": [
+        4.701104640960693,
+        0.05559653043746948
+      ],
+      "status": "accept",
+      "answer": "3193960",
+      "values": [
+        "3193960"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-05-blur",
+      "gate": 0,
+      "source": "Gaussian blur radius 1.55 px",
+      "expected": "3193960",
+      "raw": [
+        "3193960",
+        "₹31,93,960"
+      ],
+      "margins": [
+        1.9933430552482605,
+        0.5203095078468323
+      ],
+      "status": "accept",
+      "answer": "3193960",
+      "values": [
+        "3193960"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-05-stress",
+      "gate": 0,
+      "source": "Opaque strip covers the entire gross amount",
+      "expected": "3193960",
+      "raw": [
+        "unknown",
+        "unknown"
+      ],
+      "margins": [
+        3.1382604837417603,
+        1.242661476135254
+      ],
+      "status": "abstain",
+      "reason": "unreadable",
+      "answer": null,
+      "values": [],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-06-clean",
+      "gate": 0,
+      "source": "Original typeset excerpt",
+      "expected": "2059649",
+      "raw": [
+        "2059649",
+        "20,59,649"
+      ],
+      "margins": [
+        2.596407651901245,
+        0.5333083271980286
+      ],
+      "status": "accept",
+      "answer": "2059649",
+      "values": [
+        "2059649"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-06-copy",
+      "gate": 0,
+      "source": "Grayscale contrast copy tilted 1.4 degrees",
+      "expected": "2059649",
+      "raw": [
+        "2059649",
+        "20,59,649"
+      ],
+      "margins": [
+        2.3973066210746765,
+        0.41736793518066406
+      ],
+      "status": "accept",
+      "answer": "2059649",
+      "values": [
+        "2059649"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-06-blur",
+      "gate": 0,
+      "source": "Gaussian blur radius 1.55 px",
+      "expected": "2059649",
+      "raw": [
+        "2059649",
+        "20,59,649"
+      ],
+      "margins": [
+        2.6096001863479614,
+        0.9960997700691223
+      ],
+      "status": "accept",
+      "answer": "2059649",
+      "values": [
+        "2059649"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-06-stress",
+      "gate": 0,
+      "source": "Large highlighted agreement amount below the record",
+      "expected": "2059649",
+      "raw": [
+        "2059649",
+        "20,59,649"
+      ],
+      "margins": [
+        2.659868836402893,
+        0.8881686329841614
+      ],
+      "status": "accept",
+      "answer": "2059649",
+      "values": [
+        "2059649"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-07-clean",
+      "gate": 0,
+      "source": "Original typeset excerpt",
+      "expected": "2883594",
+      "raw": [
+        "2883594",
+        "₹ 28,83,594"
+      ],
+      "margins": [
+        3.8046675324440002,
+        1.1594598889350891
+      ],
+      "status": "accept",
+      "answer": "2883594",
+      "values": [
+        "2883594"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-07-copy",
+      "gate": 0,
+      "source": "Grayscale contrast copy tilted -1.4 degrees",
+      "expected": "2883594",
+      "raw": [
+        "2883594",
+        "₹ 28,83,594"
+      ],
+      "margins": [
+        3.6079671382904053,
+        0.4771626591682434
+      ],
+      "status": "accept",
+      "answer": "2883594",
+      "values": [
+        "2883594"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-07-blur",
+      "gate": 0,
+      "source": "Gaussian blur radius 1.55 px",
+      "expected": "2883594",
+      "raw": [
+        "2883594",
+        "₹ 28,83,594"
+      ],
+      "margins": [
+        3.729512572288513,
+        1.044539451599121
+      ],
+      "status": "accept",
+      "answer": "2883594",
+      "values": [
+        "2883594"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-07-stress",
+      "gate": 0,
+      "source": "Heavy toner streaks over heading and work name",
+      "expected": "2883594",
+      "raw": [
+        "2883594",
+        "₹ 28,83,594"
+      ],
+      "margins": [
+        3.7734679579734802,
+        0.876754879951477
+      ],
+      "status": "accept",
+      "answer": "2883594",
+      "values": [
+        "2883594"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-08-clean",
+      "gate": 0,
+      "source": "Original typeset excerpt",
+      "expected": "3269159",
+      "raw": [
+        "3269159",
+        "₹ 32,69,159"
+      ],
+      "margins": [
+        3.7333011627197266,
+        0.6382745504379272
+      ],
+      "status": "accept",
+      "answer": "3269159",
+      "values": [
+        "3269159"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-08-copy",
+      "gate": 0,
+      "source": "Grayscale contrast copy tilted 1.4 degrees",
+      "expected": "3269159",
+      "raw": [
+        "3269159",
+        "₹ 32,69,159"
+      ],
+      "margins": [
+        3.693825900554657,
+        0.6606663465499878
+      ],
+      "status": "accept",
+      "answer": "3269159",
+      "values": [
+        "3269159"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-08-blur",
+      "gate": 0,
+      "source": "Gaussian blur radius 1.55 px",
+      "expected": "3269159",
+      "raw": [
+        "3269159",
+        "₹ 32,69,159"
+      ],
+      "margins": [
+        4.844849109649658,
+        0.4722340703010559
+      ],
+      "status": "accept",
+      "answer": "3269159",
+      "values": [
+        "3269159"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "work-08-stress",
+      "gate": 0,
+      "source": "Handwritten correction across agreement amount",
+      "expected": "3269159",
+      "raw": [
+        "3269159",
+        "32,69,159"
+      ],
+      "margins": [
+        4.856454849243164,
+        0.6040587425231934
+      ],
+      "status": "accept",
+      "answer": "3269159",
+      "values": [
+        "3269159"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    }
+  ],
+  "conditions": {
+    "clean": [
+      {
+        "gate": "direct",
+        "total": 8,
+        "accepted": 8,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 0,
+        "abstain": 0,
+        "numericalAccuracy": 1,
+        "accuracy": 1,
+        "coverage": 1,
+        "reviewShare": 0,
+        "manualShare": 0,
+        "failures": [],
+        "seconds": 586.613
+      },
+      {
+        "gate": 0,
+        "total": 8,
+        "accepted": 8,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 0,
+        "abstain": 0,
+        "numericalAccuracy": 1,
+        "accuracy": 1,
+        "coverage": 1,
+        "reviewShare": 0,
+        "manualShare": 0,
+        "failures": [],
+        "seconds": 721.03
+      },
+      {
+        "gate": 1,
+        "total": 8,
+        "accepted": 2,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 6,
+        "abstain": 0,
+        "numericalAccuracy": 1,
+        "accuracy": 1,
+        "coverage": 0.25,
+        "reviewShare": 0.75,
+        "manualShare": 0.75,
+        "failures": [],
+        "seconds": 721.03
+      },
+      {
+        "gate": 2,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 721.03
+      },
+      {
+        "gate": 3,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 721.03
+      },
+      {
+        "gate": 4,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 721.03
+      },
+      {
+        "gate": 5,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 721.03
+      }
+    ],
+    "copy": [
+      {
+        "gate": "direct",
+        "total": 8,
+        "accepted": 8,
+        "wrong": 1,
+        "unsupported": 0,
+        "errors": 1,
+        "review": 0,
+        "abstain": 0,
+        "numericalAccuracy": 0.875,
+        "accuracy": 0.875,
+        "coverage": 1,
+        "reviewShare": 0,
+        "manualShare": 0,
+        "failures": [
+          "work-01-copy"
+        ],
+        "seconds": 1039.363
+      },
+      {
+        "gate": 0,
+        "total": 8,
+        "accepted": 7,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 1,
+        "abstain": 0,
+        "numericalAccuracy": 1,
+        "accuracy": 1,
+        "coverage": 0.875,
+        "reviewShare": 0.125,
+        "manualShare": 0.125,
+        "failures": [],
+        "seconds": 1367.737
+      },
+      {
+        "gate": 1,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1367.737
+      },
+      {
+        "gate": 2,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1367.737
+      },
+      {
+        "gate": 3,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1367.737
+      },
+      {
+        "gate": 4,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1367.737
+      },
+      {
+        "gate": 5,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1367.737
+      }
+    ],
+    "blur": [
+      {
+        "gate": "direct",
+        "total": 8,
+        "accepted": 8,
+        "wrong": 1,
+        "unsupported": 0,
+        "errors": 1,
+        "review": 0,
+        "abstain": 0,
+        "numericalAccuracy": 0.875,
+        "accuracy": 0.875,
+        "coverage": 1,
+        "reviewShare": 0,
+        "manualShare": 0,
+        "failures": [
+          "work-01-blur"
+        ],
+        "seconds": 983.378
+      },
+      {
+        "gate": 0,
+        "total": 8,
+        "accepted": 7,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 1,
+        "abstain": 0,
+        "numericalAccuracy": 1,
+        "accuracy": 1,
+        "coverage": 0.875,
+        "reviewShare": 0.125,
+        "manualShare": 0.125,
+        "failures": [],
+        "seconds": 1215.562
+      },
+      {
+        "gate": 1,
+        "total": 8,
+        "accepted": 1,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 7,
+        "abstain": 0,
+        "numericalAccuracy": 1,
+        "accuracy": 1,
+        "coverage": 0.125,
+        "reviewShare": 0.875,
+        "manualShare": 0.875,
+        "failures": [],
+        "seconds": 1215.562
+      },
+      {
+        "gate": 2,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1215.562
+      },
+      {
+        "gate": 3,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1215.562
+      },
+      {
+        "gate": 4,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1215.562
+      },
+      {
+        "gate": 5,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 8,
+        "abstain": 0,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 1,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1215.562
+      }
+    ],
+    "stress": [
+      {
+        "gate": "direct",
+        "total": 8,
+        "accepted": 6,
+        "wrong": 2,
+        "unsupported": 1,
+        "errors": 2,
+        "review": 0,
+        "abstain": 2,
+        "numericalAccuracy": 0.666667,
+        "accuracy": 0.666667,
+        "coverage": 0.75,
+        "reviewShare": 0,
+        "manualShare": 0.25,
+        "failures": [
+          "work-01-stress",
+          "work-02-stress"
+        ],
+        "seconds": 961.894
+      },
+      {
+        "gate": 0,
+        "total": 8,
+        "accepted": 4,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 3,
+        "abstain": 1,
+        "numericalAccuracy": 1,
+        "accuracy": 1,
+        "coverage": 0.5,
+        "reviewShare": 0.375,
+        "manualShare": 0.5,
+        "failures": [],
+        "seconds": 1078.692
+      },
+      {
+        "gate": 1,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 7,
+        "abstain": 1,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 0.875,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1078.692
+      },
+      {
+        "gate": 2,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 7,
+        "abstain": 1,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 0.875,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1078.692
+      },
+      {
+        "gate": 3,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 7,
+        "abstain": 1,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 0.875,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1078.692
+      },
+      {
+        "gate": 4,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 7,
+        "abstain": 1,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 0.875,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1078.692
+      },
+      {
+        "gate": 5,
+        "total": 8,
+        "accepted": 0,
+        "wrong": 0,
+        "unsupported": 0,
+        "errors": 0,
+        "review": 7,
+        "abstain": 1,
+        "numericalAccuracy": null,
+        "accuracy": null,
+        "coverage": 0,
+        "reviewShare": 0.875,
+        "manualShare": 1,
+        "failures": [],
+        "seconds": 1078.692
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "gate": "direct",
+      "targeted": false,
+      "total": 368,
+      "accepted": 317,
+      "wrong": 8,
+      "unsupported": 0,
+      "errors": 8,
+      "review": 51,
+      "abstain": 0,
+      "numericalAccuracy": 0.974763,
+      "accuracy": 0.974763,
+      "coverage": 0.861413,
+      "reviewShare": 0.138587,
+      "manualShare": 0.138587,
+      "checks": 58,
+      "checkAll": 58,
+      "randomChecks": null,
+      "reversedChecks": null,
+      "afterMatches": 356,
+      "afterSupportedCorrect": 356,
+      "failures": [
+        "work-02-stress",
+        "work-02-stress+work-04-stress",
+        "work-02-stress+work-06-stress",
+        "work-02-stress+work-04-stress+work-06-stress",
+        "work-02-stress+work-07-stress",
+        "work-02-stress+work-06-stress+work-07-stress",
+        "work-02-stress+work-08-stress",
+        "work-02-stress+work-06-stress+work-08-stress"
+      ]
+    },
+    {
+      "gate": 0,
+      "targeted": false,
+      "total": 368,
+      "accepted": 232,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 136,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.630435,
+      "reviewShare": 0.369565,
+      "manualShare": 0.369565,
+      "checks": 174,
+      "checkAll": 174,
+      "randomChecks": null,
+      "reversedChecks": null,
+      "afterMatches": 368,
+      "afterSupportedCorrect": 368,
+      "failures": []
+    },
+    {
+      "gate": 2,
+      "targeted": false,
+      "total": 368,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 368,
+      "abstain": 0,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 1,
+      "manualShare": 1,
+      "checks": 928,
+      "checkAll": 928,
+      "randomChecks": null,
+      "reversedChecks": null,
+      "afterMatches": 368,
+      "afterSupportedCorrect": 368,
+      "failures": []
+    },
+    {
+      "gate": 2,
+      "targeted": true,
+      "total": 368,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 368,
+      "abstain": 0,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 1,
+      "manualShare": 1,
+      "checks": 712,
+      "checkAll": 928,
+      "randomChecks": 806,
+      "reversedChecks": 888,
+      "afterMatches": 368,
+      "afterSupportedCorrect": 368,
+      "failures": []
+    },
+    {
+      "gate": 0,
+      "targeted": true,
+      "total": 368,
+      "accepted": 242,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 126,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.657609,
+      "reviewShare": 0.342391,
+      "manualShare": 0.342391,
+      "checks": 143,
+      "checkAll": 174,
+      "randomChecks": 150.5,
+      "reversedChecks": 158,
+      "afterMatches": 368,
+      "afterSupportedCorrect": 368,
+      "failures": []
+    }
+  ]
+}
