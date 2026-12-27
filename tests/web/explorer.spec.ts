@@ -81,7 +81,33 @@ test("stress sweep separates accepted accuracy, manual load and matched errors",
   ]);
 });
 
-test("direct failures retain the recorded default verdict on narrow screens", async ({ page }) => {
+test("raw answer queues and verdicts follow the selected stress gate", async ({ page }) => {
+  const explorer = await stress(page);
+  const filter = explorer.getByRole("combobox", { name: "Show fields" });
+  const field = explorer.getByRole("combobox", { name: "Field ID" });
+  await filter.selectOption({ label: "Agreement reviews (5)" });
+  await expect(field.locator("option")).toHaveCount(5);
+  await filter.selectOption({ label: "All fields (32)" });
+  await field.selectOption({ label: "work-01-clean" });
+  await expect(explorer.getByText("Agreement · accept")).toBeVisible();
+  await expect(explorer.locator("code").last()).toHaveText("4014050");
+
+  await explorer.getByRole("radio", { name: "Gap ≥ 2", exact: true }).check();
+  await filter.selectOption({ label: "Gap ≥ 2 reviews (31)" });
+  await expect(field.locator("option")).toHaveCount(31);
+  await field.selectOption({ label: "work-01-clean" });
+  await expect(explorer.getByText("Gap ≥ 2 · review")).toBeVisible();
+  await expect(explorer.locator("code").last()).toHaveText("—");
+  await expect(explorer.getByText(/falls below the chosen minimum gap/)).toBeVisible();
+  await filter.selectOption({ label: "Gap ≥ 2 abstentions (1)" });
+  await expect(field.locator("option")).toHaveCount(1);
+  await expect(explorer.getByText("Gap ≥ 2 · abstain")).toBeVisible();
+  await expect(explorer.getByText("No complete, parseable reading.")).toBeVisible();
+});
+
+test("direct failures show the first answer and cross-prompt disagreements on narrow screens", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const explorer = await stress(page);
   await explorer.getByRole("radio", { name: "Direct" }).check();
@@ -89,18 +115,24 @@ test("direct failures retain the recorded default verdict on narrow screens", as
   const filter = explorer.getByRole("combobox", { name: "Show fields" });
   await expect(filter.locator("option:checked")).toHaveText("Direct errors (4)");
   await expect(explorer.locator("strong").filter({ hasText: "work-01-copy" })).toBeVisible();
-  await expect(explorer.locator("code")).toHaveText(['"40140450"', '"₹ 40,14,050"', "4014050", "—"]);
-  await expect(explorer.getByText("Default · Agreement")).toBeVisible();
-  await expect(explorer.getByText(/review · disagree/)).toBeVisible();
-  await expect(explorer.getByText(/40140450 · wrong answer/)).toBeVisible();
-  await filter.selectOption({ label: "Disagreements (3)" });
+  await expect(explorer.locator("code")).toHaveText([
+    '"40140450"',
+    '"₹ 40,14,050"',
+    "4014050",
+    "40140450",
+  ]);
+  await expect(explorer.getByText("Direct · accept")).toBeVisible();
+  await expect(explorer.getByText("Using the first reading alone.")).toBeVisible();
+  await expect(explorer.getByText("Wrong answer", { exact: true })).toBeVisible();
+  await filter.selectOption({ label: "Prompt disagreements (3)" });
   await explorer.getByRole("combobox", { name: "Field ID" }).selectOption({ label: "work-02-stress" });
   await expect(explorer.locator("strong").filter({ hasText: "work-02-stress" })).toBeVisible();
   await expect(explorer.getByRole("link", { name: "Token scores" })).toHaveAttribute(
     "href",
     /stress\/predictions.jsonl#L8$/,
   );
-  await expect(explorer.getByText(/24998741 · wrong answer/)).toBeVisible();
+  await expect(explorer.locator("code").last()).toHaveText("24998741");
+  await expect(explorer.getByText("Wrong answer", { exact: true })).toBeVisible();
   await explorer.getByRole("radio", { name: "Agreement" }).check();
   await filter.selectOption({ label: "Rank errors (1)" });
   await expect(explorer.getByText(/· Rank error/)).toBeVisible();

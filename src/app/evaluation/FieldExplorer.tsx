@@ -332,55 +332,42 @@ const feedback = {
   direct: "Using the first reading alone.",
 };
 
-function FieldVerdict({ set, index, score }: { set: FieldSet; index: number; score: Score }) {
-  const item = set.examples[index];
-  const { task, erased, details } = set.traces[index];
-  const view = (i: 0 | 1) => ({ ...details[i], text: item.raw[i], margin: item.margins[i] });
-  const active = assess(task, [view(0), view(1)], score.gate);
-  return (
-    <div className={s.verdict}>
-      <p>
-        <strong>
-          {rule(score.gate)} · {active.status}
-        </strong>
-        {active.answer !== null &&
-          ` ${active.answer} · ${active.answer === item.expected ? "matches the reference" : "wrong answer"}`}
-        . {feedback[active.reason]} {erased && "Erased digits: any automatic value is unsupported."}
-      </p>
-      <a
-        className="textlink"
-        href={`${repository}/blob/main/evidence/${catalog[set.id].study}/predictions.jsonl${set.anchors[index]}`}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Token scores <ArrowUpRight size={14} />
-      </a>
-    </div>
-  );
-}
-
 function Examples({ set, score }: { set: FieldSet; score: Score }) {
-  const { examples } = set;
+  const across = set.id === "dateAcross";
+  const examples = set.examples.map((item, i) => {
+    const { task, erased, details } = set.traces[i];
+    const view = (n: 0 | 1) => ({ ...details[n], text: item.raw[n], margin: item.margins[n] });
+    const active = assess(task, [view(0), view(1)], score.gate);
+    return { item, active, erased, details, anchor: set.anchors[i] };
+  });
   const ranked = set.budget.find((item) => item.gate === score.gate);
   const failures = new Set(score.failures);
   const rankFailures = new Set(ranked?.failures);
   const groups = [
-    { name: `${rule(score.gate)} errors`, rows: examples.filter((item) => failures.has(item.id)) },
-    { name: "Disagreements", rows: examples.filter((item) => item.reason === "disagree") },
+    { name: `${rule(score.gate)} errors`, rows: examples.filter(({ item }) => failures.has(item.id)) },
+    {
+      name: across ? "Crop disagreements" : "Prompt disagreements",
+      rows: examples.filter(({ item }) => item.reason === "disagree"),
+    },
     ...(ranked
-      ? [{ name: "Rank errors", rows: examples.filter((item) => rankFailures.has(item.id)) }]
+      ? [{ name: "Rank errors", rows: examples.filter(({ item }) => rankFailures.has(item.id)) }]
       : []),
-    { name: "Default reviews", rows: examples.filter((item) => item.status === "review") },
-    { name: "Default abstentions", rows: examples.filter((item) => item.status === "abstain") },
+    {
+      name: `${rule(score.gate)} reviews`,
+      rows: examples.filter(({ active }) => active.status === "review"),
+    },
+    {
+      name: `${rule(score.gate)} abstentions`,
+      rows: examples.filter(({ active }) => active.status === "abstain"),
+    },
     { name: "All fields", rows: examples },
   ];
   const [filter, setFilter] = useState(groups.findIndex((group) => group.rows.length));
   const [index, setIndex] = useState(0);
   const rows = groups[filter].rows;
-  const item = rows[index];
-  const sourceIndex = examples.indexOf(item);
-  const labels =
-    set.id === "dateAcross" ? ["Context crop", "Detail crop"] : ["First prompt", "Second prompt"];
+  const row = rows[index];
+  const item = row?.item;
+  const labels = across ? ["Context crop", "Detail crop"] : ["First prompt", "Second prompt"];
   return (
     <div className={s.inspector}>
       <div className={s.controls}>
@@ -405,9 +392,9 @@ function Examples({ set, score }: { set: FieldSet; score: Score }) {
           <label>
             <span className="sr">Field ID</span>
             <select value={index} onChange={(event) => setIndex(Number(event.target.value))}>
-              {rows.map((row, i) => (
-                <option key={row.id} value={i}>
-                  {row.id}
+              {rows.map(({ item }, i) => (
+                <option key={item.id} value={i}>
+                  {item.id}
                 </option>
               ))}
             </select>
@@ -420,12 +407,11 @@ function Examples({ set, score }: { set: FieldSet; score: Score }) {
             <p className={s.source}>
               <strong>{item.id}</strong>
               {item.source && ` · ${item.source}`}
-              {failures.has(item.id) && <b className={s.negative}> · {rule(score.gate)} error</b>}
               {rankFailures.has(item.id) && <b className={s.negative}> · Rank error</b>}
             </p>
             <dl className={s.answers}>
               {labels.map((label, i) => {
-                const detail = set.traces[sourceIndex].details[i];
+                const detail = row.details[i];
                 return (
                   <div key={label}>
                     <dt>{label}</dt>
@@ -445,16 +431,34 @@ function Examples({ set, score }: { set: FieldSet; score: Score }) {
                 </dd>
               </div>
               <div>
-                <dt>Default · {rule(item.gate)}</dt>
+                <dt>
+                  {rule(score.gate)} · {row.active.status}
+                </dt>
                 <dd>
-                  <code>{item.answer ?? "—"}</code>
-                  {item.status} · {item.reason}
-                  {item.wrong && " · wrong"}
-                  {item.unsupported && " · unsupported"}
+                  <code>{row.active.answer ?? "—"}</code>
+                  {row.active.answer !== null &&
+                    (row.active.answer === item.expected ? (
+                      "Matches the reference"
+                    ) : (
+                      <b className={s.negative}>Wrong answer</b>
+                    ))}
                 </dd>
               </div>
             </dl>
-            <FieldVerdict set={set} index={sourceIndex} score={score} />
+            <div className={s.verdict}>
+              <p>
+                {feedback[row.active.reason]}{" "}
+                {row.erased && "Erased digits: any automatic value is unsupported."}
+              </p>
+              <a
+                className="textlink"
+                href={`${repository}/blob/main/evidence/${catalog[set.id].study}/predictions.jsonl${row.anchor}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Token scores <ArrowUpRight size={14} />
+              </a>
+            </div>
           </>
         ) : (
           <p>No fields match this filter.</p>
