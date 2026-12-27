@@ -1,3 +1,6 @@
+from hashlib import sha256
+import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -7,6 +10,23 @@ from evaluation.chart import prepare
 
 
 class ChartPreparationTests(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("CHARTQA_CACHE"), "set CHARTQA_CACHE for offline rebuild")
+    def test_rebuild(self):
+        with TemporaryDirectory() as tmp, patch.object(prepare, "urlopen", side_effect=AssertionError):
+            out = Path(tmp) / "chart"
+            prepare.prepare(out, Path(os.environ["CHARTQA_CACHE"]))
+            inputs = (out / "inputs.jsonl").read_bytes()
+            self.assertEqual(sha256(inputs).hexdigest(),
+                             "317291c038f7647c9a44c73926a6db8a8196fadccbeea0c4a8b484c0c24fdc2e")
+            labels = Path(__file__).with_name("labels.jsonl").read_bytes()
+            self.assertEqual((out / "labels.jsonl").read_bytes(), labels)
+            self.assertEqual(len(list(out.glob("*.png"))), 28)
+            for source, answer in zip(inputs.splitlines(), labels.splitlines(), strict=True):
+                row, label = json.loads(source), json.loads(answer)
+                self.assertEqual(row["id"], label["id"])
+                self.assertEqual(row["sha256"], label["group"])
+                self.assertEqual(sha256((out / row["image"]).read_bytes()).hexdigest(), row["sha256"])
+
     def test_private_directories(self):
         self.assertEqual(prepare.CHECKOUT, Path(__file__).resolve().parents[2])
         with TemporaryDirectory() as tmp, patch.object(prepare, "urlopen", side_effect=AssertionError):

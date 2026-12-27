@@ -66,11 +66,16 @@ From the repository root, in a virtual environment (tested on Linux with
 Python 3.14.4):
 
 ```sh
+umask 077
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six/parquets
 python -m pip install duckdb==2.0.1 Pillow==13.0.0
-python evaluation/public/prepare.py --out "$HOME/clause-six-eval/public" \
-  --cache "$HOME/.cache/clause-six/tablevqa"
-TABLEVQA_CACHE="$HOME/.cache/clause-six/tablevqa" python -m unittest discover -s evaluation/public -v
+python -B evaluation/public/prepare.py --out "$HOME/clause-six-eval/public" --cache "$cache"
+TABLEVQA_CACHE="$cache" python -B -m unittest discover -s evaluation/public -v
 ```
+
+If you already used `reader/native/setup.sh --evaluation`, skip the pip
+step and use `python3 -Bs` with
+`export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"`.
 
 Use a new or empty output directory. Both `--out` and any supplied `--cache`
 must be **absolute paths outside the checkout**. The builder resolves symlinks

@@ -51,13 +51,21 @@ the wrong kind of answer.
 
 `npm run evaluate` obtains a pinned 69 MB Parquet file, verifies the SHA-256 before
 opening it, and writes the questions and embedded images to private storage.
-To prepare separately with the same dependencies as the table sample:
+To prepare separately from the repository root, use a virtual environment
+(tested on Linux with Python 3.14.4):
 
 ```sh
-python3 evaluation/chart/prepare.py --out "$HOME/clause-six-eval/chart" \
-  --cache "$HOME/.cache/clause-six/chartqa"
-python3 -m unittest discover -s evaluation/chart -v
+umask 077
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six/chartqa
+python -m pip install duckdb==2.0.1 Pillow==13.0.0
+python -B evaluation/chart/prepare.py --out "$HOME/clause-six-eval/chart" --cache "$cache"
+CHARTQA_CACHE="$cache" python -B -m unittest discover -s evaluation/chart -v
 ```
+
+If you already used `reader/native/setup.sh --evaluation`, skip the pip
+step and use `python3 -Bs` with
+`export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"`.
+The offline reconstruction test runs only when `CHARTQA_CACHE` is set.
 
 Use a new output directory. Both `--out` and `--cache` must be **absolute
 paths outside the checkout**. The builder resolves symlinks and checks

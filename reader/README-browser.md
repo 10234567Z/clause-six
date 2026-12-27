@@ -42,13 +42,13 @@ prompts or answers to an inference service.
 is gated. Both readers use [marutichintan’s public MLX 4-bit release at 9e18547](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/tree/9e18547c423aee9832f3c183c054848e1b052dc0).
 [weights.ts](browser/weights.ts) pins the full revision, sizes and hashes.
 
-| File | Bytes |
-| --- | ---: |
-| `tokenizer.json` | 7,139,097 |
-| `model-00001-of-00003.safetensors` | 1,504,522,537 |
-| `model-00002-of-00003.safetensors` | 1,508,633,195 |
-| `model-00003-of-00003.safetensors` | 1,534,851,715 |
-| **Total** | **4,555,146,544** |
+| File                               |             Bytes |
+| ---------------------------------- | ----------------: |
+| `tokenizer.json`                   |         7,139,097 |
+| `model-00001-of-00003.safetensors` |     1,504,522,537 |
+| `model-00002-of-00003.safetensors` |     1,508,633,195 |
+| `model-00003-of-00003.safetensors` |     1,534,851,715 |
+| **Total**                          | **4,555,146,544** |
 
 The model is Apache-2.0, copyright 2026 BharatGen Technology Foundation.
 Clause Six distributes no weights. Its original reader and kernels are
@@ -119,12 +119,19 @@ on Linux to prepare the private source crops and default model cache:
 ```sh
 npx playwright install chromium
 reader/native/setup.sh --evaluation
-records="$HOME/.cache/clause-six/records"
+umask 077
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six
+mkdir -p "$cache"
+records=$(mktemp -d "$cache/records.XXXXXXXX")
 PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}" python3 -Bs scripts/sources.py --out "$records"
 python3 -B reader/native/fetch.py
 python3 -B reader/native/fetch.py --offline
 node scripts/browser-smoke.ts "$records"
 ```
+
+Keep the crops private. To repeat just the browser test, use the existing
+verified directory as `"$records"`. Preparing crops again requires a new
+or empty directory.
 
 `fetch.py --offline` checks the pinned release manifest and file hashes in
 `~/.cache/clause-six-model`. [browser-smoke.ts](../scripts/browser-smoke.ts)
