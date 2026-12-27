@@ -12,6 +12,8 @@ Check the [November watch tower notice](https://www.barc.gov.in/tenders/tender33
 
 **Recorded Patram readings** shows earlier Linux runs. For January’s three-work option, compare `240000` with `24,00,000/-`. The readings disagree. The preset uses the independently checked ₹24,00,000.
 
+**Printed precision.** The filing gives ₹3.98 million. It does not establish an exact certified amount or a rounding rule for this row. For the preset and the linked row shortcut, the desk uses ₹39,80,000 and reports `precisionChecks` separately. For a settled result it tests a hypothetical half-step in the direction that could reverse it: ₹5,000 less for a pass, ₹5,000 more for a shortfall. This preserves every other input. For example, 10 December falls short in November at the printed figure, but at ₹39,85,000 it can clear under daily proration. The amount shown in the main calculation stays unchanged.
+
 ## Check the original PDFs yourself
 
 1. Save the linked issuer PDF locally. Start **New review → Choose file**. **Original PDF verified** means the entire file matches the SHA-256 in the [source register](../src/records/sources.json). A re-saved or split copy can look identical and lose the shortcuts. If necessary, select the area manually and check the edition.

@@ -86,6 +86,19 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+.precision {
+  padding: 14px clamp(19px, 2.2vw, 26px);
+  border-top: 1px solid #112f2a29;
+  font-size: 0.92rem;
+  color: #314c45;
+}
+.precision[data-sensitive="true"] {
+  background: #ffefd4;
+  color: #753211;
+}
+.precision a {
+  font-weight: 650;
+}
 .details summary {
   list-style: none;
   gap: 8px;

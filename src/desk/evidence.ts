@@ -6,6 +6,7 @@ import sources from "../records/sources.json" with { type: "json" };
 import { citationScale, registeredArea } from "../records/regions.ts";
 import type { PublicReading } from "../../scripts/source-traces.ts";
 import { documentFor, sourceChecks } from "./source-checks.ts";
+import { precisionChecks } from "./precision.ts";
 
 export type Observation = {
   id: number;
@@ -67,6 +68,7 @@ export function packet(
       "Conditional amount test only. Verify scope, gross value, dates, identity, similarity and certification separately.",
     precision:
       "Whole rupees. Simple annual uplift. Unspecified partial years: test completed anniversaries and anniversary-day proration.",
+    precisionChecks: precisionChecks(draft, observations, { input, result }),
     assumptions:
       "Count distinct qualifying works as entered. An open amount spans all positive integer rupees. A year includes every calendar day. Bands in witnesses use their lower endpoint as a representative.",
     statuses:

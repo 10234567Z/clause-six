@@ -10,6 +10,7 @@ import {
 import type { AmountBand, Check, Decision, Witness } from "../domain/index";
 import type { Origin } from "./draft";
 import type { fieldSources } from "./evidence";
+import type { precisionChecks } from "./precision";
 import { day, digits, money } from "../ui/format";
 import { Status } from "../ui/Status";
 import s from "./Result.module.css";
@@ -189,11 +190,13 @@ export function Result({
   empty,
   download,
   links,
+  precision,
 }: {
   result: Decision;
   empty: boolean;
   download: () => void;
   links: Links;
+  precision: ReturnType<typeof precisionChecks>;
 }) {
   const review = result.status === "review";
   const valid = result.status !== "abstain";
@@ -265,6 +268,28 @@ export function Result({
           </div>
         )}
       </div>
+      {precision.map(({ work, printedMillions, usedRupees, sensitivity }) => (
+        <p className={s.precision} data-sensitive={sensitivity?.canChange} key={work}>
+          <strong>{work} · Printed precision. </strong>
+          The Molvan filing gives ₹{printedMillions} million. We use {money(usedRupees)}. The unrounded
+          amount is unknown.{" "}
+          {sensitivity?.canChange ? (
+            <strong>
+              At {money(sensitivity.testRupees)}, the result can change. Verify the certified value.
+            </strong>
+          ) : sensitivity?.canChange === false ? (
+            "The result holds at ±₹5,000."
+          ) : null}{" "}
+          <a
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/case/#calendar`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Explore ±₹5,000
+          </a>{" "}
+          as a sensitivity check.
+        </p>
+      ))}
       {valid && (
         <details className={s.details} key={kind}>
           <summary>

@@ -111,7 +111,8 @@ export function Model({
           <p>
             Running locally from {reader.fromDisk ? "your selected files" : "verified browser storage"}.
             Your document stays on this device. Select an area and field, then click{" "}
-            <strong>Read with Patram</strong>.
+            <strong>Read with Patram</strong>. The last resized image stays in memory for reuse. Close
+            the reader to release it.
           </p>
         ) : (
           <>

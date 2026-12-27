@@ -9,6 +9,7 @@ import { Result } from "./Result";
 import { decide, insert, isWork, openDraft, publicWorkNote, type Draft } from "./draft";
 import { packet, publicSources, fieldSources, type Observation, type Application } from "./evidence";
 import { reconcile, sourceChecks } from "./source-checks";
+import { precisionChecks } from "./precision";
 import { deadlines, notices, type Notice } from "../records/case";
 import { RecordedInDesk } from "../records/Recorded";
 import type { PublicReading } from "../../scripts/source-traces";
@@ -36,7 +37,10 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
     draft.notice === "custom" &&
     !draft.works.some((w) => w.reference || w.gross.text || w.completion.text) &&
     !Object.values(draft.rules).some((c) => c.text);
-  const { result } = useMemo(() => decide(draft, rows), [draft, rows]);
+  const { result, precision } = useMemo(() => {
+    const decision = decide(draft, rows);
+    return { result: decision.result, precision: precisionChecks(draft, rows, decision) };
+  }, [draft, rows]);
   const checks = sourceChecks(draft, rows);
   const publicWork = draft.works.find((w) => w.basis);
   const publicIds = publicSources(draft);
@@ -171,7 +175,13 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           </p>
         </div>
       )}
-      <Result empty={empty} result={result} download={download} links={fieldSources(draft, rows)} />
+      <Result
+        empty={empty}
+        result={result}
+        precision={precision}
+        download={download}
+        links={fieldSources(draft, rows)}
+      />
       {exported && (
         <div className={s.saved}>
           <p role="status">

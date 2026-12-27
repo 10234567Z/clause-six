@@ -125,6 +125,10 @@ test("resolve a public file by keyboard and preserve the distinction between pub
   await expect(status).toContainText("Check the partial-year rule");
   await completion.fill("10-12-2022");
   await expect(status).toContainText("Below the required value");
+  await expect(result).toContainText("At ₹39,85,000, the result can change");
+  await page.emulateMedia({ media: "print" });
+  await expect(result.getByText(/The unrounded amount is unknown/)).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
   await page.getByRole("button", { name: "View result" }).press("Enter");
   await expect(result).toBeFocused();
   const report = await saveReport(page);
@@ -134,6 +138,10 @@ test("resolve a public file by keyboard and preserve the distinction between pub
     completion: { text: "10-12-2022", origin: { kind: "manual" } },
   });
   expect(Object.keys(report.published).sort()).toEqual(["molvan", "november"]);
+  expect(report.precisionChecks[0].sensitivity).toMatchObject({
+    testRupees: "3985000",
+    canChange: true,
+  });
 });
 
 test("replace a bad file, crop by keyboard and export manual evidence without pixels", async ({

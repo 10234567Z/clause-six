@@ -115,3 +115,37 @@ test("the two identified notices cannot be reconciled as one, even if renamed", 
   delete row.source.citation;
   assert.equal(decide(attempted, [row]).result.status, "abstain");
 });
+
+test("precision checks preserve the printed amount and flag both sides of the November boundary", () => {
+  const d = openDraft("november", true);
+  assert.equal(packet(d, [], time).precisionChecks[0].sensitivity, null);
+  for (const [date, meets, testRupees] of [
+    ["09-12-2022", true, "3975000"],
+    ["10-12-2022", false, "3985000"],
+  ] as const) {
+    const candidate = insert(d, "completion", 1, manual(date));
+    const result = packet({ ...candidate, convention: "prorated" }, [], time);
+    assert(result.result.status === "accept" && result.result.meets === meets);
+    assert.deepEqual(result.input?.projects[0].certifiedGrossRupees, ["3980000"]);
+    assert.deepEqual(result.precisionChecks[0].sensitivity, {
+      testRupees,
+      status: "accept",
+      meets: !meets,
+      canChange: true,
+    });
+    const explicit = insert(candidate, "gross", 1, manual("3980000"));
+    assert.deepEqual(packet(explicit, [], time).precisionChecks, []);
+  }
+  const uncertain = insert(d, "completion", 1, manual("10-12-2022"));
+  assert.deepEqual(packet(uncertain, [], time).precisionChecks[0].sensitivity, {
+    testRupees: "3985000",
+    status: "review",
+    meets: null,
+    canChange: true,
+  });
+  const row = cited("millions", { record: "molvan", region: 0 });
+  const live = insert(openDraft("january", true), "gross", 1, linked("3980000"));
+  const [check] = packet(live, [row], time).precisionChecks;
+  assert.equal(check.printedMillions, "3.98");
+  assert.equal(check.sensitivity?.canChange, false);
+});
