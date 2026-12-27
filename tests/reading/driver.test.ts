@@ -15,6 +15,56 @@ import assert from "node:assert/strict";
 import { infer } from "../../scripts/infer.ts";
 import { replay, serialize } from "../../scripts/analysis.ts";
 
+test("a full evaluation rejects old Node and unsafe cache paths before creating a run", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "clause-six-host-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const version = join(folder, "old.cjs");
+  writeFileSync(version, 'Object.defineProperty(process.versions, "node", {value:"24.13.0"});');
+  const run = (env: Record<string, string>) =>
+    spawnSync("sh", ["scripts/evaluate.sh"], {
+      env: {
+        ...process.env,
+        HOME: folder,
+        PATRAM_DEPS: join(folder, "deps"),
+        XDG_CACHE_HOME: folder,
+        ...env,
+      },
+      encoding: "utf8",
+    });
+  const old = run({ NODE_OPTIONS: `--require="${version}"` });
+  assert.notEqual(old.status, 0);
+  assert.match(old.stderr, /Use Node.js 24\.14\.0 or newer/);
+  const home = join(folder, "linked");
+  mkdirSync(join(home, ".cache"), { recursive: true });
+  symlinkSync(realpathSync("."), join(home, ".cache", "clause-six-model"), "dir");
+  const linked = run({ HOME: home });
+  assert.notEqual(linked.status, 0);
+  assert.match(linked.stderr, /Keep the model cache outside the checkout/);
+  for (const trial of [old, linked]) assert.doesNotMatch(trial.stdout, /New evaluation directory/);
+});
+
+test("prerequisite checks never call the downloader or use Python with assertions off", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "clause-six-no-download-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  writeFileSync(join(folder, "curl"), "#!/bin/sh\necho 'unexpected download' >&2\nexit 99\n", {
+    mode: 0o700,
+  });
+  const result = spawnSync("sh", ["scripts/evaluate.sh", "--check"], {
+    env: {
+      ...process.env,
+      HOME: folder,
+      XDG_CACHE_HOME: folder,
+      PATRAM_DEPS: join(folder, "deps"),
+      PATH: `${folder}:${process.env.PATH}`,
+      PYTHONOPTIMIZE: "1",
+    },
+    encoding: "utf8",
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /PYTHONOPTIMIZE|CPython 3\.14|Required command not found/);
+  assert.doesNotMatch(result.stderr + result.stdout, /unexpected download|New evaluation directory/);
+});
+
 test("spot preflight verifies the ID before installing dependencies or launching Patram", () => {
   const result = spawnSync("sh", ["scripts/evaluate.sh", "--spot", "no-such-id", "public"], {
     env: { ...process.env, XDG_CACHE_HOME: "." },

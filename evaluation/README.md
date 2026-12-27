@@ -18,8 +18,8 @@ Until all six scored sets are archived, use one of the scoped commands above.
 
 [The scorer](../scripts/score.ts) takes `[root] [scope]`. Use the literal `evidence`
 for published replay. It needs `evidence/<scope>/predictions.jsonl` for each
-selected set and **`evidence/scores.json` even for one set**. It checks every
-archived response file against [SHA256SUMS](../evidence/SHA256SUMS), validates
+selected set and **`evidence/scores.json` even for one set**. It checks each
+selected response file against [SHA256SUMS](../evidence/SHA256SUMS), validates
 its structure, task, image and prompt hashes, then recomputes the report from
 the labels. [Answer files and benchmark prompt registers](../scripts/trials.ts)
 must match their original SHA-256 fingerprints for both replay and fresh
@@ -45,10 +45,18 @@ there. `records` is outside `all`.
 ## Run Patram on CPU
 
 Use x86-64 Linux with AVX2 and FMA, glibc ≥2.28, standard GIL CPython 3.14
-as `python3`, `sh`, `curl`, `sha256sum`, `grep` and `mktemp`. Allow about
+as `python3`, `sh`, `curl`, `grep` and GNU coreutils (including `sha256sum`,
+`mktemp` and `realpath -m/-e`). The pinned Zig wheel includes C headers. Allow about
 5 GB for the [native reader](../reader/README-native.md) plus space for
 builds, datasets and run directories. Use one worker at a time on an 8 GB
 machine. `PATRAM_THREADS` defaults to 6. Leave Python assertions enabled.
+Check the host and cache paths without downloading files or installing packages:
+
+```sh
+npm run evaluate -- --check
+```
+
+For a complete run:
 
 ```sh
 npm run evaluate
@@ -64,24 +72,31 @@ npm run evaluate -- --spot january-three records
 ```
 
 Choose IDs in the [first responses](../evidence/). A spot check verifies
-the archived file hash and ID before setup or downloads. `records` runs the
-unscored public case. A spot check reads the image twice with the specified
-prompts and a fresh visual prefix. It writes a separate `spot-ID.jsonl` and
+the archived file hash and ID before setup or downloads. Unless already prepared,
+even **one** field needs the full model and preparation of its entire set.
+`records` runs the unscored public case. To test access to all three issuer PDFs
+before fetching weights, use `npm run evaluate -- --prepare-only records`.
+A spot check reads the image twice with the specified
+prompts and a fresh visual prefix. It writes `<scope>/spot-ID.jsonl` and
 compares raw text, automatic answer, status and reason with the published
 pair. A difference gives a nonzero exit. It does not compare wall time,
 prefix reuse or floating-point scores. No labels go into inference.
 
-[The driver](../scripts/evaluate.sh) prints a fresh private run directory.
-It downloads hash-pinned wheels and builds `affine.so` on every invocation,
-verifies or fetches the Patram 1.5 7B 4-bit checkpoint, then prepares all six
-sets. [Inference](../scripts/benchmark.ts) verifies input manifests and image
+[The driver](../scripts/evaluate.sh) installs hash-pinned wheels and builds
+`affine.so` for a new run, then prints a fresh private run directory. It
+verifies or fetches the Patram 1.5 7B 4-bit checkpoint, then prepares the
+selected set or all six scored sets by default. `--prepare-only` skips the
+checkpoint and inference. `--prepared` skips installation and preparation.
+[Inference](../scripts/benchmark.ts) verifies input manifests and image
 bytes, then runs each set serially. Each item gets two greedy prompts on the
 same 378 × 378 RGB view. Only the image prefix can be reused. Labels enter
 scoring separately. Keep the run directory, including images and questions,
 private.
 
-Each set gets `predictions.jsonl`; the run root gets `scores.json`. To rescore
-without inference, set `run` to the printed absolute path:
+Each full set gets `predictions.jsonl`. The run root gets `scores.json` for
+all six sets or `<scope>-scores.json` for a single scored set. `records`
+prints a comparison without scoring. To rescore without inference, set
+`run` to the printed absolute path:
 
 ```sh
 node scripts/score.ts "$run"           # writes scores.json
@@ -165,11 +180,10 @@ for name in stress holdout; do
 done
 python3 -Bs evaluation/filing/prepare.py --out "$run/filing" --supplied "$CLAUSE_SIX_RECORDS"
 python3 -Bs evaluation/dates/prepare.py --out "$run/dates" --supplied "$CLAUSE_SIX_RECORDS"
-node scripts/benchmark.ts "$run"
-node scripts/score.ts "$run"
+npm run evaluate -- --prepared "$run"
 ```
 
-If preparing only one set, append its scope after `"$run"` in both Node commands.
+If preparing only one set, append its scope after `"$run"` in the last command.
 
 ## Trace a failure
 

@@ -5,12 +5,19 @@ umask 077
 cd "$(dirname "$0")/.."
 usage() {
     echo "Usage: npm run evaluate -- [--prepare-only | --prepared DIR] [--spot ID] [public|chart|stress|holdout|filing|dates|records|all]" >&2
+    echo "       npm run evaluate -- --check" >&2
     exit 2
 }
 prepare_only=0
 prepared=""
 spot=""
 scope=all
+check_only=0
+if [ "${1:-}" = "--check" ]; then
+    [ "$#" = 1 ] || usage
+    check_only=1
+    shift
+fi
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --prepare-only) prepare_only=1 ;;
@@ -23,25 +30,35 @@ while [ "$#" -gt 0 ]; do
 done
 if [ "$prepare_only" = 1 ] && [ -n "$prepared$spot" ]; then usage; fi
 if [ "$scope" = all ] && [ -n "$spot" ]; then usage; fi
+node -e '
+const [major, minor] = process.versions.node.split(".").map(Number);
+if (major < 24 || (major === 24 && minor < 14)) {
+  console.error("Use Node.js 24.14.0 or newer");
+  process.exit(1);
+}'
 if [ -n "$spot" ]; then node scripts/spot.ts --reference "$scope" "$spot"; fi
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six
 export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
 private_path() {
     case "$1" in /*) ;; *) echo "Use an absolute path for $2" >&2; exit 1 ;; esac
-    case "$(realpath -m "$1")/" in "$(pwd -P)/"*) echo "Keep $2 outside the checkout" >&2; exit 1 ;; esac
+    resolved=$(realpath -m "$1") || { echo "Check $2 and GNU realpath" >&2; exit 1; }
+    case "$resolved/" in "$(pwd -P)/"*) echo "Keep $2 outside the checkout" >&2; exit 1 ;; esac
 }
 private_path "$PYTHONPATH" "native dependencies"
+private_path "$HOME/.cache/clause-six-model" "the model cache"
 if [ -n "$prepared" ]; then
     private_path "$prepared" "prepared inputs"
     run=$(realpath -e "$prepared")
+    reader/native/setup.sh --offline-check
     echo "Using prepared inputs offline: $run"
     python3 -B reader/native/fetch.py --offline
 else
     private_path "$cache" "downloaded inputs"
+    if [ "$check_only" = 1 ]; then exec reader/native/setup.sh --check; fi
+    reader/native/setup.sh --evaluation
     mkdir -p "$cache"
     run=$(mktemp -d "$cache/eval.XXXXXXXX")
     echo "New evaluation directory: $run"
-    reader/native/setup.sh --evaluation
     if [ "$prepare_only" = 0 ]; then python3 -B reader/native/fetch.py; fi
     if [ "$scope" = all ] || [ "$scope" = public ]; then
         python3 -Bs evaluation/public/prepare.py --out "$run/public" --cache "$cache/parquets"
