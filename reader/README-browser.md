@@ -1,0 +1,116 @@
+# Patram 1.5 7B on browser CPU
+
+Open **Patram 1.5** in the desk. Use a recent desktop browser over HTTPS or
+localhost with dedicated workers and WebAssembly SIMD. Allow several minutes
+per crop. The reader allocates 816 MiB of WebAssembly memory; the browser,
+tokenizer and document need additional memory.
+
+- **Download 4.56 GB** fetches the model from Hugging Face. Allow at least
+  5 GB of free browser storage. This mode needs the origin private file
+  system (OPFS) with synchronous worker handles. Keep only one reader open:
+  the handles lock the files. Stopped shard downloads can resume by byte
+  range. Browser quotas and eviction vary by device and profile.
+- **Select local files** opens all four files below together using
+  `FileReaderSync`. This skips the model download and OPFS copy. Select
+  the files again after closing the reader.
+
+**Cached** reflects file sizes. Each open checks all four SHA-256 hashes
+before **Ready**. On a mismatch, use **Remove cache** and download again,
+or select unmodified files. **Stop** and **Close reader** terminate the
+worker. Removing the browser cache leaves your own files alone.
+
+The site serves the worker and kernels. Model downloads omit credentials
+and referrer; Hugging Face and its delivery hosts receive the file requests.
+The worker processes the crop and questions locally. It sends no documents,
+prompts or answers to an inference service.
+
+## Checkpoint and sources
+
+[BharatGen’s Patram1.5-7B at 02bef1f](https://huggingface.co/bharatgenai/Patram1.5-7B/tree/02bef1fe7f87ee19288aacca852a7314567e3d96)
+is gated. Both readers use [marutichintan’s public MLX 4-bit release at 9e18547](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/tree/9e18547c423aee9832f3c183c054848e1b052dc0).
+[weights.ts](browser/weights.ts) pins the full revision, sizes and hashes.
+
+| File | Bytes |
+| --- | ---: |
+| `tokenizer.json` | 7,139,097 |
+| `model-00001-of-00003.safetensors` | 1,504,522,537 |
+| `model-00002-of-00003.safetensors` | 1,508,633,195 |
+| `model-00003-of-00003.safetensors` | 1,534,851,715 |
+| **Total** | **4,555,146,544** |
+
+The model is Apache-2.0, copyright 2026 BharatGen Technology Foundation.
+Clause Six distributes no weights. Its original reader and kernels are
+[MIT licensed](../LICENSE). See [sources and licenses](../THIRD_PARTY.md)
+for the model NOTICE, hash-wasm and browser distribution terms.
+
+## Following a read
+
+[worker.ts](browser/worker.ts) runs [the TypeScript model](browser/patram.ts)
+and [C kernels](browser/kernels.c) on one CPU worker. MLX describes the
+checkpoint format. No Apple runtime, GPU, Python or native service is
+required. The worker reads projections from disk as needed, unpacking
+groups of 64 four-bit weights with BF16 scales and biases for FP32 math.
+
+Progress counts bytes during download and verification, then layers and
+generated tokens. The token limit is an upper bound.
+
+1. A bilinear resize produces one 378×378 RGB tile. The vision tower runs
+   25 layers. The adapter pools features from layers 24 and 18 for both
+   global and local image slots.
+2. The 32-layer decoder builds a 411-token visual prefix including BOS.
+   The worker reuses it for byte-identical resized pixels. The remaining
+   197 positions cover the formatted question and answer.
+3. Each [prompt pair](../src/reading/protocol.ts) uses the same pixels.
+   Each greedy read starts from the image prefix alone. The reported margin
+   is the smallest gap between the top two token logits, excluding EOS.
+   Check the answer against the crop; the margin is uncalibrated.
+
+The worker tries relaxed SIMD (`fused.wasm`) and falls back to standard
+SIMD (`simd.wasm`) if validation fails. Image rendering and floating-point
+rounding, including whether multiply-add instructions fuse, can change
+margins and answers across browsers and CPUs. The [Linux reader](README-native.md)
+uses Pillow, memory-mapped shards and multithreaded native math. The
+[evaluation runner](../scripts/infer.ts) launches that reader. Its scores
+and timings do not establish browser accuracy or speed.
+
+## Rebuild and verify
+
+From the repository root with Node ≥24.14.0:
+
+```sh
+npm ci
+sh reader/browser/build.sh
+npm run assets
+npm run typecheck
+npm test
+```
+
+The shell script needs Clang and wasm-ld 21 (`CC` selects the compiler).
+It rebuilds both kernels in `public/cpu/`. Skip it when using the supplied
+Wasm files. `npm run assets` bundles `read.js` and regenerates notices and
+PDF assets. `npm run dev` and `npm run build` also run this step.
+
+For a real Chromium read, use the [native setup prerequisites](README-native.md)
+on Linux to prepare the private source crops and default model cache:
+
+```sh
+npx playwright install chromium
+reader/native/setup.sh --evaluation
+records="$HOME/.cache/clause-six/records"
+PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}" python3 -Bs scripts/sources.py --out "$records"
+python3 -B reader/native/fetch.py
+python3 -B reader/native/fetch.py --offline
+node scripts/browser-smoke.ts "$records"
+```
+
+`fetch.py --offline` checks the pinned release manifest and file hashes in
+`~/.cache/clause-six-model`. [browser-smoke.ts](../scripts/browser-smoke.ts)
+selects the four files there and exercises the worker’s own hash checks.
+Append `--download` to the smoke command to exercise Hugging Face and OPFS
+instead, allowing another 4.56 GB transfer.
+
+The script verifies the frozen records manifest and crop hashes, serves
+the bundle and one Molvan crop on loopback, then asks for the value and
+completion year. It checks prefix reuse on the second request and token
+margin consistency. Inspect the printed kernel, answers and timings;
+the smoke test does not assert the correct field values.

@@ -1,5 +1,5 @@
 // Source: BharatGen Patram 1.5 7B at 02bef1fe7f87ee19288aacca852a7314567e3d96.
-// MLX affine 4-bit checkpoint; same shard hashes as reader/native/fetch.py.
+// MLX affine 4-bit checkpoint; same hashes as the release manifest pinned in reader/native/fetch.py.
 export const revision = "9e18547c423aee9832f3c183c054848e1b052dc0";
 export const repository = "marutichintan/Patram1.5-7B-mlx-4bit";
 export const files = [
