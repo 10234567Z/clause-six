@@ -1,0 +1,81 @@
+"""Fetch and check the cited originals. Render only the targeted, non-personal document regions."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+from PIL import Image
+import pypdfium2 as pdf
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCES = json.loads((ROOT / "src/records/sources.json").read_text())
+
+
+def checksum(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def original(name, entry, supplied):
+    if supplied:
+        data = (supplied / f"{name}.pdf").read_bytes()
+    else:
+        urls = [entry["url"]]
+        if "alternate" in entry:
+            urls.append(entry["alternate"])
+        for url in urls:
+            try:
+                with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
+                    data = r.read(32_000_000)
+                if checksum(data) == entry["sha256"]:
+                    return data
+            except OSError as exc:
+                print(name, exc)
+        raise ValueError(f"Could not get pinned {name}.pdf. Check the issuer or use --supplied.")
+    if checksum(data) != entry["sha256"]:
+        raise ValueError(f"Source changed: {name}")
+    return data
+
+
+def render(doc, region):
+    page = doc[region["page"] - 1]
+    bitmap = page.render(scale=1.6)
+    rgb = bitmap.to_pil().convert("RGB")
+    parts = [rgb.crop(box) for box in region["boxes"]]
+    out = Image.new("RGB", region["frame"], "white")
+    top = (out.height - sum(p.height for p in parts)) // 2
+    for part in parts:
+        out.paste(part, ((out.width - part.width) // 2, top))
+        top += part.height
+    bitmap.close()
+    page.close()
+    return out
+
+
+def prepare(out, supplied):
+    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    inputs = []
+    for name, entry in SOURCES.items():
+        data = original(name, entry, supplied)
+        with pdf.PdfDocument(data) as doc:
+            for i, region in enumerate(entry["regions"]):
+                image = render(doc, region)
+                dest = out / f"{name}-{i}.png"
+                image.save(dest)
+                digest = checksum(dest.read_bytes())
+                for key, task, question in region["questions"]:
+                    inputs.append(dict(id=f"{name}-{key}", task=task, question=question,
+                                       image=dest.name, sha256=digest))
+                print(name, region["page"], dest.name, digest)
+        del data
+    (out / "inputs.jsonl").write_text("".join(json.dumps(x) + "\n" for x in inputs))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--supplied", type=Path, help="Use original files molvan.pdf, november.pdf, january.pdf")
+    args = parser.parse_args()
+    if args.out.resolve().is_relative_to(ROOT):
+        parser.error("Keep source crops outside the published repository")
+    prepare(args.out, args.supplied)

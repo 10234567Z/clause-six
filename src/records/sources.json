@@ -1,0 +1,112 @@
+{
+  "molvan": {
+    "title": "Krishna Buildspace · completed projects",
+    "reference": "Draft red herring prospectus, 30 December 2025",
+    "url": "https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf",
+    "alternate": "https://archives.nseindia.com/corporate/Registration_31122025203549_KrishnaBuildspaceLimitedDRHP.pdf",
+    "sha256": "626c8cd8f5ee4b3626d94adbbe6754f7043b42c48c9d154baa7f95c6adf53161",
+    "regions": [
+      {
+        "page": 238,
+        "location": "Printed page 231, row 4 and column headings",
+        "boxes": [
+          [689, 149, 946, 215],
+          [689, 450, 946, 516]
+        ],
+        "frame": [275, 210],
+        "questions": [
+          ["value", "decimal", "What is the Work Completed Value in millions of rupees?"],
+          ["completion", "year", "What is the calendar year of completion?"]
+        ]
+      }
+    ]
+  },
+  "november": {
+    "title": "BARC Tarapur · watch tower and civil works",
+    "reference": "BARC(T)/NRB/INRPO/TWMP-74/2025/301",
+    "url": "https://www.barc.gov.in/tenders/tender335.pdf",
+    "sha256": "fee86f385c9de24e1f0a4fec2fbca7c0f89258c4ff40bd0c118e491b407db12c",
+    "regions": [
+      {
+        "page": 2,
+        "location": "Item x, end of the online submission period",
+        "boxes": [[635, 50, 868, 108]],
+        "frame": [249, 170],
+        "questions": [["deadline", "date", "What is the submission end date shown after 'to'?"]]
+      },
+      {
+        "page": 3,
+        "location": "Clause 4, work counts, minimum amounts and lookback",
+        "boxes": [[112, 645, 885, 953]],
+        "frame": [785, 412],
+        "questions": [
+          ["one", "threshold", "What minimum rupee amount is required for 1 (One) similar work?"],
+          [
+            "two",
+            "threshold",
+            "For 2 (Two) similar works, what is the minimum value in rupees of each?"
+          ],
+          [
+            "three",
+            "threshold",
+            "For 3 (Three) similar works, what is the minimum value in rupees of each?"
+          ],
+          ["years", "years", "How many years of previous work does this condition cover?"]
+        ]
+      },
+      {
+        "page": 3,
+        "location": "Clause 6, simple annual enhancement",
+        "boxes": [[113, 1068, 887, 1141]],
+        "frame": [786, 358],
+        "questions": [
+          ["rate", "rate", "What is the simple annual rate for enhancing the value of work?"]
+        ]
+      }
+    ]
+  },
+  "january": {
+    "title": "BARC Tarapur · Nisargruna plant civil works",
+    "reference": "BARC(T)/NRB/INRPO/GSO-50/2026/390",
+    "url": "https://www.barc.gov.in/tenders/tender13.pdf",
+    "sha256": "536f9c9393ed2373db16fba5ebcaf66e238954ba2e5f1d5064e109b2732637bd",
+    "regions": [
+      {
+        "page": 2,
+        "location": "Item x, end of the online submission period",
+        "boxes": [[643, 50, 876, 108]],
+        "frame": [249, 170],
+        "questions": [["deadline", "date", "What is the submission end date shown after 'to'?"]]
+      },
+      {
+        "page": 3,
+        "location": "Clause 4, work counts, minimum amounts and lookback",
+        "boxes": [[112, 645, 885, 953]],
+        "frame": [785, 412],
+        "questions": [
+          ["one", "threshold", "What minimum rupee amount is required for 1 (One) similar work?"],
+          [
+            "two",
+            "threshold",
+            "For 2 (Two) similar works, what is the minimum value in rupees of each?"
+          ],
+          [
+            "three",
+            "threshold",
+            "For 3 (Three) similar works, what is the minimum value in rupees of each?"
+          ],
+          ["years", "years", "How many years of previous work does this condition cover?"]
+        ]
+      },
+      {
+        "page": 3,
+        "location": "Clause 6, simple annual enhancement",
+        "boxes": [[113, 1045, 887, 1117]],
+        "frame": [786, 358],
+        "questions": [
+          ["rate", "rate", "What is the simple annual rate for enhancing the value of work?"]
+        ]
+      }
+    ]
+  }
+}

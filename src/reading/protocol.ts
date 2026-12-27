@@ -1,6 +1,16 @@
 /** Both runtimes pass pixels and one of these questions to Patram. No answer key, filenames or
  * document text enter the prompt. An alternative question starts from the image prefix alone. */
-export type Task = "fact" | "number" | "rupees" | "date" | "rate" | "years" | "threshold" | "amount";
+export type Task =
+  | "fact"
+  | "number"
+  | "rupees"
+  | "date"
+  | "rate"
+  | "years"
+  | "threshold"
+  | "amount"
+  | "year"
+  | "decimal";
 export type Reading = {
   text: string;
   tokens: number;
@@ -42,6 +52,15 @@ export function prompts(task: Task, question: string): readonly [Prompt, Prompt]
       `${guard} ${q} Copy just that date, including the full year. If it cannot be read, answer unknown.`,
       16,
     );
+  if (task === "year" || task === "decimal") {
+    const label =
+      task === "year" ? "four-digit year" : "decimal figure as printed, without converting units";
+    return pair(
+      `${q} Answer only with the ${label}, or unknown if unreadable.`,
+      `${guard} Check the column heading and the row below it. ${q} Return just the ${label}. If missing, reply unknown.`,
+      12,
+    );
+  }
   if (task === "rate" || task === "years") {
     const label = task === "years" ? "number of years" : "percentage";
     return pair(
@@ -99,6 +118,10 @@ export function normalize(task: Task, raw: string): string | null {
       return BigInt(text.replaceAll(",", "").split(".")[0]).toString();
     case "date":
       return dateFromText(text);
+    case "year":
+      return /^(?:19|[2-9]\d)\d{2}$/.test(text) ? text : null;
+    case "decimal":
+      return /^(?:0|[1-9]\d{0,14})(?:\.\d{1,6})?$/.test(text) ? text : null;
     case "years": {
       const match = text.match(/^([1-9]\d?|100)(?:\s*years?)?$/);
       return match?.[1] ?? null;
