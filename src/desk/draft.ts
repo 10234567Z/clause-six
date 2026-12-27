@@ -192,6 +192,23 @@ export function isWork(key: Target): key is Entry {
   return key === "gross" || key === "completion";
 }
 
+/** The notices provide the annual rate, without specifying a partial-year method. */
+export function partialYearRule({ convention, notice }: Draft) {
+  if (convention === "both")
+    return {
+      convention,
+      basis: "unspecified",
+      note: "Test completed anniversaries and day proration between anniversaries.",
+    } as const;
+  const method =
+    convention === "completed" ? "count completed years only" : "prorate by days between anniversaries";
+  const caution =
+    notice === "custom"
+      ? "Verify this method with the issuer."
+      : "The BARC notice leaves partial years unspecified.";
+  return { convention, basis: "reviewer", note: `Reviewer assumption: ${method}. ${caution}` } as const;
+}
+
 /** A typed work label belongs to the reviewer. A label supplied by the picker
  * follows the linked amount, falling back to the linked date when necessary. */
 export function reviseWork(w: Work, patch: Partial<Work>, reference?: string): Work {

@@ -133,6 +133,26 @@ test("resolve a public file by keyboard and preserve the distinction between pub
   await expect(status).toContainText("Check the partial-year rule");
   await expect(result).not.toContainText("Example date:");
   await expect(result).toContainText("Completion: entered by hand");
+  await result.getByRole("button", { name: "Check field" }).press("Enter");
+  const convention = page.getByLabel("How to count a partial year");
+  await expect(convention).toBeFocused();
+  for (const [method, meets] of [
+    ["completed", false],
+    ["prorated", true],
+  ] as const) {
+    await convention.selectOption(method);
+    await expect(status).toContainText(meets ? "Meets the value test" : "Below the required value");
+    await expect(status).toContainText("The BARC notice leaves partial years unspecified.");
+    const assumption = await saveReport(page);
+    expect(assumption.result).toMatchObject({ status: "accept", meets });
+    expect(assumption.draft.notice).toBe("november");
+    expect(assumption.partialYearRule).toMatchObject({ convention: method, basis: "reviewer" });
+    await page.emulateMedia({ media: "print" });
+    await expect(result.getByText(assumption.partialYearRule.note, { exact: true })).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+  }
+  await convention.selectOption("both");
+  await expect(status).not.toContainText("Reviewer assumption");
   await completion.fill("10-12-2022");
   await expect(status).toContainText("Below the required value");
   await expect(result).toContainText("At ₹39,85,000, the result can change");
@@ -143,6 +163,7 @@ test("resolve a public file by keyboard and preserve the distinction between pub
   await expect(result).toBeFocused();
   const report = await saveReport(page);
   expect(report.result).toMatchObject({ status: "accept", meets: false });
+  expect(report.partialYearRule).toMatchObject({ convention: "both", basis: "unspecified" });
   expect(report.fieldSources["Work 1"].completionYearOnly).toBeNull();
   expect(report.draft.works[0]).toMatchObject({
     gross: { origin: { kind: "published", record: "molvan" } },

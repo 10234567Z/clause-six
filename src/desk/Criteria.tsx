@@ -41,7 +41,7 @@ function MatchSources({
     <div className={s.match} data-confirmed={check.approved}>
       <strong>
         {check.workKey === null
-          ? "Different notice files"
+          ? "Check the notice and revision"
           : check.documents.length === 1
             ? "Different selections on one page"
             : "Different source pages or files"}
@@ -52,7 +52,10 @@ function MatchSources({
         </p>
       ))}
       {check.documents.length === 1 && (
-        <p>Check the row or contract number for each selection in the source log.</p>
+        <p>
+          Check the {check.workKey === null ? "notice number" : "row or contract number"} for each
+          selection in the source log.
+        </p>
       )}
       {check.incompatible ? (
         <p>{check.reason}</p>

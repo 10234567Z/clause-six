@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function twoPages(page: Page) {
   // Only the test browser generates this document. No external files are required.
-  await page.setContent(`<p style="break-after:page">Test · ₹ million · 3.98</p>
+  await page.setContent(`<p style="break-after:page">Test · ₹ million · 3.98 · Bid deadline: 31-01-2026</p>
     <p>Test · ₹ · 400000</p><p>Test · year · 2022</p>`);
   const buffer = await page.pdf({ format: "A4" });
   await page.goto("review/");
@@ -55,6 +55,31 @@ test("Escape while panning protects the current unlinked transcription", async (
   await Promise.all([confirmation, page.keyboard.press("Escape")]);
   await page.mouse.up();
   await expect(entry).toHaveValue("500000");
+});
+
+test("linking terms across pages in a bundle requires checking the notice and revision", async ({
+  page,
+}) => {
+  await twoPages(page);
+  const field = page.getByLabel("Field to read");
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await field.selectOption("deadline");
+  await entry.fill("31-01-2026");
+  await page.getByRole("button", { name: "Link 31 Jan 2026" }).click();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await page.getByRole("group", { name: "Page 2 crop editor" }).press("Enter");
+  await field.selectOption("one");
+  await entry.fill("400000");
+  await page.getByRole("button", { name: "Link ₹4,00,000" }).click();
+  const check = page.getByRole("checkbox", { name: /same notice and revision/ });
+  const result = page.locator("#result");
+  await expect(result).toContainText("Confirm the notice and revision.");
+  await expect(page.locator("#tender")).toContainText("Deadline: unit-test.pdf · p. 1");
+  await expect(page.locator("#tender")).toContainText("One work: unit-test.pdf · p. 2");
+  await check.check();
+  await expect(result).toContainText("Enter a lookback period");
+  await check.uncheck();
+  await expect(result).toContainText("Confirm the notice and revision.");
 });
 
 test("fresh crops reset million units while adjustments keep the selected field", async ({ page }) => {

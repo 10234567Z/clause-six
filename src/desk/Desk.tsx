@@ -6,7 +6,15 @@ import { ArrowUp, ArrowUpRight, BookOpen, FilePlus2, LockKeyhole } from "lucide-
 import { Criteria } from "./Criteria";
 import { SourceLog, SourcePane } from "./SourcePane";
 import { Result } from "./Result";
-import { decide, insert, isWork, openDraft, publicWorkNote, type Draft } from "./draft";
+import {
+  decide,
+  insert,
+  isWork,
+  openDraft,
+  partialYearRule,
+  publicWorkNote,
+  type Draft,
+} from "./draft";
 import { packet, publicSources, fieldSources, type Observation, type Application } from "./evidence";
 import { reconcile, sourceChecks } from "./source-checks";
 import { precisionChecks } from "./precision";
@@ -179,6 +187,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
         empty={empty}
         result={result}
         precision={precision}
+        partialYears={partialYearRule(draft)}
         download={download}
         links={fieldSources(draft, rows)}
       />

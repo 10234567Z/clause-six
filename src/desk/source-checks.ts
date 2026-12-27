@@ -36,20 +36,25 @@ export type SourceCheck = {
   reason: string;
 };
 
-/** Different rows of a single page can describe different contracts. Treat
- * two selections as one only for an identical area or the checked filing row. */
-function workArea(origin: Origin, field: Target, log: Log) {
+/** Separate selections in one PDF can describe different contracts or notices.
+ * Only the registered originals have known cross-selection relationships. */
+function areaFor(origin: Origin, field: Target, log: Log) {
   if (origin.kind === "published") return origin.record;
   if (origin.kind === "manual") return;
   const source = log.get(origin.ref)?.source;
   if (!source) return;
-  const registered = molvanFields(source);
-  if (registered.includes(field === "gross" ? "millions" : "year")) return "molvan";
+  if (field === "gross" || field === "completion") {
+    const registered = molvanFields(source);
+    if (registered.includes(field === "gross" ? "millions" : "year")) return "molvan";
+  } else {
+    for (const key of ["january", "november"] as const)
+      if (source.sha256 === records[key].sha256) return key;
+  }
   return JSON.stringify([source.rotation, source.pageSize, source.box]);
 }
 
-/** Explicitly reconcile different originals in a notice, or different
- * selections in a work. A name can change and unrelated files can share one.
+/** Explicitly reconcile different selections in a notice or work.
+ * A name can change and unrelated files can share one.
  * Each approval is bound to the actual links in this review session. */
 export function sourceChecks(draft: Draft, observations: readonly Observation[]): SourceCheck[] {
   const log = new Map(observations.map((row) => [row.id, row]));
@@ -69,7 +74,7 @@ export function sourceChecks(draft: Draft, observations: readonly Observation[])
       const doc = documentFor(origin, key, log);
       if (!doc) continue;
       const location = `${doc.sha256}:${doc.page}`;
-      const area = workKey === null ? undefined : workArea(origin, key, log);
+      const area = areaFor(origin, key, log);
       if (area) areas.add(area);
       links.push([
         key,
@@ -84,8 +89,14 @@ export function sourceChecks(draft: Draft, observations: readonly Observation[])
       documents.set(location, entry);
     }
     const pages = [...documents.values()];
-    const count = workKey === null ? new Set(pages.map((doc) => doc.sha256)).size : pages.length;
-    if (count < 2 && areas.size < 2) return;
+    if (pages.length < 2 && areas.size < 2) return;
+    if (
+      workKey === null &&
+      [records.january, records.november].some((record) =>
+        pages.every((doc) => doc.sha256 === record.sha256),
+      )
+    )
+      return;
     // The two BARC notices have identical amount rules but different tender
     // references. No reviewer confirmation can turn them into one notice.
     const incompatible =
@@ -101,7 +112,7 @@ export function sourceChecks(draft: Draft, observations: readonly Observation[])
       reason: incompatible
         ? "The November and January BARC notices are different tenders. Choose one notice and replace the conflicting links."
         : workKey === null
-          ? "The tender terms come from different files. Confirm the notice and revision."
+          ? `The tender terms come from ${places}. Confirm the notice and revision.`
           : `Work ${workNumber}: the amount and completion come from ${places}. Confirm they describe the same work.`,
       id,
       incompatible,

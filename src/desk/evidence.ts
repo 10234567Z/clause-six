@@ -2,6 +2,7 @@ import { assess, prompts, fieldGap, normalize, type Pair } from "../reading/prot
 import {
   checkedReference,
   decide,
+  partialYearRule,
   questions,
   publicWorkNote,
   type Draft,
@@ -97,6 +98,7 @@ export function packet(
       "Conditional amount test only. Verify scope, gross value, dates, identity, similarity and certification separately.",
     precision:
       "Whole rupees. Simple annual uplift. Unspecified partial years: test completed anniversaries and anniversary-day proration.",
+    partialYearRule: partialYearRule(draft),
     precisionChecks: precisionChecks(draft, observations, { input, result }),
     assumptions:
       "Count distinct qualifying works as entered. An open amount spans all positive integer rupees. A year includes every calendar day. When completionYearOnly is set, witness dates are examples. Bands in witnesses use their lower endpoint as a representative.",

@@ -191,6 +191,42 @@ test("approvals are specific to the documents, pages and links that are being co
   assert.equal(decide(mixed, log).result.status, "review");
 });
 
+test("an unregistered PDF may contain several tender notices even on one page", () => {
+  const log: Observation[] = (["deadline", "one"] as const).map((field, i) => ({
+    id: i + 1,
+    timestamp: "2026-01-31T12:00:00Z",
+    field,
+    source: {
+      name: "notices.pdf",
+      sha256: "4".repeat(64),
+      page: 1 + i,
+      pageSize: [640, 860],
+      box: [30, 70, 160, 100],
+      rotation: 0,
+      width: 130,
+      height: 30,
+    },
+  }));
+  const d = openDraft("january", true);
+  const rules = { ...d.rules };
+  for (const [key, { text }] of Object.entries(rules)) rules[key as keyof typeof rules] = manual(text);
+  rules.deadline.origin = { kind: "verified", ref: 1 };
+  rules.one.origin = { kind: "verified", ref: 2 };
+  const mixed = { ...d, notice: "custom" as const, rules };
+  const [check] = sourceChecks(mixed, log);
+  assert.equal(check.workKey, null);
+  assert.match(check.reason, /different pages or files/);
+  assert.equal(decide(mixed, log).result.status, "abstain");
+  const verified = confirmSources(mixed, check, true);
+  assert.equal(decide(verified, log).result.status, "accept");
+  log[1].source.page = 1;
+  log[1].source.box = [30, 100, 160, 130];
+  assert.match(sourceChecks(verified, log)[0].reason, /different selections on this page/);
+  assert.equal(decide(verified, log).result.status, "abstain");
+  log[1].source.box = log[0].source.box;
+  assert.deepEqual(sourceChecks(mixed, log), []);
+});
+
 test("two rows in one PDF cannot silently supply an amount and a more favourable year", () => {
   const time = "2026-01-31T12:00:00Z";
   const log: Observation[] = (["gross", "year"] as const).map((field, i) => ({

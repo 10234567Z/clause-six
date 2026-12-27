@@ -8,7 +8,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { AmountBand, Check, Decision, Witness } from "../domain/index";
-import type { Origin } from "./draft";
+import type { Origin, partialYearRule } from "./draft";
 import type { fieldSources } from "./evidence";
 import type { precisionChecks } from "./precision";
 import { day, digits, money } from "../ui/format";
@@ -204,12 +204,14 @@ export function Result({
   download,
   links,
   precision,
+  partialYears,
 }: {
   result: Decision;
   empty: boolean;
   download: () => void;
   links: Links;
   precision: ReturnType<typeof precisionChecks>;
+  partialYears: ReturnType<typeof partialYearRule>;
 }) {
   const review = result.status === "review";
   const valid = result.status !== "abstain";
@@ -264,6 +266,11 @@ export function Result({
                   ? `The result holds across all ${digits(result.interpretations)} combinations tested.`
                   : "The entered values give a single result."}{" "}
               This covers the amount only.
+            </p>
+          )}
+          {partialYears.basis === "reviewer" && (
+            <p>
+              <strong>{partialYears.note}</strong>
             </p>
           )}
         </div>
