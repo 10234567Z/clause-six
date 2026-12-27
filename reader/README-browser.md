@@ -71,8 +71,13 @@ generated tokens. The token limit is an upper bound.
    Applying a proposal requires an explicit click. Both prompts can agree
    on the same wrong value.
 
-The worker tries relaxed SIMD (`fused.wasm`) and falls back to standard
-SIMD (`simd.wasm`) if validation fails. Image rendering and floating-point
+Before opening any weights, the worker tests GELU, layer normalization
+and a 729-key attention head in the actual browser. It tries relaxed SIMD
+(`fused.wasm`) and falls back to standard SIMD (`simd.wasm`) if validation
+or the numerical checks fail. The build disables automatic contraction:
+in the original Clang 21 fast-math build, a four-key attention test on
+constant values returned −2.48 instead of 1. Only the explicit multiply-add
+intrinsics may fuse. Image rendering and floating-point
 rounding, including whether multiply-add instructions fuse, can change
 margins and answers across browsers and CPUs. The [Linux reader](README-native.md)
 uses Pillow, memory-mapped shards and multithreaded native math. The
