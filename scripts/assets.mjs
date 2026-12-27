@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { mkdir, cp, copyFile } from "node:fs/promises";
 
+await import("./notices.mjs");
 await mkdir("public/cpu", { recursive: true });
 await build({
   entryPoints: ["reader/browser/worker.ts"],
