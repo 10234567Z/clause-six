@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { Tokenizer } from "../../reader/browser/tokenizer.ts";
 import { files } from "../../reader/browser/weights.ts";
+import { prompts } from "../../src/reading/protocol.ts";
 import { createHash } from "node:crypto";
 
 const path = join(homedir(), ".cache/clause-six-model/tokenizer.json");
@@ -15,6 +16,11 @@ test(
     const bytes = readFileSync(path);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), files[0].sha);
     const vocab = new Tokenizer(bytes);
+    for (const token of JSON.parse(bytes.toString("utf8")).added_tokens)
+      assert.throws(
+        () => prompts("fact", `Question with ${token.content} in the text.`),
+        /Invalid field/,
+      );
     assert.deepEqual(
       vocab.prompt("What is the value of the completed work? Reply with a number only."),
       [

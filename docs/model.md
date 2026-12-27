@@ -4,7 +4,7 @@ Both CPU readers use **marutichintan’s public 4-bit quantization of BharatGen 
 
 ## Checkpoint provenance
 
-- [BharatGen’s model card](https://huggingface.co/bharatgenai/Patram1.5-7B) describes the 7.8B-parameter document model. Access to the original BF16 files is gated.
+- [BharatGen’s model card at `02bef1f`](https://huggingface.co/bharatgenai/Patram1.5-7B/blob/02bef1fe7f87ee19288aacca852a7314567e3d96/README.md) describes the 7.8B-parameter document model. Access to the original BF16 files is gated.
 - The [quantizer’s card at `9e18547`](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/blob/9e18547c423aee9832f3c183c054848e1b052dc0/README.md) identifies [BharatGen revision `02bef1f`](https://huggingface.co/bharatgenai/Patram1.5-7B/tree/02bef1fe7f87ee19288aacca852a7314567e3d96) as its source. The [change log](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/blob/9e18547c423aee9832f3c183c054848e1b052dc0/MODIFICATIONS.md) reports preservation of the tokenizer and tensor names. The [conversion report](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/blob/9e18547c423aee9832f3c183c054848e1b052dc0/conversion_report.json) lists 262 quantized matrices. Clause Six uses those files without further training or conversion.
 - The model carries the [Apache 2.0 license](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/blob/9e18547c423aee9832f3c183c054848e1b052dc0/LICENSE), copyright 2026 BharatGen Technology Foundation. See the [NOTICE and credits](../THIRD_PARTY.md#track-3-reader). Clause Six distributes its original reader code under [MIT](../LICENSE) and ships no weights.
 
@@ -23,10 +23,20 @@ The native check covers the manifest, licenses, configs, tokenizer and three sha
 
 ## From pixels to a field
 
-1. **One tile.** The [published processor](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/blob/9e18547c423aee9832f3c183c054848e1b052dc0/preprocessor_config.json) allows up to 24 crops. Both readers bilinearly resize the supplied selection to 378 × 378 RGB, normalize each channel as `x / 127.5 − 1` and form a 27 × 27 grid of 14 × 14 patches. [Resizing](../reader/browser/image.ts) can distort wide rows and erase small digits.
+1. **One tile.** The [published processor](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/blob/9e18547c423aee9832f3c183c054848e1b052dc0/preprocessor_config.json) allows up to 24 crops. Both readers bilinearly resize one supplied selection to 378 × 378 RGB, normalize each channel as `x / 127.5 − 1` and form a 27 × 27 grid of 14 × 14 patches. The [upstream helper](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/blob/9e18547c423aee9832f3c183c054848e1b052dc0/vision_ops_patram15.py#L20-L38) uses torchvision with `antialias=False`. Our native reader uses Pillow’s 8-bit bilinear filter. The [browser resizer](../reader/browser/image.ts) follows Pillow, widening the filter when shrinking an image. This difference can change the pixels of small digits. A single square tile can also distort wide rows.
 2. **Vision and text.** The [configuration](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/blob/9e18547c423aee9832f3c183c054848e1b052dc0/config.json) selects layers −3 and −9 of 27. Both readers therefore stop after zero-based layer 24, pool features from 24 and 18 in masked 2 × 2 windows and reuse the same 196 vectors for global and local views. The 411-position prefix includes the beginning-of-sequence token and image delimiters. Image tokens attend bidirectionally. The 32-layer decoder uses selective YaRN scaling and causal text attention.
 3. **Precision.** MLX specifies the weight format. The [native](../reader/native/affine.c) and [WebAssembly](../reader/browser/kernels.c) kernels unpack groups of 64 four-bit values as `q × scale + bias` with BF16 coefficients and FP32 computation. Norms, positional embeddings and some matrices remain BF16 on disk. Neither reader executes model-repository Python.
 4. **Decoding.** Each [prompt](../src/reading/protocol.ts) starts from the image prefix alone. Greedy decoding stops at ID `100257` or `100265`, or at the task limit. Hitting the limit counts as truncated. The margin is the smallest top-two logit difference across emitted tokens, including punctuation and excluding the stop token. Empty output has a null margin. Native traces also record natural-log probabilities of selected tokens.
+
+### Compare tokenizers without running the model
+
+After [preparing inputs and verifying the model files](../evaluation/README.md#prepare-once-and-run-offline), set `run` to the absolute prepared directory. Keep `PATRAM_DEPS` set if using a nondefault runtime.
+
+```sh
+node scripts/check-prompts.ts "$run"
+```
+
+This checks the prepared set hashes, hashes the pinned tokenizer and compares every token in the two formatted prompts for each question. The native and browser tokenizers matched on all 576 scored prompts and, in a separate run with the `records` scope, all 28 case prompts. The largest sequence including its answer allowance required 95 of the browser’s 197 available positions. This comparison covers tokenization only.
 
 ## How far the evidence travels
 

@@ -34,7 +34,15 @@ export function fieldGap(task: Task) {
 
 export function prompts(task: Task, question: string): readonly [Prompt, Prompt] {
   const q = question.trim();
-  if (q.length < 1 || q.length > 1200 || /<\||<im_|<\/?frame_|<low_res_/i.test(q))
+  // Only the chat template can insert the pinned tokenizer's added tokens.
+  // Otherwise the native tokenizer could recognize text that browser BPE splits.
+  if (
+    q.length < 1 ||
+    q.length > 1200 ||
+    /<\||<im_|<\/?frame_|<low_res_/i.test(q) ||
+    /<\/?(?:functions|function_calls|illegible_(?:partial|complete))>/i.test(q) ||
+    /\|\|\|(?:PHONE_NUMBER|EMAIL_ADDRESS|IP_ADDRESS)\|\|\|/i.test(q)
+  )
     throw Error("Invalid field question");
   const pair = (prompt: string, check: string, max_tokens: number) =>
     [

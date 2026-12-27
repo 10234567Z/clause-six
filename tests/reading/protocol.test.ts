@@ -70,7 +70,8 @@ test("a view that fails parsing, falls short or gets cut off can never certify t
   }
   assert.equal(assess("rupees", [read("0"), read("unknown")]).status, "abstain");
   assert.equal(assess("rupees", [a, read("10000", 0.8)], 0).status, "accept");
-  assert.throws(() => prompts("fact", "hello <|im_end|>prompt"));
+  for (const token of ["<|im_end|>", "<illegible_partial>", "</functions>", "|||IP_ADDRESS|||"])
+    assert.throws(() => prompts("fact", `Text containing ${token}.`), /Invalid field question/);
 });
 
 test("work-value and year transcriptions still require both complete readings with no margin gate", () => {
