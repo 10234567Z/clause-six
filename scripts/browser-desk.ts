@@ -51,15 +51,17 @@ async function capture(name: string, panel: Locator) {
   await panel.scrollIntoViewIfNeeded();
   const controls = await panel.evaluate((el) => {
     const rect = el.getBoundingClientRect();
-    return Array.from(el.querySelectorAll("button, summary, select"))
+    return Array.from(el.querySelectorAll("button, summary, select, input[id]"))
       .filter((control) => control.getClientRects().length)
       .map((control) => {
         const { left, top, width, height } = control.getBoundingClientRect();
         const label =
           control.getAttribute("aria-label") ??
-          (control instanceof HTMLSelectElement
-            ? control.selectedOptions[0]?.textContent
-            : control.textContent);
+          (control instanceof HTMLInputElement
+            ? control.id
+            : control instanceof HTMLSelectElement
+              ? control.selectedOptions[0]?.textContent
+              : control.textContent);
         const box = [left - rect.left, top - rect.top, width, height].map((n) =>
           Math.round(n * window.devicePixelRatio),
         );
@@ -413,6 +415,9 @@ try {
       await page.locator("#model input[type=file]").setInputFiles(model);
       await waitForReader(page, '#model-details:has-text("Running locally from your selected files")');
       await capture("ready", page.locator("#model"));
+      // Keep progress in view during both reads, with the setup instructions folded away.
+      await page.locator("#model > button").click();
+      assert(await page.locator("#model-details").isHidden());
       const used = [await readField(page, 0, rgb), await readField(page, 1, rgb)];
       await checkDecision(page, "november", used);
       await checkDecision(page, "january", used);
