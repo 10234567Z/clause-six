@@ -20,6 +20,10 @@ import {
 } from "./draft";
 import s from "./Criteria.module.css";
 
+function WorkNumber({ number }: { number?: number }) {
+  return number ? <span className="sr"> · Work {number}</span> : null;
+}
+
 type Props = {
   draft: Draft;
   change: (draft: Draft) => void;
@@ -30,7 +34,8 @@ function MatchSources({
   check,
   draft,
   change,
-}: Pick<Props, "draft" | "change"> & { check?: SourceCheck }) {
+  work,
+}: Pick<Props, "draft" | "change"> & { check?: SourceCheck; work?: number }) {
   if (!check) return null;
   return (
     <div className={s.match} data-confirmed={check.approved}>
@@ -61,6 +66,7 @@ function MatchSources({
           {check.workKey === null
             ? "I’ve verified that these terms apply to the same notice and revision."
             : "I’ve verified that these sources describe the same work."}
+          <WorkNumber number={work} />
         </label>
       )}
     </div>
@@ -103,6 +109,7 @@ function TextField({
   onChange,
   type = "text",
   disabled = false,
+  work,
 }: {
   id: string;
   label: string;
@@ -110,10 +117,14 @@ function TextField({
   onChange: (s: string) => void;
   type?: string;
   disabled?: boolean;
+  work?: number;
 }) {
   return (
     <div className={s.field}>
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        {label}
+        <WorkNumber number={work} />
+      </label>
       <ValueInput {...{ id, type, onChange, disabled }} value={cell.text} />
       <Origin cell={cell} />
     </div>
@@ -245,9 +256,9 @@ export function Criteria({ draft, change, checks, pending }: Props) {
           materials charged to the contractor and exclude materials supplied free (clause 5).
         </p>
         {works.map((w, i) => (
-          <div key={w.key} className={s.work}>
+          <div key={w.key} className={s.work} role="group" aria-labelledby={`work-name-${w.key}`}>
             <div className={s.head}>
-              <h3>Work {i + 1}</h3>
+              <h3 id={`work-name-${w.key}`}>Work {i + 1}</h3>
               {works.length > 1 && (
                 <button
                   type="button"
@@ -272,7 +283,10 @@ export function Criteria({ draft, change, checks, pending }: Props) {
               )}
             </div>
             <div className={s.field}>
-              <label htmlFor={`ref-${w.key}`}>Work name or document reference</label>
+              <label htmlFor={`ref-${w.key}`}>
+                Work name or document reference
+                <WorkNumber number={i + 1} />
+              </label>
               <ValueInput
                 id={`ref-${w.key}`}
                 value={w.reference}
@@ -284,6 +298,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
               <TextField
                 id={`work-${i + 1}-gross`}
                 label="Completed value · ₹"
+                work={i + 1}
                 cell={w.gross}
                 disabled={w.open}
                 onChange={(v) => update(w, { gross: manual(v) })}
@@ -291,6 +306,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
               <TextField
                 id={`work-${i + 1}-completion`}
                 label="Completion date or year"
+                work={i + 1}
                 cell={w.completion}
                 onChange={(v) => update(w, { completion: manual(v) })}
               />
@@ -298,6 +314,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
             <MatchSources
               draft={draft}
               change={change}
+              work={i + 1}
               check={checks.find((c) => c.workKey === w.key)}
             />
             <label className={s.tick}>
@@ -319,6 +336,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
                 }}
               />
               Amount unreadable · test every positive value
+              <WorkNumber number={i + 1} />
             </label>
             {w.open && (
               <p>
@@ -326,7 +344,10 @@ export function Criteria({ draft, change, checks, pending }: Props) {
               </p>
             )}
             <div className={s.field}>
-              <label htmlFor={`work-${i + 1}-count`}>Include this work?</label>
+              <label htmlFor={`work-${i + 1}-count`}>
+                Include this work?
+                <WorkNumber number={i + 1} />
+              </label>
               <select
                 id={`work-${i + 1}-count`}
                 value={w.count}

@@ -57,6 +57,88 @@ test("Escape while panning protects the current unlinked transcription", async (
   await expect(entry).toHaveValue("500000");
 });
 
+test("fresh crops reset million units while adjustments keep the selected field", async ({ page }) => {
+  const editor = await twoPages(page);
+  const task = page.getByLabel("Field to read");
+  await task.selectOption("millions");
+  await editor.press("Shift+ArrowRight");
+  await editor.press("ArrowDown");
+  await expect(task).toHaveValue("millions");
+  await editor.press("Escape");
+  await editor.press("Enter");
+  await expect(task).toHaveValue("gross");
+
+  const drag = async (start: { x: number; y: number }) => {
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 56, start.y + 36, { steps: 5 });
+    await page.mouse.up();
+  };
+  await task.selectOption("millions");
+  await editor.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  const box = (await editor.boundingBox())!;
+  await drag({ x: box.x + 20, y: box.y + 20 });
+  await expect(task).toHaveValue("gross");
+  await task.selectOption("millions");
+  const selection = (await editor.locator('[data-mode="move"]').boundingBox())!;
+  await drag({ x: selection.x + selection.width / 2, y: selection.y + selection.height / 2 });
+  await expect(task).toHaveValue("millions");
+  await page.getByRole("button", { name: "Rotate page clockwise" }).click();
+  await editor.press("Enter");
+  await expect(task).toHaveValue("gross");
+  await page.getByRole("textbox", { name: /Transcribe this selection/ }).fill("400000");
+  await expect(page.getByRole("button", { name: "Link ₹4,00,000", exact: true })).toBeEnabled();
+});
+
+test("switching works protects pending text and clears the old work’s linked reading", async ({
+  page,
+}) => {
+  await twoPages(page);
+  await page.getByRole("button", { name: "Add another work" }).click();
+  await page.getByLabel("Field to read").selectOption("year");
+  const work = page.getByLabel("Apply to");
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await entry.fill("2022");
+  page.once("dialog", (d) => d.dismiss());
+  await work.selectOption("2");
+  await expect(work).toHaveValue("1");
+  await expect(entry).toHaveValue("2022");
+  await page.getByRole("button", { name: "Link 2022 · Work 1" }).click();
+  await work.selectOption("2");
+  await expect(entry).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Link transcription · Work 2" })).toBeDisabled();
+  await expect(page.getByLabel("Completion date or year · Work 1")).toHaveValue("2022");
+  await expect(page.getByLabel("Completion date or year · Work 2")).toHaveValue("");
+  await entry.fill("2023");
+  page.once("dialog", (d) => d.accept());
+  await work.selectOption("1");
+  await expect(entry).toHaveValue("");
+  await expect(page.locator("#observation-1")).toContainText("2022");
+  await expect(page.locator("#observation-2")).toHaveCount(0);
+});
+
+test("each work has distinct control names after renumbering", async ({ page }) => {
+  await page.goto("review/");
+  const add = page.getByRole("button", { name: "Add another work" });
+  await add.click();
+  await add.click();
+  const name = (n: number) => page.getByLabel(`Work name or document reference · Work ${n}`);
+  await name(3).fill("Third contract");
+  await page.getByRole("button", { name: "Remove work 2" }).click();
+  await expect(name(2)).toHaveValue("Third contract");
+  for (const number of [1, 2]) {
+    const section = page.getByRole("group", { name: `Work ${number}`, exact: true });
+    for (const label of [
+      "Completed value · ₹",
+      "Completion date or year",
+      "Amount unreadable · test every positive value",
+      "Include this work?",
+    ]) {
+      await expect(section.getByLabel(`${label} · Work ${number}`, { exact: true })).toHaveCount(1);
+    }
+  }
+});
+
 test("a link confirmation follows the work key and disappears on direct edits", async ({ page }) => {
   await twoPages(page);
   const add = page.getByRole("button", { name: "Add another work" });

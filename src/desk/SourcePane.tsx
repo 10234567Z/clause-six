@@ -66,6 +66,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
   const workIndex = works.findIndex((w) => w.key === record);
   const missingWork = workIndex < 0 && isWork(questions[field].target);
   const { task, target, title } = questions[field];
+  const destination = isWork(target) && works.length > 1 ? ` · Work ${workIndex + 1}` : "";
   const active = isWork(target) ? works[workIndex]?.[target] : rules[target];
   const origin = active?.origin;
   const applied = linked && origin && "ref" in origin && origin.ref === current?.id;
@@ -161,13 +162,13 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
       <DocumentPicker
         disabled={reading}
         canReplace={discardEntry}
-        onReplace={() => setField("gross")}
-        onChange={(value) => {
+        onChange={(value, mode) => {
           reset();
           const allowed = value && available(value);
-          if (allowed?.length && (value?.citation || !allowed.includes(field))) setField(allowed[0]);
-          else if (value && field === "submissionEnd") setField("deadline");
-          else if (!value && crop?.citation) setField("gross");
+          // A fresh region can have different headings and units. Only keep
+          // the previous choice while moving or resizing the same rectangle.
+          if (mode !== "adjust") setField(allowed?.[0] ?? "gross");
+          else if (allowed?.length && !allowed.includes(field)) setField(allowed[0]);
           select(value);
         }}
       />
@@ -230,8 +231,17 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
                   disabled={reading}
                   value={missingWork ? "" : record}
                   onChange={(e) => {
-                    if (missingWork) reset();
-                    setLinked(false);
+                    if (!discardEntry()) return;
+                    if (
+                      current?.run &&
+                      !linked &&
+                      !pending &&
+                      !window.confirm(
+                        "Switch works and clear this proposal? The reading stays in the source log.",
+                      )
+                    )
+                      return;
+                    reset();
                     choose(Number(e.target.value));
                   }}
                 >
@@ -299,7 +309,8 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
                     original before using this answer.
                   </p>
                   <button className="btn small" type="button" onClick={() => apply("patram")}>
-                    Use {display(field, accepted)} <ArrowRight size={16} />
+                    Use {display(field, accepted)}
+                    {destination} <ArrowRight size={16} />
                   </button>
                 </>
               ) : assessment?.answer ? (
@@ -315,7 +326,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
                 {task === "date" ? " · DD-MM-YYYY" : ""}
               </span>
               <ValueInput
-                key={field}
+                key={`${field}:${record}`}
                 value={entry}
                 limit={100}
                 onChange={(text) => {
@@ -344,12 +355,12 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
                 disabled={!checked || conflict(checked)}
                 onClick={() => apply("verified")}
               >
-                {checked ? `Link ${display(field, checked)}` : "Link transcription"}{" "}
-                <ArrowRight size={15} />
+                {checked ? `Link ${display(field, checked)}` : "Link transcription"}
+                {destination} <ArrowRight size={15} />
               </button>
               {target === "gross" && (
                 <button className={s.unread} type="button" onClick={() => apply("open")}>
-                  Mark amount unreadable
+                  Mark amount unreadable{destination}
                 </button>
               )}
             </div>

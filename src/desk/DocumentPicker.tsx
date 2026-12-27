@@ -34,7 +34,11 @@ export type Crop = {
   /** If present, box is the last (value) rectangle. The citation includes any extra heading. */
   citation?: Selection;
 };
-type Props = { onChange: (value: Crop | null) => void; disabled: boolean; canReplace: () => boolean };
+type Props = {
+  onChange: (value: Crop | null, mode?: "adjust") => void;
+  disabled: boolean;
+  canReplace: () => boolean;
+};
 type Box = Crop["box"];
 type Grip = "nw" | "ne" | "se" | "sw";
 type Drag = {
@@ -45,12 +49,7 @@ type Drag = {
   original: Box | null;
 };
 
-export function DocumentPicker({
-  onChange,
-  disabled,
-  onReplace,
-  canReplace,
-}: Props & { onReplace: () => void }) {
+export function DocumentPicker({ onChange, disabled, canReplace }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [item, setItem] = useState<{ file: File | null; id: number }>({ file: null, id: 0 });
   const [dragging, setDragging] = useState(false);
@@ -58,7 +57,6 @@ export function DocumentPicker({
   function replace(file: File | null, message = "") {
     if (!canReplace()) return;
     onChange(null);
-    onReplace();
     setError(message);
     setItem((old) => ({ file, id: old.id + 1 }));
   }
@@ -127,7 +125,7 @@ export function DocumentPicker({
               <X />
             </button>
           </div>
-          <Document key={item.id} file={item.file} {...{ disabled, onChange, canReplace, onReplace }} />
+          <Document key={item.id} file={item.file} {...{ disabled, onChange, canReplace }} />
         </>
       )}
       {error && <ErrorText message={error} />}
@@ -154,13 +152,7 @@ function Loading({ label }: { label: string }) {
   );
 }
 
-function Document({
-  file,
-  disabled,
-  onChange,
-  canReplace,
-  onReplace,
-}: Props & { file: File; onReplace: () => void }) {
+function Document({ file, disabled, onChange, canReplace }: Props & { file: File }) {
   const [source, setSource] = useState<Source>();
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
@@ -192,7 +184,6 @@ function Document({
     setInvalid(bad);
     if (bad || next === page || disabled || !canReplace()) return;
     onChange(null);
-    onReplace();
     setPage(next);
     setRotation(0);
   }
@@ -346,7 +337,7 @@ function Editor({
     };
   }, [source, page, rotation]);
 
-  function commit(next: Box | null) {
+  function commit(next: Box | null, mode?: "adjust") {
     // Only a selection drag clears the previous entry on pointer down.
     // A pan can still have an unlinked transcription when Escape is pressed.
     if ((!drag.current || drag.current.mode === "pan") && !canReplace()) return;
@@ -365,17 +356,20 @@ function Editor({
         }
         if (rgba) {
           setBox(next);
-          onChange({
-            rgba,
-            width,
-            height,
-            page,
-            rotation,
-            name,
-            sha256: source.sha256,
-            box: next,
-            pageSize: size,
-          });
+          onChange(
+            {
+              rgba,
+              width,
+              height,
+              page,
+              rotation,
+              name,
+              sha256: source.sha256,
+              box: next,
+              pageSize: size,
+            },
+            mode,
+          );
           return;
         }
       } else setNotice("Drag a larger rectangle around the field.");
@@ -409,7 +403,7 @@ function Editor({
     const mode = ((e.target as HTMLElement).dataset.mode as Drag["mode"]) || "draw";
     drag.current = { id: e.pointerId, x, y, mode, original: box };
     setNotice("");
-    onChange(null);
+    onChange(null, mode === "draw" ? undefined : "adjust");
     if (mode === "draw") setBox([x, y, x, y]);
   }
   function update(e: PointerEvent, end = false) {
@@ -436,7 +430,7 @@ function Editor({
               clamp((north ? t : b) + y - d.y, h),
             );
     }
-    if (end) commit(next);
+    if (end) commit(next, d.mode === "draw" ? undefined : "adjust");
     else setBox(next);
   }
   function magnify(index: number) {
@@ -534,7 +528,7 @@ function Editor({
               const d = drag.current;
               if (d?.id === e.pointerId) {
                 drag.current = null;
-                if (d.mode !== "pan") commit(d.original);
+                if (d.mode !== "pan") commit(d.original, "adjust");
               }
             }}
             onKeyDown={(e) => {
@@ -571,7 +565,7 @@ function Editor({
               const next: Box = e.shiftKey
                 ? [l, t, Math.max(l + 2, clamp(r + dx, w)), Math.max(t + 2, clamp(b + dy, h))]
                 : moved(box, dx, dy, w, h);
-              commit(next);
+              commit(next, "adjust");
               const frame = scroll.current!;
               const rect = canvas.current!.getBoundingClientRect();
               const bounds = frame.getBoundingClientRect();

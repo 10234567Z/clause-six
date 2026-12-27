@@ -22,7 +22,9 @@ Clause 5 includes the cost of government or client materials except those suppli
 2. For the prospectus, choose **Row 4 + headings · p. 238**. Under **Field to read**, choose **Work completed value · ₹ million**. In **Transcribe this selection**, enter `3.98` and choose **Link ₹39,80,000**. Switch to **Completion year** and choose **Link 2022** for the same work. Use the million setting only when the heading specifies that unit.
 3. Under **Tender terms**, switch **Notice** between the two deadlines. This keeps your work records and source log, replaces the terms and resets **How to count a partial year** to **Unspecified · test both methods**. To transcribe a notice yourself, use **Custom terms**, **Replace** the document with the notice, then use **Bid deadline · p. 2**, **Clause 4 · p. 3** and **Clause 6 · p. 3** to link the six fields individually.
 
-Files can be up to 128 MB. For a still PNG, JPEG or WebP image, the limits are 40 megapixels and 12,000 pixels on either side. For any supported image or PDF, select a value with its heading. In select mode, focus the page and press Enter, move with arrows, resize with Shift + arrows and clear with Escape. Check **Apply to** when working with multiple records.
+Files can be up to 128 MB. For a still PNG, JPEG or WebP image, the limits are 40 megapixels and 12,000 pixels on either side. For any supported image or PDF, select a value with its heading. In select mode, focus the page and press Enter, move with arrows, resize with Shift + arrows and clear with Escape.
+
+Check **Field to read** and its units after every selection. A fresh rectangle, rotation or page change resets the field to whole rupees unless the source restricts which fields are available. Moving or resizing a rectangle retains the field if it is still available. Choose **Apply to** before reading. Switching works clears the current transcription and proposal. Existing links and completed readings remain in the source log.
 
 ### Check which sources are being combined
 
