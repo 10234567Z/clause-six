@@ -69,10 +69,24 @@ try {
   const ranges: string[] = [];
   const span = 64 * 1024 * 1024;
   let expected = "";
+  let rejectRange = "";
+  let rejected = 0;
   await page.route(`${base}**`, (route) => {
     const req = route.request();
     if (req.url() === base + tokenizer.name && ++tokenizerRequests === 1) return route.continue();
     const range = req.headers().range;
+    if (req.url() === base + shard.name && range && range === rejectRange) {
+      rejected++;
+      return route.fulfill({
+        status: 206,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-expose-headers": "Content-Range",
+          "content-range": `bytes 0-0/${shard.size}`,
+        },
+        body: "x",
+      });
+    }
     if (req.url() === base + shard.name && range && range === expected) {
       ranges.push(range);
       expected = "";
@@ -103,6 +117,14 @@ try {
     offset = persisted - tokenizer.size;
     assert(offset < shard.size);
     console.log(ranges[i], "persisted shard bytes:", offset);
+    if (i === 0) {
+      // No network: reject every retry and confirm the next run can resume.
+      rejectRange = `bytes=${offset}-${offset + span - 1}`;
+      assert.equal(await run("download"), "Error: Checkpoint range mismatch");
+      assert.equal(rejected, 3);
+      assert.equal(await run("size"), persisted);
+      rejectRange = "";
+    }
   }
   assert.equal(tokenizerRequests, 1);
   assert.equal(await run("clear"), 0);

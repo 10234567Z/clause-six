@@ -48,7 +48,11 @@ function Progress({ reader }: { reader: Hook }) {
       <p>
         {reading
           ? "Keep this page open. Stopping releases the reader."
-          : "A stopped download can resume on this device."}
+          : reader.fromDisk
+            ? "Keep the files available. If you stop, select all four files again."
+            : p?.phase === "verify"
+              ? "Checking the model files before opening the reader."
+              : "A stopped shard download can resume on this device."}
       </p>
     </div>
   );
@@ -99,22 +103,30 @@ export function Model({
       {reader.state === "reading" || reader.state === "loading" ? <Progress reader={reader} /> : null}
       {reader.error && (
         <p className={s.error} role="alert">
-          {reader.error} Check the connection and storage, close other Clause Six readers, or select
-          local files.
+          {reader.error}
         </p>
       )}
       <div className={s.body} id="model-details" hidden={!show}>
         {ready ? (
           <p>
             Running locally from {reader.fromDisk ? "your selected files" : "verified browser storage"}.
-            Your document stays on this device.
+            Your document stays on this device. Select an area and field, then click{" "}
+            <strong>Read with Patram</strong>.
           </p>
         ) : (
           <>
             <p>
-              For automatic reading, allow <strong>{gb(totalBytes)}</strong> from Hugging Face and at
-              least 5 GB of free storage. Use a recent desktop browser. CPU reads can take several
-              minutes per crop.
+              Use a recent desktop browser with WebAssembly SIMD over HTTPS or localhost. Allow
+              <strong> 816 MiB of RAM</strong> for the reader plus memory for the browser and document.
+              CPU reads can take several minutes per crop.
+            </p>
+            <p>
+              <strong>Download:</strong> {gb(totalBytes)} from Hugging Face. Allow 5 GB of free browser
+              storage (OPFS). Keep only one reader open because it locks the cached files.
+            </p>
+            <p>
+              <strong>Local files:</strong> Select all four files together to skip the download and
+              browser storage. Select them again after closing the reader.
             </p>
             <p>
               Manual checks and the{" "}
@@ -170,7 +182,7 @@ export function Model({
                 </button>
               </>
             )}
-            {(currentCache > 0 || reader.error) && (
+            {(currentCache > 0 || (reader.error && !reader.fromDisk)) && (
               <button
                 type="button"
                 className={s.remove}

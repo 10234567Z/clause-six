@@ -22,6 +22,7 @@ function progress(phase: LoadPhase, done: number, total: number) {
 async function init(files?: File[]) {
   if (model) throw Error("Reader already open");
   const { kernel, instance } = await openKernel();
+  Patram.reserve(instance);
   sources = await openWeights(progress, files);
   model = new Patram(instance, sources, progress);
   post({ kind: "ready", kernel });
@@ -38,7 +39,7 @@ async function receive(data: Request) {
       model = undefined;
       pixels = undefined;
       await clearDisk();
-      post({ kind: "size", bytes: 0 });
+      post({ kind: "size", bytes: 0, removed: true });
     } else if (data.kind === "init") {
       await init(data.files);
     } else if (data.kind === "read") {
@@ -75,7 +76,12 @@ self.onmessage = (event: MessageEvent<Request>) => {
     sources = [];
     model = undefined;
     pixels = undefined;
-    const reason = err instanceof Error ? err.message : "The reader could not load this page";
+    const reason =
+      err instanceof DOMException && err.name === "QuotaExceededError"
+        ? "Browser storage is full. Free space and resume, or select local model files."
+        : err instanceof Error
+          ? err.message
+          : "The reader could not load this page";
     post({ kind: "failure", reason });
   });
 };

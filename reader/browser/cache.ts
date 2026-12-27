@@ -42,54 +42,77 @@ export async function clearDisk() {
   }
 }
 
-// A stopped download can be resumed. Accept 200 only when the whole file is being sent from byte 0.
+// Resume shards by range. The small tokenizer is always fetched whole.
 async function download(file: SyncFile, entry: FileSpec, before: number, notice: Notice) {
   if (file.getSize() > entry.size) file.truncate(0);
   let start = file.getSize(),
     retries = 0;
   const url = `https://huggingface.co/${repository}/resolve/${revision}/${entry.name}`;
   while (start < entry.size) {
-    const initial = start;
     const end = Math.min(entry.size, start + range) - 1;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    // Allow slow transfers, but bound both stalls and trickling responses.
+    const deadline = setTimeout(abort, 60 * 60 * 1000);
+    let idle = setTimeout(abort, 90000);
     try {
       const res = await fetch(url, {
         credentials: "omit",
         referrerPolicy: "no-referrer",
         headers: entry.size > range ? { Range: `bytes=${start}-${end}` } : {},
         cache: "no-store",
-        signal: AbortSignal.timeout(240000),
+        signal: controller.signal,
       });
       if (res.status === 206) {
         const expected = `bytes ${start}-${end}/${entry.size}`;
         if (res.headers.get("Content-Range") !== expected) throw Error("Checkpoint range mismatch");
-      } else if (res.status !== 200 || (start > 0 && entry.size > range)) {
-        await res.body?.cancel();
+      } else if (res.status !== 200) {
         throw Error(`Model server returned HTTP ${res.status} for a byte range`);
-      } else if (start > 0) {
-        file.truncate(0);
-        start = 0;
+      } else if (start > 0 && entry.size > range) {
+        throw Error("The server ignored the resume request. Retry later or select local files.");
       }
       if (!res.body) throw Error("Empty model download");
       const stream = res.body.getReader();
+      const limit = res.status === 206 ? end + 1 : entry.size;
+      let position = res.status === 206 ? start : 0;
       let previous = start;
       while (true) {
         const { value, done } = await stream.read();
         if (done) break;
-        if (start + value.length > entry.size || file.write(value, { at: start }) !== value.length)
+        if (!value.length) continue;
+        clearTimeout(idle);
+        idle = setTimeout(abort, 90000);
+        if (position + value.length > limit) throw Error("Checkpoint response too large");
+        // Keep the saved tokenizer prefix even if the new response fails early.
+        const bytes = value.subarray(Math.max(0, start - position));
+        position += value.length;
+        if (!bytes.length) continue;
+        if (file.write(bytes, { at: start }) !== bytes.length)
           throw Error("Could not save the Patram weights. Check available storage.");
-        start += value.length;
+        start += bytes.length;
         if (start - previous >= chunk || start === entry.size) {
           notice("download", before + start, totalBytes);
           previous = start;
         }
       }
-      if (start === initial) throw Error("Checkpoint download stopped");
+      if (position !== limit) throw Error("Checkpoint download stopped early");
       file.flush();
       retries = 0;
     } catch (err) {
-      if (++retries > 2 || (err instanceof DOMException && err.name === "QuotaExceededError"))
-        throw err;
+      const timedOut = controller.signal.aborted;
+      controller.abort();
+      if (err instanceof DOMException && err.name === "QuotaExceededError") throw err;
       start = file.getSize();
+      if (++retries > 2 || start === entry.size) {
+        if (timedOut) throw Error("Model download timed out. Check your connection and resume.");
+        if (err instanceof TypeError)
+          throw Error("Model download failed. Check your connection and retry, or select local files.");
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500 * retries));
+    } finally {
+      clearTimeout(idle);
+      clearTimeout(deadline);
     }
   }
 }
@@ -138,21 +161,32 @@ async function verify(source: Source, entry: FileSpec, notice: Notice, before: n
 export async function openWeights(notice: Notice, selected?: File[]) {
   const sources: Source[] = [];
   try {
+    if (!selected && !navigator.storage?.getDirectory)
+      throw Error("Browser storage is unavailable. Use HTTPS or localhost, or select local files.");
+    if (selected && typeof FileReaderSync === "undefined")
+      throw Error("This browser cannot read selected model files. Try a current desktop browser.");
     const root = selected
       ? null
       : await (await navigator.storage.getDirectory()).getDirectoryHandle(dir, { create: true });
     if (root) {
-      const storage = await navigator.storage.estimate();
+      const storage = await navigator.storage.estimate?.().catch(() => null);
       const remaining = totalBytes - (await bytesOnDisk());
-      if (storage.quota && storage.quota - (storage.usage ?? 0) < remaining)
+      if (remaining > 0 && storage?.quota && storage.quota - (storage.usage ?? 0) < remaining)
         throw Error("Insufficient browser storage. Free 5 GB or select local model files.");
     }
     let before = 0;
     for (const entry of files) {
       if (root) {
-        const handle = await (
-          (await root.getFileHandle(entry.name, { create: true })) as WorkerFile
-        ).createSyncAccessHandle();
+        const file = (await root.getFileHandle(entry.name, { create: true })) as WorkerFile;
+        if (!file.createSyncAccessHandle)
+          throw Error(
+            "This browser cannot store the model for synchronous access. Select local files.",
+          );
+        const handle = await file.createSyncAccessHandle().catch((err) => {
+          if (err instanceof DOMException && err.name === "NoModificationAllowedError")
+            throw Error("The model files are locked. Close other Clause Six readers and retry.");
+          throw err;
+        });
         sources.push(fromDisk(handle));
         await download(handle, entry, before, notice);
       } else {

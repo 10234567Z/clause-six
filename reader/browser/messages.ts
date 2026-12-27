@@ -12,7 +12,7 @@ export type Request =
       fields: { task: Task; question: string }[];
     };
 export type Reply =
-  | { kind: "size"; bytes: number }
+  | { kind: "size"; bytes: number; removed?: boolean }
   | { kind: "ready"; kernel: string }
   | { kind: "progress"; phase: LoadPhase; done: number; total: number; index: number }
   | { kind: "result"; pairs: Pair[]; seconds: number; prefixCached: boolean; rgbSha256: string }

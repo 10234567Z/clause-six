@@ -10,6 +10,8 @@ import { createServer } from "node:http";
 import { files } from "../reader/browser/weights.ts";
 import { verifyInputs } from "./infer.ts";
 import { frozen } from "./traces.ts";
+import { assess } from "../src/reading/protocol.ts";
+import { sourceTraces } from "./source-traces.ts";
 import type { Reply } from "../reader/browser/messages.ts";
 
 const [dir, flag] = process.argv.slice(2);
@@ -90,6 +92,10 @@ try {
     },
     [value, year].map(({ question, task }) => ({ question, task })),
   );
+  // Preserve diagnostics even if a real model answer fails the check.
+  console.log(JSON.stringify(result, null, 2));
+  const reference = sourceTraces();
+  assert.equal(result.length, 3);
   assert.equal(result[0].kind, "ready");
   for (const [i, r] of result.slice(1).entries()) {
     assert.equal(r.kind, "result");
@@ -100,9 +106,15 @@ try {
     for (const v of r.pairs[0]) {
       assert.equal(v.tokens, v.margins?.length);
       assert.equal(v.margin, v.tokens ? Math.min(...v.margins!) : null);
+      assert(v.margins?.every((m) => Number.isFinite(m) && m >= 0));
     }
+    const item = [value, year][i];
+    const { checked, reads } = reference.find((row) => row.id === item.id)!;
+    const proposal = assess(item.task, r.pairs[0]);
+    console.log(item.id, { browser: proposal.answer, native: reads.map((v) => v.text), checked });
+    assert.equal(proposal.status, "accept", `${item.id}: reading requires a person`);
+    assert.equal(proposal.answer, checked, `${item.id}: browser disagrees with the printed field`);
   }
-  console.log(JSON.stringify(result, null, 2));
 } finally {
   server.close();
   await browser.close();

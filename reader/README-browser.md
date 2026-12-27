@@ -71,7 +71,7 @@ generated tokens. The token limit is an upper bound.
    Applying a proposal requires an explicit click. Both prompts can agree
    on the same wrong value.
 
-Before opening any weights, the worker tests GELU, layer normalization
+Before opening any weights, the worker reserves the Wasm memory after testing GELU, layer normalization
 and a 729-key attention head in the actual browser. It tries relaxed SIMD
 (`fused.wasm`) and falls back to standard SIMD (`simd.wasm`) if validation
 or the numerical checks fail. The build disables automatic contraction:
@@ -120,14 +120,16 @@ selects the four files there and exercises the worker’s own hash checks.
 Append `--download` to the smoke command to exercise Hugging Face and OPFS
 instead, allowing another 4.56 GB transfer.
 
-`node scripts/browser-cache.ts` checks the download path separately. It
-interrupts the first shard, restarts at the number of bytes actually saved,
-and removes the cache. It also exercises missing-file and storage errors
-in Chromium. This test uses a temporary profile, permits at most two
-tokenizer requests and two 64 MiB ranges, and runs no model inference.
-
-The script verifies the frozen records manifest and crop hashes, serves
+The smoke test verifies the frozen records manifest and crop hashes, serves
 the bundle and one Molvan crop on loopback, then asks for the value and
 completion year. It checks prefix reuse on the second request and token
-margin consistency. Inspect the printed kernel, answers and timings;
-the smoke test does not assert the correct field values.
+margin consistency. It prints kernel, answers and timings before asserting
+that the two proposals match the checked fields. Inspect any disagreement:
+first responses can differ between implementations.
+
+`node scripts/browser-cache.ts` checks the download path separately. It
+interrupts the first shard, rejects an incorrect range header, restarts at
+the number of bytes actually saved and removes the cache. It also exercises
+missing-file and storage errors in Chromium. This test uses a temporary
+profile, permits at most two tokenizer requests and two 64 MiB ranges, and
+runs no model inference.

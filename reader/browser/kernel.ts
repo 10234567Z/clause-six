@@ -36,8 +36,10 @@ export function checkKernel(instance: WebAssembly.Instance) {
 
 export async function openKernel() {
   for (const kernel of ["fused", "simd"]) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const response = await fetch(`./${kernel}.wasm`);
+      const response = await fetch(`./${kernel}.wasm`, { signal: controller.signal });
       if (!response.ok) continue;
       const bytes = await response.arrayBuffer();
       if (!WebAssembly.validate(bytes)) continue;
@@ -45,6 +47,9 @@ export async function openKernel() {
       if (checkKernel(instance)) return { kernel, instance };
     } catch {
       // An unavailable or incompatible relaxed kernel can use standard SIMD.
+    } finally {
+      clearTimeout(timer);
+      controller.abort();
     }
   }
   throw Error(

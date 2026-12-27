@@ -75,16 +75,31 @@ export class Patram {
   private ready = false;
   private progress: Progress;
 
+  // The worker reserves memory before opening files. Direct callers can still
+  // construct the reader with a freshly instantiated kernel.
+  static reserve(wasm: WebAssembly.Instance) {
+    const memory = (wasm.exports as Kernel).memory;
+    const remaining = 816 * MiB - memory.buffer.byteLength;
+    if (remaining > 0) {
+      try {
+        memory.grow(remaining / 65536);
+      } catch {
+        throw Error(
+          "Patram needs 816 MiB of WebAssembly memory. Close other tabs or try a desktop with more RAM.",
+        );
+      }
+    }
+    return memory;
+  }
+
   constructor(wasm: WebAssembly.Instance, inputs: Source[], progress: Progress) {
+    const memory = Patram.reserve(wasm);
     const json = new Uint8Array(files[0].size);
     inputs[0].read(json, 0);
     this.vocab = new Tokenizer(json);
     this.w = new Weights(inputs.slice(1));
     this.progress = progress;
     this.op = wasm.exports as Kernel;
-    const memory = this.op.memory;
-    const limit = 816 * MiB;
-    if (memory.buffer.byteLength < limit) memory.grow((limit - memory.buffer.byteLength) / 65536);
     this.heap = new Uint8Array(memory.buffer);
     this.f = new Float32Array(memory.buffer);
     this.scratch = Number(this.op.__heap_base.value);

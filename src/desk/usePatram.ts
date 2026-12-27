@@ -12,6 +12,7 @@ type Finished = (run: NonNullable<Observation["run"]>) => void;
 
 export function usePatram() {
   const ref = useRef<Worker | null>(null);
+  const latest = useRef<Request["kind"]>("size");
   const kernel = useRef("");
   const done = useRef<Finished | null>(null);
   const [state, setState] = useState<State>("idle");
@@ -26,12 +27,20 @@ export function usePatram() {
     done.current = null;
   }, []);
   const send = useCallback(
-    (request: Request) => {
+    function send(request: Request) {
+      latest.current = request.kind;
       function fail(reason: string) {
         stop();
         setState("idle");
-        setError(reason);
         setProgress(null);
+        // A failed download may have saved more bytes. A failed size probe
+        // must neither replace the original error nor start a retry loop.
+        if (latest.current === "size") {
+          setError((previous) => previous || reason);
+          return;
+        }
+        setError(reason);
+        send({ kind: "size" });
       }
       try {
         if (!ref.current) {
@@ -55,8 +64,11 @@ export function usePatram() {
               return;
             }
             if (r.kind === "size") {
+              if (r.removed) {
+                stop();
+                setState("idle");
+              } else if (latest.current === "remove") return;
               setBytes(r.bytes);
-              setState((s) => (s === "clearing" ? "idle" : s));
               return;
             }
             setProgress(null);
