@@ -127,11 +127,15 @@ function Proof({ witness: w, links }: { witness: Witness; links: Links }) {
       {w.valuations.map((v) => (
         <div key={v.id} className={s.step}>
           <strong>
-            {v.id} · {day(v.completionDate)}
+            {v.id} · {links[v.id].completionYearOnly && "Example date: "}
+            {day(v.completionDate)}
           </strong>
           <p>{v.document}</p>
           <p>
-            Amount: <bdi>{provenance(links[v.id].amount, links[v.id].amountDocument)}</bdi>. Completion:{" "}
+            Amount: <bdi>{provenance(links[v.id].amount, links[v.id].amountDocument)}</bdi>.{" "}
+            {links[v.id].completionYearOnly
+              ? `Completion year only (${links[v.id].completionYearOnly}): `
+              : "Completion: "}
             <bdi>{provenance(links[v.id].completion, links[v.id].completionDocument)}</bdi>.
           </p>
           {v.band && (

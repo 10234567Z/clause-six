@@ -121,6 +121,8 @@ test("resolve a public file by keyboard and preserve the distinction between pub
     "Depends on partial years",
   );
   await expect(result).toContainText("prorating by day clears the minimum");
+  await expect(result.getByText(/Work 1 · Example date:/)).toHaveCount(2);
+  await expect(result).toContainText("Completion year only (2022): filing, p. 238");
   await result.getByRole("button", { name: "Check field" }).press("Enter");
   const completion = page.getByLabel("Completion date or year");
   await expect(completion).toBeFocused();
@@ -129,6 +131,8 @@ test("resolve a public file by keyboard and preserve the distinction between pub
   await expect(status).toContainText("More evidence needed");
   await completion.fill("09-12-2022");
   await expect(status).toContainText("Check the partial-year rule");
+  await expect(result).not.toContainText("Example date:");
+  await expect(result).toContainText("Completion: entered by hand");
   await completion.fill("10-12-2022");
   await expect(status).toContainText("Below the required value");
   await expect(result).toContainText("At ₹39,85,000, the result can change");
@@ -139,6 +143,7 @@ test("resolve a public file by keyboard and preserve the distinction between pub
   await expect(result).toBeFocused();
   const report = await saveReport(page);
   expect(report.result).toMatchObject({ status: "accept", meets: false });
+  expect(report.fieldSources["Work 1"].completionYearOnly).toBeNull();
   expect(report.draft.works[0]).toMatchObject({
     gross: { origin: { kind: "published", record: "molvan" } },
     completion: { text: "10-12-2022", origin: { kind: "manual" } },

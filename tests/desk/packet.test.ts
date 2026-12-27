@@ -80,6 +80,7 @@ test("source-derived labels follow replacements; named projects keep their own n
   d = insert(d, "gross", 1, link(2), "B.pdf · p. 2");
   const r = decide(d, log);
   assert.equal(r.input?.projects[0].document, "B.pdf · p. 2");
+  assert.equal(packet(d, log, log[0].timestamp).fieldSources["Work 1"].completionYearOnly, "2022");
   assert.equal(r.result.status, "accept");
   assert.equal(r.result.proof[0].valuations[0].document, "B.pdf · p. 2");
   assert.equal(reviseWork(d.works[0], { gross: manual("6000000") }).reference, "C.pdf · p. 5");

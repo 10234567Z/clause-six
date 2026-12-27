@@ -1,4 +1,4 @@
-import { assess, prompts, fieldGap, type Pair } from "../reading/protocol.ts";
+import { assess, prompts, fieldGap, normalize, type Pair } from "../reading/protocol.ts";
 import { decide, questions, publicWorkNote, type Draft, type Field, type Target } from "./draft.ts";
 import { repository, revision } from "../../reader/browser/weights.ts";
 import type { Crop } from "./DocumentPicker.tsx";
@@ -37,6 +37,7 @@ export function fieldSources(draft: Draft, observations: readonly Observation[])
         inclusion: work.count,
         amount: work.gross.origin ?? null,
         completion: work.completion.origin ?? null,
+        completionYearOnly: normalize("year", work.completion.text),
         amountDocument: documentFor(work.gross.origin, "gross", log),
         completionDocument: documentFor(work.completion.origin, "completion", log),
       },
@@ -70,7 +71,7 @@ export function packet(
       "Whole rupees. Simple annual uplift. Unspecified partial years: test completed anniversaries and anniversary-day proration.",
     precisionChecks: precisionChecks(draft, observations, { input, result }),
     assumptions:
-      "Count distinct qualifying works as entered. An open amount spans all positive integer rupees. A year includes every calendar day. Bands in witnesses use their lower endpoint as a representative.",
+      "Count distinct qualifying works as entered. An open amount spans all positive integer rupees. A year includes every calendar day. When completionYearOnly is set, witness dates are examples. Bands in witnesses use their lower endpoint as a representative.",
     statuses:
       "accept: invariant amount result for these inputs. review: verify the requested field. abstain: insufficient or unsupported evidence.",
     reader: {

@@ -19,6 +19,7 @@ test("the public trace keeps the lost zero and stays distinct from both current 
   const linked = packet(openDraft("january", true), [], t, rows);
   assert.equal(linked.recorded.length, 8);
   assert.equal(linked.observations.length, 0);
+  assert.equal(linked.fieldSources["Work 1"].completionYearOnly, "2022");
   assert.equal(linked.draft.rules.three.text, "2400000");
   const threshold = linked.recorded.find((r) => r.id === "january-three")!;
   assert.equal(threshold.assessment.answer, null);
