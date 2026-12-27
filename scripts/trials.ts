@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { type RecordRow, lines } from "./infer.ts";
 import { inputsFor, trace, type Subset } from "./traces.ts";
 import type { Trial, Label } from "./scoring.ts";
+import { dateFromText } from "../src/reading/protocol.ts";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -30,6 +31,25 @@ export function filingLabels(): Label[] {
   });
 }
 
+export function dateLabels(): Label[] {
+  const [header, ...rows] = read("evaluation/dates/labels.csv").trimEnd().split("\n");
+  if (header !== "page,completion" || rows.length !== 40) throw Error("Missing certificate dates");
+  return rows.flatMap((row, i) => {
+    const [page, answer, ...extra] = row.split(",");
+    const expected = i + (i < 9 ? 1 : 2); // p. 10 continues on 11
+    if (extra.length || page !== String(expected) || !answer || dateFromText(answer) !== answer)
+      throw Error(`Invalid date on page ${page}`);
+    const group = `goa-${page.padStart(2, "0")}`;
+    return ["context", "detail"].map((variant) => ({
+      id: `${group}-${variant}`,
+      group,
+      variant,
+      sourceId: `PDF p. ${page}`,
+      answer,
+    }));
+  });
+}
+
 /** Only the scorer loads labels. A local run is additionally checked against
  * its own reconstructed input manifest. Public replay needs no document bytes. */
 export function trials(root: string, name: Subset): Trial[] {
@@ -39,7 +59,9 @@ export function trials(root: string, name: Subset): Trial[] {
       ? JSON.parse(read("evaluation/public/sample.json")).labels
       : name === "filing"
         ? filingLabels()
-        : lines<Label>(read(`evaluation/${name}/labels.jsonl`));
+        : name === "dates"
+          ? dateLabels()
+          : lines<Label>(read(`evaluation/${name}/labels.jsonl`));
   const hidden = name === "public" || name === "chart";
   const manifest = hidden ? null : inputsFor("evaluation", name);
   const hashes: Record<string, string> = hidden
@@ -66,7 +88,9 @@ export function trials(root: string, name: Subset): Trial[] {
             ? i % 2 === 0
               ? "decimal"
               : "year"
-            : "rupees";
+            : name === "dates"
+              ? "date"
+              : "rupees";
     const previous = rows[i - 1]?.sha256;
     trace(
       r,

@@ -13,6 +13,9 @@ export type Label = {
   transformation?: string;
 };
 export type Trial = RecordRow & { label: Label };
+// A comparison can also pair the first responses on two different crops. It
+// has no single image or prompt-pair hash and cannot be saved as an inference.
+export type FieldTrial = Pick<Trial, "id" | "label" | "reads" | "task">;
 type Selection = Pick<Assessment, "status"> & { wrong: boolean; unsupported: boolean };
 export type Rule = "direct" | number;
 export const grid: Rule[] = ["direct", 0, 1, 2, 3, 4, 5];
@@ -42,7 +45,7 @@ export function metrics(items: Selection[]) {
     manualShare: ratio(review + abstain, total),
   };
 }
-export function field(trial: Trial, gate: Rule) {
+export function field(trial: FieldTrial, gate: Rule) {
   const verdict = assess(trial.task, trial.reads, gate);
   return {
     ...verdict,
@@ -50,7 +53,7 @@ export function field(trial: Trial, gate: Rule) {
     unsupported: verdict.status === "accept" && trial.label.occluded === true,
   };
 }
-export function sweep(items: Trial[]) {
+export function sweep(items: FieldTrial[]) {
   return grid.map((gate) => {
     const records = items.map((t) => field(t, gate));
     const failures = items
@@ -67,7 +70,7 @@ export function sweep(items: Trial[]) {
 /** At the same automatic count as each two-prompt rule, how many errors would
  * survive if we kept the strongest first answers? Stable sort preserves input
  * order on ties. Labels are consulted only after ranking. See MATCHED.md. */
-export function equalBudget(items: Trial[]) {
+export function equalBudget(items: FieldTrial[]) {
   const ranked = items
     .filter((t) => assess(t.task, t.reads, "direct").status === "accept")
     .sort((a, b) => b.reads[0].margin! - a.reads[0].margin!);
@@ -91,6 +94,49 @@ export function equalBudget(items: Trial[]) {
         failures,
       };
     });
+}
+
+/** Compare the two supplied rectangles on each certificate. Neither run is
+ * conditional on the other. Across rectangles use only the first prompt. */
+export function dateViews(rows: Trial[]) {
+  const context: Trial[] = [],
+    detail: Trial[] = [];
+  const across: FieldTrial[] = [];
+  for (const [id, [a, b, ...rest]] of Map.groupBy(rows, (t) => t.label.group)) {
+    if (
+      !a ||
+      !b ||
+      rest.length ||
+      a.task !== "date" ||
+      b.task !== "date" ||
+      a.label.variant !== "context" ||
+      b.label.variant !== "detail" ||
+      a.sha256 === b.sha256 ||
+      a.promptHash !== b.promptHash ||
+      a.label.answer !== b.label.answer
+    )
+      throw Error(`Missing or mismatched date selections for ${id}`);
+    context.push(a);
+    detail.push(b);
+    across.push({
+      id,
+      task: "date",
+      label: { id, group: id, sourceId: a.label.sourceId, answer: a.label.answer },
+      reads: [a.reads[0], b.reads[0]],
+    });
+  }
+  const changes = grid.map((gate) => {
+    const gained: string[] = [],
+      lost: string[] = [];
+    for (const [i, t] of context.entries()) {
+      const correct = (r: Trial) => field(r, gate).answer === r.label.answer;
+      const before = correct(t),
+        after = correct(detail[i]);
+      if (before !== after) (after ? gained : lost).push(t.label.group);
+    }
+    return { gate, gained, lost };
+  });
+  return { context, detail, across, changes };
 }
 
 export function factPairs(rows: Trial[]) {

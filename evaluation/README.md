@@ -7,7 +7,7 @@ build, browser or `npm ci`.
 ## Replay saved answers offline
 
 ```sh
-npm run replay                         # all five sets
+npm run replay                         # all six sets
 npm run replay -- evidence stress      # one set, including the decision study
 node scripts/check-sources.ts          # separate, unscored case
 ```
@@ -27,6 +27,7 @@ This checks scoring without Python, images, downloads or model execution.
 | [stress](stress/README.md)   | Eight fictional works × four conditions; 368 correlated decisions on those same reads     |
 | [holdout](holdout/README.md) | 32 different fictional works, one condition each; 30 visible and two erased targets       |
 | [filing](filing/README.md)   | 22 supplied row crops from one filing; printed ₹ million and year, separately and jointly |
+| [dates](dates/README.md)     | 40 Goa certificates; context and detail on the same printed completion date               |
 
 The [Molvan and Tarapur walkthrough](records/README.md) checks 14 fields on
 seven crops. Its three original PDFs and the held-out Molvan row are covered
@@ -44,7 +45,7 @@ machine. `PATRAM_THREADS` defaults to 6. Leave Python assertions enabled.
 npm run evaluate
 ```
 
-This runs all five scored sets, 208 questions and 416 answers. Allow hours
+This runs all six scored sets, 288 image/question pairs and 576 answers. Allow hours
 on CPU. To run less, name one set, or pass `--spot` and **any** frozen ID:
 
 ```sh
@@ -62,7 +63,7 @@ prefix reuse or floating-point scores. No labels go into inference.
 
 [The driver](../scripts/evaluate.sh) prints a fresh private run directory.
 It downloads hash-pinned wheels and builds `affine.so` on every invocation,
-verifies or fetches the Patram 1.5 7B 4-bit checkpoint, then prepares all five
+verifies or fetches the Patram 1.5 7B 4-bit checkpoint, then prepares all six
 sets. [Inference](../scripts/benchmark.ts) verifies input manifests and image
 bytes, then runs each set serially. Each item gets two greedy prompts on the
 same 378 × 378 RGB view. Only the image prefix can be reused. Labels enter
@@ -122,15 +123,17 @@ of `XDG_CACHE_HOME`.
 - **Tables and charts:** put both original filenames from [sample.json](public/sample.json)
   in `$cache/parquets/` and the pinned [ChartQA test file](chart/prepare.py)
   at `$cache/chartqa/test.parquet`. Missing files trigger downloads.
-- **Filing:** set `CLAUSE_SIX_RECORDS` to the directory containing `molvan.pdf`
-  to bypass issuer downloads. The whole PDF must match the [register](../src/records/sources.json).
+- **Issuer records:** set `CLAUSE_SIX_RECORDS` to the directory containing `molvan.pdf`
+  for `filing` and `goa.pdf` for `dates` to bypass issuer downloads. For `records`
+  use `molvan.pdf`, `november.pdf` and `january.pdf`. Whole PDFs must match the
+  [case register](../src/records/sources.json) and [certificate bundle](dates/README.md).
 - **Fonts:** put `Lato-Regular.ttf`, `Lato-Bold.ttf`, `Bitter%5Bwght%5D.ttf`
   (literal percent signs) and `Kalam-Bold.ttf` from [the pinned revision](stress/prepare.py)
   in **each** of `$run/stress/` and `$run/holdout/` before preparation.
 
 To reconstruct even the inputs offline, use the installed runtime and cached
 Parquets. Set `FONTS` to the directory containing the four files and
-`CLAUSE_SIX_RECORDS` to the PDF directory, then run:
+`CLAUSE_SIX_RECORDS` to the PDF directory with both `molvan.pdf` and `goa.pdf`, then run:
 
 ```sh
 set -eu
@@ -150,6 +153,7 @@ for name in stress holdout; do
   python3 -Bs "evaluation/$name/check.py" "$run/$name"
 done
 python3 -Bs evaluation/filing/prepare.py --out "$run/filing" --supplied "$CLAUSE_SIX_RECORDS"
+python3 -Bs evaluation/dates/prepare.py --out "$run/dates" --supplied "$CLAUSE_SIX_RECORDS"
 node scripts/benchmark.ts "$run"
 node scripts/score.ts "$run"
 ```

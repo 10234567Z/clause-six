@@ -4,12 +4,13 @@ import { fieldGap } from "../src/reading/protocol.ts";
 import { subsets } from "./traces.ts";
 import { trials } from "./trials.ts";
 import {
-  type Trial,
+  type FieldTrial,
   field,
   sweep,
   equalBudget,
   factPairs,
   filingPairs,
+  dateViews,
   decisionStudy,
 } from "./scoring.ts";
 
@@ -17,7 +18,7 @@ const [root = "evidence", scope = "all"] = process.argv.slice(2);
 if (![...subsets, "all"].includes(scope)) throw Error("Invalid scope");
 const read = (f: string) => readFileSync(f, "utf8");
 const data: Record<string, unknown> = {};
-function show(name: string, rows: Trial[]) {
+function show(name: string, rows: FieldTrial[]) {
   const scores = sweep(rows);
   data[name] = scores;
   data[name + "Budget"] = equalBudget(rows);
@@ -85,6 +86,13 @@ if (scope === "all" || scope === "filing") {
   data.filingPairs = paired;
   console.log("Filing · both fields on the same row");
   console.table(paired.map(({ failures: _, ...m }) => m));
+}
+if (scope === "all" || scope === "dates") {
+  const { context, detail, across, changes } = dateViews(trials(root, "dates"));
+  show("dateContext", context);
+  show("dateDetail", detail);
+  show("dateAcross", across);
+  data.dateChanges = changes;
 }
 const report = JSON.stringify(data, null, 2) + "\n";
 if (root === "evidence") {

@@ -4,7 +4,7 @@ set -eu
 umask 077
 cd "$(dirname "$0")/.."
 usage() {
-    echo "Usage: npm run evaluate -- [--prepare-only | --prepared DIR] [--spot ID] [public|chart|stress|holdout|filing|records|all]" >&2
+    echo "Usage: npm run evaluate -- [--prepare-only | --prepared DIR] [--spot ID] [public|chart|stress|holdout|filing|dates|records|all]" >&2
     exit 2
 }
 prepare_only=0
@@ -16,7 +16,7 @@ while [ "$#" -gt 0 ]; do
         --prepare-only) prepare_only=1 ;;
         --prepared) [ -n "${2:-}" ] || usage; shift; prepared=$1 ;;
         --spot) [ -n "${2:-}" ] || usage; shift; spot=$1 ;;
-        all|public|chart|stress|holdout|filing|records) scope=$1 ;;
+        all|public|chart|stress|holdout|filing|dates|records) scope=$1 ;;
         *) usage ;;
     esac
     shift
@@ -49,16 +49,16 @@ else
             python3 -Bs "evaluation/$name/check.py" "$run/$name"
         fi
     done
-    if [ "$scope" = all ] || [ "$scope" = filing ] || [ "$scope" = records ]; then
-        script=evaluation/filing/prepare.py
-        name=filing
-        if [ "$scope" = records ]; then script=scripts/sources.py; name=records; fi
+    for name in filing dates records; do
+        if [ "$scope" != "$name" ] && { [ "$scope" != all ] || [ "$name" = records ]; }; then continue; fi
+        script="evaluation/$name/prepare.py"
+        if [ "$name" = records ]; then script=scripts/sources.py; fi
         if [ -n "${CLAUSE_SIX_RECORDS:-}" ]; then
             python3 -Bs "$script" --out "$run/$name" --supplied "$CLAUSE_SIX_RECORDS"
         else
             python3 -Bs "$script" --out "$run/$name"
         fi
-    fi
+    done
 fi
 if [ "$prepare_only" = 1 ] || [ -n "$spot" ]; then
     node scripts/spot.ts "$run" "$scope" "$spot"
