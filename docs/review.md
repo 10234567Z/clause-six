@@ -1,0 +1,66 @@
+# Clause Six review desk
+
+Use **Review desk** to answer one question: do the completed works meet any of the notice’s value thresholds? Verify identity, similarity, certification, amendments and other eligibility conditions separately. Exclude joint ventures and duplicate contracts. Use only permitted work records. Keep real Aadhaar, PAN, bank and medical records out of the desk.
+
+## Try the public comparison without a model
+
+1. Choose **Open public file → BARC Tarapur · 19 Nov 2025**. This loads checked figures for the notice and Molvan Approach Road. The [Krishna Buildspace draft prospectus](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf) reports ₹3.98 million and **2022** on PDF page 238 (printed page 231), row 4. The comparison assumes this work counts. The filing establishes neither a bid nor a certified gross value.
+2. Open **See what changes the result**. November needs a completion date. Choose **Check field** and try `09-12-2022`: the partial-year rule now matters. Try `10-12-2022`: the work falls short under both methods. These dates are hypothetical. **Case study → What changes in one day?** lets you explore the boundary with a slider.
+3. Choose **Open public file → BARC Tarapur · 31 Jan 2026** and confirm clearing the edited review to restore the reported year with the later deadline. Every day in 2022 meets the one-work minimum under both methods. Open **Show calculations** to inspect the amounts.
+
+Check the [November watch tower notice](https://www.barc.gov.in/tenders/tender335.pdf) and [January Nisargruna plant notice](https://www.barc.gov.in/tenders/tender13.pdf). Both give the original submission deadline on page 2, item x. Page 3 sets a seven-year lookback and alternatives in clause 4, then 7% simple annual enhancement in clause 6. One work must reach ₹48 lakh, two must **each** reach ₹36 lakh, or three must **each** reach ₹24 lakh. Adding smaller works together cannot satisfy a minimum.
+
+**Recorded Patram readings** shows earlier Linux runs. For January’s three-work option, compare `240000` with `24,00,000/-`. The readings disagree. The preset uses the independently checked ₹24,00,000.
+
+## Check the original PDFs yourself
+
+1. Save the linked issuer PDF locally. Start **New review → Choose file**. **Original PDF verified** means the entire file matches the SHA-256 in the [source register](../src/records/sources.json). A re-saved or split copy can look identical and lose the shortcuts. If necessary, select the area manually and check the edition.
+2. For the prospectus, choose **Row 4 + headings · p. 238**. Under **Field to read**, choose **Work completed value · ₹ million**. In **Transcribe this selection**, enter `3.98` and choose **Link ₹39,80,000**. Switch to **Completion year** and choose **Link 2022** for the same work. Use the million setting only when the heading specifies that unit.
+3. Under **Tender terms**, switch **Notice** between the two deadlines. This keeps your work records and source log, replaces the terms and resets **How to count a partial year** to **Unspecified · test both methods**. To transcribe a notice yourself, use **Custom terms**, **Replace** the document with the notice, then use **Bid deadline · p. 2**, **Clause 4 · p. 3** and **Clause 6 · p. 3** to link the six fields individually.
+
+For other PDFs, PNGs, JPEGs or WebP images (up to 128 MB), select a value with its heading. In select mode, focus the page and press Enter, move with arrows, resize with Shift + arrows and clear with Escape. Check **Apply to** when working with multiple records.
+
+### Check which sources are being combined
+
+- **Different notice files**: verify that every linked term applies to the same notice and revision. The November and January notices are separate tenders, even where their figures match. Replace a mismatched term before proceeding.
+- **Different source pages or files**: verify that the amount and completion describe the same work. Check the names, page numbers and file fingerprints beside the checkbox. The desk compares file contents by SHA-256, so renaming a file does not change its identity.
+- Leave a check unticked if you cannot verify it. The desk shows **More evidence needed**. Changing a link, its value or the work’s name requires a fresh confirmation if the sources still differ. Check the row yourself: the desk cannot establish whether two fields on one page belong to the same work or whether a value **Entered by hand** came from the right document.
+- Use a separate amount selection for each work. Reusing an amount selection or substantially overlapping another can block the result. If several works share a page, give each a distinct **Work name or document reference**. After removing a selected work, choose another under **Apply to** before linking.
+
+### Optional: read the selection locally
+
+Choose **Set up Patram to read** in a recent desktop browser with workers and WebAssembly SIMD over HTTPS or localhost. **Select local files** takes the tokenizer and three original shards together. Alternatively, download 4.56 GB from Hugging Face with at least 5 GB free in browser storage. Close competing readers if storage is locked. For a hash failure, **Remove cache** and download again or reselect the [pinned files](../reader/README-browser.md).
+
+Choose **Read with Patram** for each field. Compare both answers, units and heading with the PDF before clicking **Use**. Two complete readings must agree after normalization; dates and tender terms also require a minimum token gap of 2. Agreement can still be wrong. If no proposal appears, try a clearer selection or **Verify from the original** and link your transcription.
+
+**Stop** interrupts setup or a read and releases the reader. **Close reader** releases a ready reader. Earlier completed readings stay in the log, including proposals you never use. Cancelling a replacement leaves the current field intact. An unlinked manual transcription stays out of the report.
+
+In **Source log**, **File SHA-256** identifies the original bytes. **Model input SHA-256** identifies the resized 378 × 378 RGB pixels. The [recorded readings](../evaluation/records/README.md) instead hash PNG crops rendered with PDFium. Browser PDF.js rendering can differ even for identical source files. Compare like hashes only.
+
+## Enter uncertain evidence and interpret the result
+
+- Enter positive whole rupees (up to 30 digits), a lookback of 1–100 years and a simple annual rate of 0–100% (up to two decimals). Mark a blank option **Absent** only if omitted by the notice. Supply at least one minimum.
+- Use gross completed value for up to 64 works, excluding estimates, orders and payments. In **Document reader**, **Mark amount unreadable** links the selection. In **Completed work**, **Amount unreadable · test every positive value** clears the amount and its link. Both test every positive whole-rupee amount. The calculations use the lower endpoint of each displayed band as an example.
+- Under **Include this work?**, choose **Unclear · test both ways** if qualification is uncertain. Enter `DD-MM-YYYY` or a single `YYYY` to test every day that year. A possible date after submission requires clarification. Separate up to eight alternative amounts or exact dates per field with semicolons. Confirm only if the works are distinct and all possibilities are complete and independent. Work edits can require fresh confirmation.
+
+The window starts on the deadline shifted back by the lookback and ends the day before submission, inclusive. Add gross × rate ÷ 100 × years to gross. **Unspecified · test both methods** checks completed anniversaries and proration by elapsed days between anniversaries. Displayed adjusted rupees round down. Above 65,536 combinations the desk uses exact lower and upper bounds.
+
+| Amount status | What to do                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Accept**    | All supplied possibilities agree. Check `meets`: false appears as **Test not met**.                              |
+| **Review**    | Compare the passing and failing examples. Verify the requested field and recalculate. Another check may follow.  |
+| **Abstain**   | Follow **More evidence needed**. Resolve missing terms, invalid dates, duplicate evidence or unsupported inputs. |
+
+## Keep a private record
+
+Link any pending transcription before changing selections or saving. Use **Save report** before leaving, using browser Back or Forward, or resetting. **Report prepared** means the desk requested a download. Check that the JSON reached disk before choosing **I saved a copy** to dismiss the navigation warning. The review lives in this tab; the URL cannot restore edits. **New review** and loading a file through **Open public file** clear the review and log. **Remove document** leaves the log intact.
+
+To audit the JSON:
+
+1. Read `result.status` and, for `accept`, `result.meets`. Check `sourceChecks` for pending or approved combinations. An unresolved source check gives `input: null` and `abstain`.
+2. Use `draft.rules` for the current tender links and `fieldSources` for each work’s amount and completion. Match a numbered `ref` to `observations[].id`. The `applications` list records past uses, including replaced values. Match `workKey` if work numbers have shifted. Editing a field by hand breaks its link; earlier applications remain in the log.
+3. `published` and `recorded` give public references and earlier Linux readings. Check `publicComparisons` for changes to the Molvan example. Its original filing can remain in the report after you replace both figures.
+
+Reports include filenames, transcriptions and unused completed readings. They exclude document pixels. Protect downloads and **Print review** copies.
+
+Documents and inference stay in the browser. Downloads contact external hosts. Cached weights alone cannot guarantee offline use: the site must still supply page, PDF and reader assets. For an isolated check, the [browser desk script](../scripts/browser-desk.ts) allows only specified static assets from a trusted export. Its `--crop-only` mode checks the Molvan selection without running Patram.
