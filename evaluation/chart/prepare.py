@@ -26,28 +26,31 @@ def private_path(path, option):
     return resolved
 
 
-def raw(cache):
+def raw(cache, offline):
     cache = private_path(cache, "--cache")
     path = private_path(cache / "test.parquet", "--cache entry")
-    cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not offline:
+        cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     if path.exists():
         data = path.read_bytes()
+    elif offline:
+        raise ValueError(f"Missing cached Parquet in offline mode: {path}")
     else:
         url = f"https://huggingface.co/datasets/ahmed-masry/ChartQA/resolve/{REVISION}/data/test-00000-of-00001.parquet"
         with urlopen(url, timeout=160) as r:
             data = r.read(70_000_000)
     if sha256(data).hexdigest() != SHA:
         raise ValueError("ChartQA test Parquet changed")
-    if not path.exists():
+    if not offline and not path.exists():
         path.write_bytes(data)
     return path
 
 
-def prepare(out, cache):
+def prepare(out, cache, offline=False):
     out = private_path(out, "--out")
     if out.exists():
         raise ValueError("--out must be a new directory")
-    parquet = raw(cache)
+    parquet = raw(cache, offline)
     rows = duckdb.connect().execute(f"""
         SELECT file_row_number, imgname, query, label, type, image
         FROM read_parquet(?, file_row_number=true)
@@ -84,8 +87,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--cache", required=True, type=Path)
+    parser.add_argument("--offline", action="store_true", help="require test.parquet in --cache")
     args = parser.parse_args()
     try:
-        prepare(args.out, args.cache)
+        prepare(args.out, args.cache, args.offline)
     except ValueError as error:
         parser.error(str(error))

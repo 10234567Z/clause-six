@@ -166,11 +166,11 @@ def render(i, font, alternate=None, pristine=False):
     return im, "Red passed stamp overlaps gross amount"
 
 
-def prepare(out):
+def prepare(out, offline=False):
     if (PIL.__version__, features.version("freetype2"), features.version("zlib")) != ("13.0.0", "2.14.3", "1.3.1"):
         raise RuntimeError("Requires Pillow 13.0.0, FreeType 2.14.3 and zlib 1.3.1")
     out.mkdir(parents=True, exist_ok=True)
-    font = load_fonts(out)
+    font = load_fonts(out, offline)
     sheet = Image.new("RGB", (4*316, 8*226), "#dddddd")
     inputs, labels = [], []
     for i, (iso, amount, *_) in enumerate(WORKS):
@@ -202,7 +202,11 @@ def prepare(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--offline", action="store_true", help="require all four fonts in --out")
     args = parser.parse_args()
     if not args.out.is_absolute() or args.out.resolve().is_relative_to(HERE.parent.parent):
         parser.error("--out must be an absolute directory outside the repository")
-    prepare(args.out)
+    try:
+        prepare(args.out, args.offline)
+    except ValueError as error:
+        parser.error(str(error))

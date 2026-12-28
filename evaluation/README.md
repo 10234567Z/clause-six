@@ -270,7 +270,7 @@ of `XDG_CACHE_HOME`.
   `python3 -B reader/native/fetch.py --offline`. The benchmark uses this default path.
 - **Tables and charts:** put both original filenames from [sample.json](public/sample.json)
   in `$cache/parquets/` and the pinned [ChartQA test file](chart/prepare.py)
-  at `$cache/chartqa/test.parquet`. Missing files trigger downloads.
+  at `$cache/chartqa/test.parquet`.
 - **Issuer records:** `export CLAUSE_SIX_RECORDS=/absolute/path/to/pdfs` before
   running npm. A nonempty value disables issuer downloads for every selected
   set. Missing files stop preparation. A full run needs both `molvan.pdf`
@@ -283,6 +283,11 @@ of `XDG_CACHE_HOME`.
   (literal percent signs) and `Kalam-Bold.ttf` from [the pinned revision](stress/prepare.py)
   in **each** of `$run/stress/` and `$run/holdout/` before preparation.
 
+The standalone `public` and `chart` preparers take `--offline` with `--cache`.
+For `stress` and `holdout`, `--offline` looks for fonts in `--out`. All four
+stop on missing files instead of downloading them and still check each hash.
+Omit `--offline` to allow downloads of missing files.
+
 To reconstruct and verify all six sets offline without inference, use the
 installed evaluation runtime and cached Parquets. Set `FONTS` to the directory
 containing the four fonts and `CLAUSE_SIX_RECORDS` to the directory containing
@@ -293,22 +298,17 @@ set -eu
 umask 077
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six
 mkdir -p "$cache"
-for path in parquets/vtabfact-00000-of-00001-ecd1dbae37761ddd.parquet \
-            parquets/vwtq_syn-00000-of-00001-2daaa7285aca2c1d.parquet \
-            chartqa/test.parquet; do
-  test -s "$cache/$path" || { echo "Missing $cache/$path" >&2; exit 1; }
-done
 run=$(mktemp -d "$cache/eval.XXXXXXXX")
 echo "$run"
 export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
-python3 -Bs evaluation/public/prepare.py --out "$run/public" --cache "$cache/parquets"
-python3 -Bs evaluation/chart/prepare.py --out "$run/chart" --cache "$cache/chartqa"
+python3 -Bs evaluation/public/prepare.py --offline --out "$run/public" --cache "$cache/parquets"
+python3 -Bs evaluation/chart/prepare.py --offline --out "$run/chart" --cache "$cache/chartqa"
 for name in stress holdout; do
   mkdir "$run/$name"
   for font in Lato-Regular.ttf Lato-Bold.ttf Bitter%5Bwght%5D.ttf Kalam-Bold.ttf; do
     cp "$FONTS/$font" "$run/$name/"
   done
-  python3 -Bs "evaluation/$name/prepare.py" --out "$run/$name"
+  python3 -Bs "evaluation/$name/prepare.py" --offline --out "$run/$name"
   python3 -Bs "evaluation/$name/check.py" "$run/$name"
 done
 python3 -Bs evaluation/filing/prepare.py --out "$run/filing" --supplied "$CLAUSE_SIX_RECORDS"
@@ -317,8 +317,13 @@ node scripts/spot.ts "$run" all
 ```
 
 The final command runs the [read-only checks](#check-already-prepared-inputs-offline).
-For one set, omit unrelated cache checks and preparation steps and replace
+For one set, omit unrelated preparation steps and replace
 `all` with its scope.
+
+To test the four `--offline` flags with the same runtime and caches, run
+`python3 -Bs evaluation/test_offline.py --cache "$cache" --fonts "$FONTS"`.
+It blocks downloads, tests each missing or damaged file on temporary copies,
+and compares the reconstructed files byte for byte with the default mode.
 
 **Optional: run inference and scoring** with the cached model. For one set,
 append its scope after `"$run"`.

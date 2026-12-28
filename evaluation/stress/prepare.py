@@ -46,11 +46,13 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def load_fonts(out):
+def load_fonts(out, offline=False):
     paths = {}
     for name, (key, sha) in FONTS.items():
         path = out / Path(key).name
-        if not path.exists():
+        if offline and not path.is_file():
+            raise ValueError(f"Missing font in offline mode: {path}")
+        if not offline and not path.exists():
             with urlopen(BASE + key, timeout=45) as response:
                 data = response.read()
             if digest(data) != sha:
@@ -195,11 +197,11 @@ def variants(i, font):
     yield "stress", WORKS[i][-1], damaged
 
 
-def prepare(out):
+def prepare(out, offline=False):
     if (PIL.__version__, features.version("freetype2")) != ("13.0.0", "2.14.3"):
         raise RuntimeError("Requires Pillow 13.0.0 with FreeType 2.14.3")
     out.mkdir(parents=True, exist_ok=True)
-    font = load_fonts(out)
+    font = load_fonts(out, offline)
     inputs, labels = [], []
     for i, (year, amount, *_) in enumerate(WORKS):
         group = f"work-{i+1:02}"
@@ -222,7 +224,11 @@ def prepare(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--offline", action="store_true", help="require all four fonts in --out")
     args = parser.parse_args()
     if not args.out.is_absolute() or args.out.resolve().is_relative_to(HERE.parents[1]):
         parser.error("--out must be an absolute directory outside the repository")
-    prepare(args.out)
+    try:
+        prepare(args.out, args.offline)
+    except ValueError as error:
+        parser.error(str(error))
