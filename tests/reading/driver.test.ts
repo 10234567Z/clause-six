@@ -194,7 +194,12 @@ test("only input preparation skips the model cache check", (t) => {
   const run = (...args: string[]) =>
     spawnSync("sh", ["scripts/evaluate.sh", ...args], {
       cwd: root,
-      env: { HOME: folder, XDG_CACHE_HOME: folder, PATH: `${folder}:${process.env.PATH}` },
+      env: {
+        NODE_ENV: "test",
+        HOME: folder,
+        XDG_CACHE_HOME: folder,
+        PATH: `${folder}:${process.env.PATH}`,
+      },
       encoding: "utf8",
     });
   const prepared = run("--prepare-only", "stress");
