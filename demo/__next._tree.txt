@@ -2,4 +2,4 @@
 :HL["/clause-six/_next/static/css/f06a36ad7323356a.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"demo","h":96,"c":"$Q2"}]]
-0:{"b":"Yv49HzOLeFVB3FRnzm3fc","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"JgA86-lFzrh8Lz_yCsaN7","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
