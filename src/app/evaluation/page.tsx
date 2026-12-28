@@ -49,7 +49,12 @@ function FirstFailure({ set, replication }: { set: FieldSet; replication: FieldS
   );
 }
 
-function Method({ pairs }: { pairs: number }) {
+type Requests = ReturnType<typeof replay>["requests"];
+
+function Method({ requests }: { requests: Requests }) {
+  const { pairs, reused, firstMs, secondMs, totalMs } = requests;
+  const seconds = (ms: number) =>
+    (ms / 1000).toLocaleString("en-IN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
   return (
     <section className={s.method} id="reproduce" aria-labelledby="method-title">
       <div>
@@ -62,9 +67,14 @@ function Method({ pairs }: { pairs: number }) {
           selection.
         </p>
         <p>
-          We measured the Linux CPU implementation on a Ryzen 7 2700X with six threads. Reported times
-          sum model requests, including any reuse of image context. They vary with machine load. Browser
-          rendering and arithmetic can change answers and timings.
+          On a Ryzen 7 2700X with six Linux CPU threads, the recorded requests took{" "}
+          <strong>{seconds(totalMs)} seconds</strong> in total: {seconds(firstMs)} for first prompts and{" "}
+          {seconds(secondMs)} for second prompts. All second prompts and {reused} first prompts reused
+          the previous image.
+        </p>
+        <p>
+          We count each request once, excluding setup, scoring and reviewer time. Machine load affects
+          timing. Browser rendering and arithmetic can change answers.
         </p>
         <div className={s.references}>
           {[
@@ -93,8 +103,16 @@ function Method({ pairs }: { pairs: number }) {
           Linux with AVX2, FMA and Python 3.14.
         </p>
         <code>npm run evaluate</code>
-        <p>Reproduce the single failure above:</p>
+        <p>Revisit the handwritten amount above:</p>
         <code>npm run evaluate -- --spot work-02-stress stress</code>
+        <p>
+          <a
+            className="textlink"
+            href={`${repository}/tree/main/evaluation#compare-a-fresh-run-with-the-archive`}
+          >
+            Compare a fresh run with the archive <ArrowUpRight size={16} />
+          </a>
+        </p>
         <div className="actions">
           <a className="textlink" href={`${repository}/tree/main/evaluation`}>
             Setup and sampling <ArrowUpRight size={16} />
@@ -124,8 +142,6 @@ export default function EvaluationPage() {
     });
     return [{ id, title, description, anchors, ...values }];
   });
-  // Across-crop comparisons reuse the two first answers already counted in the separate views.
-  const pairs = sets.reduce((n, item) => n + (item.id === "dateAcross" ? 0 : item.examples.length), 0);
   return (
     <div className={`wrap ${s.page}`}>
       <header className="lead">
@@ -206,7 +222,7 @@ export default function EvaluationPage() {
       </section>
       <Groups report={report} />
       <Decisions rows={extra.decisions!} />
-      <Method pairs={pairs} />
+      <Method requests={report.requests} />
       <Link className="textlink" href="/case/#readings">
         Inspect the missing zero in a real tender <ArrowRight size={16} />
       </Link>

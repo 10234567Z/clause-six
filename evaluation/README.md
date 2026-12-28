@@ -279,10 +279,42 @@ node scripts/score.ts "$run"           # writes scores.json
 node scripts/score.ts "$run" chart     # writes chart-scores.json
 ```
 
-Any root other than literal `evidence` selects **write mode** and requires
+For `score.ts`, any root other than literal `evidence` selects **write mode** and requires
 a private directory outside the checkout with each selected set’s original
-`inputs.jsonl` alongside its predictions. Fresh runs record new
-timings; compare answers and metrics separately from elapsed time.
+`inputs.jsonl` alongside its predictions.
+
+### Compare a fresh run with the archive
+
+Use the **New evaluation directory** printed by the driver. For example, after
+`npm run evaluate -- holdout`, set `run` to the private directory containing
+`holdout/` and run:
+
+```sh
+node scripts/compare-run.ts "$run" holdout
+```
+
+For a complete six-set run, omit `holdout`. The [comparison](../scripts/compare-run.ts)
+is read-only. It validates the frozen input manifests and both sets of
+predictions, then recomputes the results without using the fresh score file.
+It rejects a link to the archived predictions. A separate copy alone cannot
+prove that the model ran. To recheck the images too, run
+`node scripts/spot.ts "$run" holdout` with the same scope.
+
+The command exits nonzero for incomplete or invalid inputs or a difference in:
+
+- raw text, emitted token count or possible truncation on either prompt;
+- field decisions at **any** of the seven rules, including reasons, normalized
+  values and the comparison across Goa crops;
+- the set of answers kept at each matched budget, even if both rankings
+  still have the same number of errors as before;
+- untimed scores or reported failure lists, including the retrospective
+  ranking and the downstream decision study.
+
+Check stderr for the field ID and prompt, affected rules or changed result
+groups. Timings and maximum absolute changes in token gaps and log probabilities
+are reported separately. Numeric drift alone does not fail the comparison.
+The model time counts each recorded request once, including prefix reuse,
+and excludes preparation, worker startup, scoring and reviewer time.
 
 ## Prepare once and run offline
 

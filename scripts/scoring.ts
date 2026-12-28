@@ -75,14 +75,19 @@ export function sweep(items: FieldTrial[]) {
 /** The planned control ranks by minimum token gap (MATCHED.md). The optional
  * mean log probability is a retrospective sensitivity check. Both use only
  * valid first answers, preserving input order on ties. */
-export function equalBudget(items: FieldTrial[], ranking: "minimumGap" | "meanLogprob" = "minimumGap") {
+type Ranking = "minimumGap" | "meanLogprob";
+export function rankFirstAnswers(items: FieldTrial[], ranking: Ranking) {
   function score({ reads: [first] }: FieldTrial) {
     if (ranking === "minimumGap") return first.margin!;
     return first.logprobs.reduce((sum, p) => sum + p, 0) / first.tokens;
   }
-  const ranked = items
+  return items
     .filter((t) => assess(t.task, t.reads, "direct").status === "accept")
     .sort((a, b) => score(b) - score(a));
+}
+
+export function equalBudget(items: FieldTrial[], ranking: Ranking = "minimumGap") {
+  const ranked = rankFirstAnswers(items, ranking);
   const firstErrors = ranked.map((t) => {
     const v = field(t, "direct");
     return v.wrong || v.unsupported ? t.id : null;

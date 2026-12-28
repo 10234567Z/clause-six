@@ -9,7 +9,7 @@ if (extraArgs.length) throw Error(`Usage: node scripts/score.ts [root] [all|${su
 const selected = scope === "all" ? subsets : subsets.filter((name) => name === scope);
 if (!selected.length) throw Error("Invalid scope");
 const output = root === "evidence" ? null : privateDirectory(root);
-const { data, tables, extra, meanLog } =
+const { data, tables, extra, meanLog, requests } =
   root === "evidence" ? replay(selected) : analyze(root, selected);
 for (const [name, table] of Object.entries(tables)) {
   console.log(name);
@@ -62,6 +62,12 @@ if (extra.dateChanges) {
     })),
   );
 }
+const seconds = (ms: number) => (ms / 1000).toFixed(3);
+console.log(
+  `Model requests: ${requests.pairs * 2} on ${requests.pairs} image–question pairs. ` +
+    `First prompts: ${seconds(requests.firstMs)} s (${requests.reused} reused image prefixes); ` +
+    `second prompts: ${seconds(requests.secondMs)} s. Total: ${seconds(requests.totalMs)} s.`,
+);
 if (!output) {
   console.log(`Replayed scores (${scope}) agree with the public report.`);
 } else {

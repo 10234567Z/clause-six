@@ -239,7 +239,20 @@ test("the shared report reproduces the entire first stress sweep and decision st
 });
 
 test("mean log probability closes two one-error gaps without changing the planned report", () => {
-  const { data, meanLog, tables } = replay(["stress", "holdout", "chart", "filing", "public"]);
+  const { data, meanLog, tables, requests } = replay([
+    "stress",
+    "holdout",
+    "chart",
+    "filing",
+    "public",
+  ]);
+  assert.deepEqual(requests, {
+    pairs: 208,
+    reused: 48,
+    firstMs: 13053454,
+    secondMs: 3348667,
+    totalMs: 16402121,
+  });
   assert.equal(
     sha(serialize(data)),
     "01c3591673894c024acff00c2f9e6b7512bb92a7c56acca71e10109bceae91d5",

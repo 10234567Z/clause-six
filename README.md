@@ -93,6 +93,9 @@ npm run evaluate -- records                       # all 14 public case fields
 npm run evaluate                                  # six scored sets, 576 answers; allow hours
 ```
 
+For a completed scored run, [compare it with the archive](evaluation/README.md#compare-a-fresh-run-with-the-archive).
+For example, `node scripts/compare-run.ts "$run" holdout` checks the 64 responses, every decision rule and the scores for the new synthetic works. Set `run` to the printed evaluation directory. Timing and token score differences are reported separately.
+
 ## Develop locally
 
 ```sh

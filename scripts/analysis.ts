@@ -58,6 +58,25 @@ export type TableId =
   | "dateDetail"
   | "dateAcross";
 
+/** Count the original requests once, before splitting by task or pairing
+ * two first answers across crops. The native reader logs seconds to three decimals. */
+function requestTotals(batches: ReadonlyMap<Subset, Trial[]>) {
+  let pairs = 0;
+  let firstMs = 0;
+  let secondMs = 0;
+  let reused = 0;
+  for (const rows of batches.values()) {
+    for (const { reads } of rows) {
+      const [first, second] = reads;
+      pairs++;
+      firstMs += Math.round(first.seconds * 1000);
+      secondMs += Math.round(second.seconds * 1000);
+      if (first.prefixCached) reused++;
+    }
+  }
+  return { pairs, reused, firstMs, secondMs, totalMs: firstMs + secondMs };
+}
+
 function byCondition(items: Trial[]) {
   return Object.fromEntries(
     [...Map.groupBy(items, (i) => i.label.variant!)].map(([k, rows]) => [k, sweep(rows)]),
@@ -75,6 +94,7 @@ export function analyze(root: string, scopes: readonly Subset[]) {
   )
     throw Error("Select one or more distinct evaluation scopes: " + subsets.join(", "));
   const tables: Partial<Record<TableId, Summary>> = {};
+  const fields = new Map<TableId, FieldTrial[]>();
   // Recompute this post-hoc comparison on replay. Keep it out of the frozen
   // scores, the field rules and the selection of any threshold.
   const meanLog: Partial<Record<TableId, ReturnType<typeof equalBudget>>> = {};
@@ -92,6 +112,7 @@ export function analyze(root: string, scopes: readonly Subset[]) {
   } = {};
   const data: Record<string, unknown> = {};
   function add(name: TableId, rows: FieldTrial[]) {
+    fields.set(name, rows);
     const table = summarize(rows);
     tables[name] = table;
     meanLog[name] = equalBudget(rows, "meanLogprob");
@@ -103,8 +124,9 @@ export function analyze(root: string, scopes: readonly Subset[]) {
     extra[key] = value;
     data[key] = value;
   }
-  if (scopes.includes("public")) {
-    const items = trials(root, "public");
+  const batches = new Map(scopes.map((name) => [name, trials(root, name)]));
+  const items = batches.get("public");
+  if (items) {
     const facts = items.filter((i) => i.task === "fact");
     add("fact", facts);
     add(
@@ -115,49 +137,50 @@ export function analyze(root: string, scopes: readonly Subset[]) {
     // Diagnostic shown on replay, outside the frozen report and gate selection.
     extra.claims = claimOrder(facts);
   }
-  if (scopes.includes("chart")) {
-    const items = trials(root, "chart");
-    add("chart", items);
+  const chart = batches.get("chart");
+  if (chart) {
+    add("chart", chart);
     record(
       "chartGroups",
       Object.fromEntries(
-        ["year", "quantity"].map((k) => [k, sweep(items.filter((i) => i.label.variant === k))]),
+        ["year", "quantity"].map((k) => [k, sweep(chart.filter((i) => i.label.variant === k))]),
       ),
     );
   }
-  if (scopes.includes("stress")) {
-    const rows = trials(root, "stress");
-    add("rupees", rows);
-    record("conditions", byCondition(rows));
-    record("decisions", decisionStudy(rows));
+  const stress = batches.get("stress");
+  if (stress) {
+    add("rupees", stress);
+    record("conditions", byCondition(stress));
+    record("decisions", decisionStudy(stress));
   }
-  if (scopes.includes("holdout")) {
-    const rows = trials(root, "holdout");
-    add("holdout", rows);
-    record("holdoutConditions", byCondition(rows));
-    record("holdoutVisible", sweep(rows.filter((i) => !i.label.occluded)));
-    record("holdoutErased", sweep(rows.filter((i) => i.label.occluded)));
+  const holdout = batches.get("holdout");
+  if (holdout) {
+    add("holdout", holdout);
+    record("holdoutConditions", byCondition(holdout));
+    record("holdoutVisible", sweep(holdout.filter((i) => !i.label.occluded)));
+    record("holdoutErased", sweep(holdout.filter((i) => i.label.occluded)));
   }
-  if (scopes.includes("filing")) {
-    const items = trials(root, "filing");
+  const filing = batches.get("filing");
+  if (filing) {
     add(
       "millions",
-      items.filter((t) => t.task === "decimal"),
+      filing.filter((t) => t.task === "decimal"),
     );
     add(
       "years",
-      items.filter((t) => t.task === "year"),
+      filing.filter((t) => t.task === "year"),
     );
-    record("filingPairs", filingPairs(items));
+    record("filingPairs", filingPairs(filing));
   }
-  if (scopes.includes("dates")) {
-    const { context, detail, across, changes } = dateViews(trials(root, "dates"));
+  const dates = batches.get("dates");
+  if (dates) {
+    const { context, detail, across, changes } = dateViews(dates);
     add("dateContext", context);
     add("dateDetail", detail);
     add("dateAcross", across);
     record("dateChanges", changes);
   }
-  return { data, tables, extra, meanLog };
+  return { data, tables, extra, meanLog, fields, requests: requestTotals(batches) };
 }
 
 export const serialize = (data: Record<string, unknown>) => JSON.stringify(data, null, 2) + "\n";

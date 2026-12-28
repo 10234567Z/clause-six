@@ -1,7 +1,37 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { inputsFor } from "../../scripts/traces.ts";
+import { inputsFor, publishedRows, subsets } from "../../scripts/traces.ts";
+
+test("reproduction counts the recorded requests once and separates both prompt times", async ({
+  page,
+}) => {
+  const manifest = await readFile("evidence/SHA256SUMS", "utf8");
+  const rows = subsets
+    .filter((scope) => manifest.includes(`  ${scope}/predictions.jsonl\n`))
+    .flatMap((scope) => publishedRows(scope));
+  const first = rows.reduce((sum, row) => sum + row.reads[0].seconds, 0);
+  const second = rows.reduce((sum, row) => sum + row.reads[1].seconds, 0);
+  const cached = rows.filter((row) => row.reads[0].prefixCached).length;
+  const time = (value: number) => value.toLocaleString("en-IN", { minimumFractionDigits: 3 });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("evaluation/#reproduce");
+  const method = page.locator("#reproduce");
+  await expect(method).toContainText(
+    `${rows.length * 2} responses to ${rows.length} image–question pairs`,
+  );
+  await expect(method).toContainText(`${time(first + second)} seconds in total`);
+  await expect(method).toContainText(
+    `${time(first)} for first prompts and ${time(second)} for second prompts`,
+  );
+  await expect(method).toContainText(`${cached} first prompts reused the previous image`);
+  await expect(method.getByRole("link", { name: /Compare a fresh run/ })).toHaveAttribute(
+    "href",
+    /evaluation#compare-a-fresh-run-with-the-archive$/,
+  );
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
 
 test("the stress comparison shows the two actual test images and their first responses", async ({
   page,
