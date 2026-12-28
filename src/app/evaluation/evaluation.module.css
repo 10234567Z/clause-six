@@ -231,6 +231,76 @@
 .groups details a {
   margin-top: 12px;
 }
+.crops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  align-items: start;
+  gap: 12px;
+  margin: 20px clamp(10px, 2.4vw, 32px);
+  font-variant-numeric: tabular-nums;
+}
+.crops > div {
+  padding: clamp(10px, 1.3vw, 18px);
+  background: var(--mint);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.crops h3 {
+  font-size: 1.15rem;
+}
+.crops table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 0.94rem;
+  text-align: right;
+}
+.crops th {
+  font-weight: 550;
+  padding-block: 4px;
+}
+.crops th:first-child {
+  text-align: left;
+}
+.crops thead,
+.crops tbody tr:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.crops details {
+  margin-top: 10px;
+}
+.crops details[open] {
+  padding-bottom: 0;
+}
+.crops summary {
+  padding: 10px 0;
+  margin: 0 10px;
+  font-size: 0.96rem;
+}
+.crops ul {
+  padding: 0;
+  list-style: none;
+}
+.crops li {
+  border-top: 1px solid var(--line);
+  padding: 10px;
+  font-size: 0.92rem;
+}
+.crops li span {
+  display: block;
+}
+.crops li div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.crops li a {
+  margin: 0;
+  padding-block: 9px;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .scroll {
   overflow-x: auto;
   overscroll-behavior-inline: contain;

@@ -1,8 +1,14 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { ArrowUpRight } from "lucide-react";
+import { assess, fieldGap } from "@/reading/protocol";
 import { repository } from "@/site";
 import { prettySeconds } from "@/ui/format";
 import type { analyze, Summary } from "../../../scripts/analysis";
-import type { metrics, Rule } from "../../../scripts/scoring";
+import type { RecordRow } from "../../../scripts/infer";
+import { grid, type metrics, type Rule } from "../../../scripts/scoring";
+import { publishedRows } from "../../../scripts/traces";
+import { dateLabels } from "../../../scripts/trials";
 import { percent, rule } from "./catalog";
 import s from "./evaluation.module.css";
 
@@ -64,38 +70,182 @@ function facets(
   );
 }
 
+const predictions = "evidence/dates/predictions.jsonl";
+
+export function pairedRows(
+  context: Row[],
+  detail: Row[],
+  changes: NonNullable<Report["extra"]["dateChanges"]>,
+  rows: RecordRow[],
+  archive: string,
+) {
+  const labels = dateLabels();
+  // JSONL parsing skips empty lines. GitHub anchors count every physical line.
+  const lines = archive.split("\n").flatMap((line, i) => (line.trim() ? [i + 1] : []));
+  assert.equal(lines.length, labels.length);
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    labels.map((label) => label.id),
+  );
+  for (const series of [context, detail, changes]) {
+    assert.deepEqual(
+      series.map(({ gate }) => gate),
+      grid,
+    );
+  }
+
+  return changes.map(({ gate, gained, lost }, index) => {
+    const before = context[index];
+    const after = detail[index];
+    const total = labels.length / 2;
+    assert.equal(before.total, total);
+    assert.equal(after.total, total);
+    const net = gained.length - lost.length;
+    assert.equal(net, after.accepted - after.errors - (before.accepted - before.errors));
+    assert.equal(new Set([...gained, ...lost]).size, gained.length + lost.length);
+
+    function outcome(i: number) {
+      const { status, answer } = assess("date", rows[i].reads, gate);
+      if (status !== "accept") return status;
+      return answer === labels[i].answer ? "correct" : "error";
+    }
+    const transitions = labels.flatMap(({ group: id, variant }, i) => {
+      if (variant !== "context") return [];
+      const from = outcome(i);
+      const to = outcome(i + 1);
+      if ((from === "correct") === (to === "correct")) return [];
+      return [{ id, from, to, contextLine: lines[i], detailLine: lines[i + 1] }];
+    });
+    // Check identities and manifest order independently, including offsetting changes.
+    assert.deepEqual(
+      transitions.filter((t) => t.to === "correct").map((t) => t.id),
+      gained,
+    );
+    assert.deepEqual(
+      transitions.filter((t) => t.from === "correct").map((t) => t.id),
+      lost,
+    );
+    return { gate, before, after, gained, lost, net, transitions };
+  });
+}
+
 function Clipping({ report }: { report: Report }) {
   const { tables, extra } = report;
-  if (!extra.dateChanges) return null;
-  const [direct, , , fixed] = extra.dateChanges;
+  if (!extra.dateChanges) {
+    assert(!tables.dateContext && !tables.dateDetail && !tables.dateAcross);
+    return null;
+  }
+  const bytes = readFileSync(predictions);
+  const comparisons = pairedRows(
+    tables.dateContext!.scores,
+    tables.dateDetail!.scores,
+    extra.dateChanges,
+    publishedRows("dates", bytes),
+    bytes.toString("utf8"),
+  );
+  return <CropComparison comparisons={comparisons} />;
+}
+
+export function CropComparison({ comparisons }: { comparisons: ReturnType<typeof pairedRows> }) {
+  const deskRule = fieldGap("date");
   return (
     <details>
       <summary>How much does the crop matter? · Goa</summary>
       <p>
-        We read all 40 completion records from one Goa electricity works bundle. For each, a person
-        supplied a paragraph and a point on the date for a close-up. The close-up shifts or shrinks to
-        fit the paragraph. This extra location information can help, but the heading can disappear. Both
-        views use the same original scan. Neither tests automatic page search.
+        We compared two views of each of 40 completion records from one Goa electricity works bundle. A
+        person selected a paragraph (context) and marked the date for a close-up (detail) on the same
+        scan. The close-up gives an extra location clue but can lose the heading. The test starts after
+        selection and excludes page search.
       </p>
-      <Breakdown
-        caption="Actual completion dates on the same certificates"
-        rows={[
-          ...facets(
-            {
-              context: tables.dateContext!.scores,
-              detail: tables.dateDetail!.scores,
-              across: tables.dateAcross!.scores,
-            },
-            { context: "Paragraph", detail: "Close-up", across: "Both views" },
-            2,
-          ).filter(([name, row]) => name !== "Both views" || row.gate !== "direct"),
-        ]}
-      />
       <p>
-        Moving to the close-up gained {direct.gained.length} correct direct answers and lost{" "}
-        {direct.lost.length} on the same records. With agreement and gap 2, it gained{" "}
-        {fixed.gained.length} and lost {fixed.lost.length}. Both views together use the first prompt on
-        each. This comparison needs two image passes. Its direct baseline is the paragraph alone.
+        Each rule runs separately on each view. Direct uses the first prompt. Agreement requires both
+        prompts to agree on the same crop. Gap rules also require every answer token to meet the
+        threshold. The desk uses {rule(deskRule)} for full dates.
+      </p>
+      <p>
+        A <strong>gain</strong> means only the close-up gave a correct automatic answer. A{" "}
+        <strong>loss</strong> means only the paragraph did. The other view could be wrong, go to review
+        or abstain. Net is gains minus losses. Open a rule’s changes for the paired raw responses.
+      </p>
+      <div className={s.crops}>
+        {comparisons.map(({ gate, before, after, gained, lost, net, transitions }) => (
+          <div key={gate}>
+            <h3>
+              {rule(gate)}
+              {gate === deskRule && " · desk rule"}
+            </h3>
+            <table>
+              <caption className="sr">
+                {rule(gate)} on the same {before.total} records
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">View</th>
+                  <th scope="col">Paragraph</th>
+                  <th scope="col">Close-up</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ["Accepted", before.accepted, after.accepted],
+                  ["Errors", before.errors, after.errors],
+                  ["Correct", before.accepted - before.errors, after.accepted - after.errors],
+                  ["Accuracy", percent(before.accuracy), percent(after.accuracy)],
+                  ["Review", before.review, after.review],
+                  ["Abstain", before.abstain, after.abstain],
+                  ["Manual", percent(before.manualShare), percent(after.manualShare)],
+                ].map(([label, a, b]) => (
+                  <tr key={label}>
+                    <th scope="row">{label}</th>
+                    <td>{a}</td>
+                    <td>{b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <strong>
+              Gained {gained.length} · Lost {lost.length} · Net {net > 0 ? "+" : ""}
+              {net}
+            </strong>
+            {transitions.length > 0 && (
+              <details>
+                <summary>
+                  {rule(gate)} changes ({transitions.length})
+                </summary>
+                <ul>
+                  {transitions.map(({ id, from, to, contextLine, detailLine }) => (
+                    <li key={id}>
+                      <b>
+                        {id} · {to === "correct" ? "Gain" : "Loss"}
+                      </b>
+                      <span>
+                        {from} → {to}
+                      </span>
+                      <div>
+                        <a
+                          href={`${repository}/blob/main/${predictions}#L${contextLine}`}
+                          aria-label={`Paragraph L${contextLine} · ${id}`}
+                        >
+                          Paragraph L{contextLine}
+                        </a>
+                        <a
+                          href={`${repository}/blob/main/${predictions}#L${detailLine}`}
+                          aria-label={`Close-up L${detailLine} · ${id}`}
+                        >
+                          Close-up L{detailLine}
+                        </a>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        ))}
+      </div>
+      <p>
+        <strong>Both views</strong> in the field results is a separate test. It compares the first
+        prompt on each crop, requiring two image passes. Its direct baseline uses the paragraph alone.
       </p>
       <p>
         The reference is what was printed. The order dates on pages 17 and 18 differ from the associated
