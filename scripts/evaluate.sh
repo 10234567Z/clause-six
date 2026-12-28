@@ -55,7 +55,9 @@ private_path() {
     fi
 }
 private_path "$PYTHONPATH" "native dependencies" read
-private_path "$HOME/.cache/clause-six-model" "the model cache"
+if [ "$prepare_only" = 0 ]; then
+    private_path "$HOME/.cache/clause-six-model" "the model cache"
+fi
 if [ -n "$prepared" ]; then
     private_path "$prepared" "prepared inputs"
     run=$(realpath -e "$prepared")

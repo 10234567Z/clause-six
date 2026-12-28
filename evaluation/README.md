@@ -198,8 +198,8 @@ node --test --test-name-pattern='independent spot run' tests/reading/report.test
 [The driver](../scripts/evaluate.sh) installs hash-pinned wheels, builds
 `affine.so` and prints a fresh private run directory. It reconstructs and
 checks all selected inputs (six scored sets by default) before fetching or
-verifying the Patram 1.5 7B 4-bit checkpoint. `--prepare-only` stops before
-the checkpoint and inference. `--prepared` uses the installed runtime,
+verifying the Patram 1.5 7B 4-bit checkpoint. `--prepare-only` does not
+access the model cache or require write access to it. `--prepared` uses the installed runtime,
 cached model and supplied run directory offline.
 
 [Inference](../scripts/benchmark.ts) checks output paths, manifests, image
@@ -329,8 +329,8 @@ all six completed sets. Keep a record of any restarts when reporting your run.
 
 ## Caches
 
-Use absolute private paths outside the checkout. The model cache needs write
-access for its lock even offline. New runs and downloaded inputs also need
+Use absolute private paths outside the checkout. Verifying weights needs write
+access to the model cache for its lock even offline. New runs and downloaded inputs also need
 writable directories. For each issuer set (`records`, `filing`, `dates`),
 use a new output path or an empty directory you own with mode `0700`.
 The standalone preparers check this before rendering. `mktemp -d` creates

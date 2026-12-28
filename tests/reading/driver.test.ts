@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -176,6 +177,34 @@ test("a full evaluation rejects old Node and unsafe cache paths before creating 
   assert.notEqual(linked.status, 0);
   assert.match(linked.stderr, /Keep the model cache outside the checkout/);
   for (const trial of [old, linked]) assert.doesNotMatch(trial.stdout, /New evaluation directory/);
+});
+
+test("only input preparation skips the model cache check", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "clause-six-prepare-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const root = join(folder, "checkout");
+  mkdirSync(join(root, "scripts"), { recursive: true });
+  mkdirSync(join(root, "reader/native"), { recursive: true });
+  copyFileSync("scripts/evaluate.sh", join(root, "scripts/evaluate.sh"));
+  writeFileSync(join(root, "reader/native/setup.sh"), '[ "$1" = --evaluation ]\n');
+  writeFileSync(join(root, "scripts/spot.ts"), 'console.log("verified", process.argv[3]);\n');
+  writeFileSync(join(folder, "python3"), '#!/bin/sh\n[ "$1" = -Bs ]\n', { mode: 0o700 });
+  mkdirSync(join(folder, ".cache"));
+  symlinkSync(root, join(folder, ".cache/clause-six-model"), "dir");
+  const run = (...args: string[]) =>
+    spawnSync("sh", ["scripts/evaluate.sh", ...args], {
+      cwd: root,
+      env: { HOME: folder, XDG_CACHE_HOME: folder, PATH: `${folder}:${process.env.PATH}` },
+      encoding: "utf8",
+    });
+  const prepared = run("--prepare-only", "stress");
+  assert.equal(prepared.status, 0, prepared.stderr);
+  assert.match(prepared.stdout, /verified stress/);
+  for (const args of [["stress"], ["--check"], ["--prepared", folder, "stress"]]) {
+    const result = run(...args);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Keep the model cache outside the checkout/);
+  }
 });
 
 test("prerequisite checks never call the downloader or use Python with assertions off", (t) => {
