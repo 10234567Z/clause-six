@@ -66,11 +66,15 @@ function film(ticks = 12345, streams = [true, false], fast = true) {
   const ftyp = box("ftyp", text("isom"), u32(512), text("isomiso2avc1mp41"));
   const mvhd = box("mvhd", zeros(12), u32(1000), u32(ticks), zeros(80));
   const encoder = box("©too", box("data", u32(1), zeros(4), text("Lavf61.1.100")));
+  const title = box(
+    "©nam",
+    box("data", u32(1), zeros(4), Buffer.from("Clause Six in practice · Narration: 11.ai")),
+  );
   const meta = box(
     "meta",
     zeros(4),
     box("hdlr", zeros(8), text("mdirappl"), zeros(9)),
-    box("ilst", encoder),
+    box("ilst", title, encoder),
   );
   const moov = box("moov", mvhd, ...streams.map((v) => track(v, ticks)), box("udta", meta));
   const mdat = box("mdat", zeros(streams.length));
@@ -93,6 +97,9 @@ test("FFmpeg fast start, encoder tags and duration in seconds", () => {
 test("reject metadata, external references, incorrect coding and broken fields", () => {
   for (const [key, offset, replacement] of [
     ["©too", 0, "©nam"],
+    ["©nam", 0, "©cmt"],
+    ["11.ai", 0, "other"],
+    ["udta", 0, "free"],
     ["Lavf", 0, "/home/"],
     ["VideoHandler", 0, "C:\\work\\"],
     ["Lavc", 0, "../"],

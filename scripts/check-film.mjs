@@ -33,7 +33,14 @@ function metadata(udta) {
   const { meta } = boxes(udta, "meta");
   const { hdlr, ilst } = boxes(meta.subarray(4), "hdlr ilst");
   check(hdlr.toString("latin1", 8) === "mdirappl" + "\0".repeat(9), "invalid metadata handler");
-  const { data } = boxes(boxes(ilst, "©too")["©too"], "data");
+  const tags = boxes(ilst, "©too ©nam");
+  const title = boxes(tags["©nam"], "data").data;
+  check(
+    title.readBigUInt64BE() === 0x100000000n &&
+      title.subarray(8).equals(Buffer.from("Clause Six in practice · Narration: 11.ai")),
+    "unexpected film title or missing narration credit",
+  );
+  const { data } = boxes(tags["©too"], "data");
   check(
     data.readBigUInt64BE() === 0x100000000n && /^Lavf\d+\.\d+\.\d+$/.test(data.toString("latin1", 8)),
     "unexpected encoder metadata",
@@ -167,8 +174,8 @@ export function checkFilm(mp4) {
     !free?.length && mdat.length && moov.byteOffset < mdat.byteOffset,
     "expected fast start and nonempty media",
   );
-  const { mvhd, trak, udta } = boxes(moov, "mvhd trak udta?");
-  if (udta) metadata(udta);
+  const { mvhd, trak, udta } = boxes(moov, "mvhd trak udta");
+  metadata(udta);
   check(mvhd.length === 100 && !mvhd[0], "invalid movie header");
   const ticks = mvhd.readUInt32BE(16);
   const duration = ticks / mvhd.readUInt32BE(12);
