@@ -179,6 +179,52 @@ test("a full evaluation rejects old Node and unsafe cache paths before creating 
   for (const trial of [old, linked]) assert.doesNotMatch(trial.stdout, /New evaluation directory/);
 });
 
+test("the driver ignores commands appended during inference and preserves failures", (t) => {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), "clause-six-append-")));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const root = join(folder, "checkout");
+  const driver = join(root, "scripts/evaluate.sh");
+  mkdirSync(join(root, "scripts"), { recursive: true });
+  mkdirSync(join(root, "reader/native"), { recursive: true });
+  writeFileSync(join(root, "reader/native/setup.sh"), '[ "$1" = --offline-check ]\n');
+  writeFileSync(join(folder, "python3"), '#!/bin/sh\n[ "$3" = --offline ]\n', { mode: 0o700 });
+  writeFileSync(
+    join(folder, "node"),
+    `#!/bin/sh
+set -eu
+[ "$1" = -e ] && exit 0
+[ "$#" = 3 ] && [ "$2" = "$HOME" ] && [ "$3" = stress ] || exit 99
+echo "$1" >&2
+case "$1" in
+    scripts/benchmark.ts)
+        echo 'echo appended >&2' >> scripts/evaluate.sh
+        exit "$BENCHMARK" ;;
+    scripts/score.ts) exit "$SCORE" ;;
+    *) exit 99 ;;
+esac
+`,
+    { mode: 0o700 },
+  );
+  for (const [BENCHMARK, SCORE] of [
+    ["0", "0"],
+    ["17", "0"],
+    ["0", "23"],
+  ]) {
+    copyFileSync("scripts/evaluate.sh", driver);
+    const result = spawnSync("sh", [driver, "--prepared", folder, "stress"], {
+      cwd: root,
+      env: { NODE_ENV: "test", HOME: folder, PATH: `${folder}:${process.env.PATH}`, BENCHMARK, SCORE },
+      encoding: "utf8",
+    });
+    assert.equal(result.status, Number(BENCHMARK) || Number(SCORE), result.stderr);
+    assert.match(readFileSync(driver, "utf8"), /echo appended >&2\n$/);
+    assert.equal(
+      result.stderr,
+      "scripts/benchmark.ts\n" + (BENCHMARK === "0" ? "scripts/score.ts\n" : ""),
+    );
+  }
+});
+
 test("only input preparation skips the model cache check", (t) => {
   const folder = mkdtempSync(join(tmpdir(), "clause-six-prepare-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));

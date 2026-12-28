@@ -99,12 +99,16 @@ else
     if [ "$prepare_only" = 1 ]; then exit 0; fi
     python3 -B reader/native/fetch.py
 fi
-if [ -n "$spot" ]; then
-    node scripts/spot.ts "$run" "$scope" "$spot"
-elif [ "$scope" = records ]; then
-    node scripts/read-sources.ts "$run/records"
-    node scripts/check-sources.ts "$run/records"
-else
-    node scripts/benchmark.ts "$run" "$scope"
-    node scripts/score.ts "$run" "$scope"
-fi
+# Parse the exit before inference so edits during a long run cannot add commands.
+{
+    if [ -n "$spot" ]; then
+        node scripts/spot.ts "$run" "$scope" "$spot"
+    elif [ "$scope" = records ]; then
+        node scripts/read-sources.ts "$run/records"
+        node scripts/check-sources.ts "$run/records"
+    else
+        node scripts/benchmark.ts "$run" "$scope"
+        node scripts/score.ts "$run" "$scope"
+    fi
+    exit
+}
