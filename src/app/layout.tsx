@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import "@fontsource-variable/hanken-grotesk";
 import "@fontsource-variable/newsreader/standard.css";
 import "@fontsource-variable/newsreader/standard-italic.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./site.css";
-import { Brand, Header, ReviewLink } from "@/ui/Header";
+import { Brand, Header, ReviewLink, SiteLink } from "@/ui/Header";
 import { asset, description, repository, site, title } from "@/site";
 
 export const metadata: Metadata = {
@@ -38,8 +37,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="end-top">
               <Brand />
               <nav aria-label="Footer">
-                <Link href="/case/#sources">Source documents</Link>
-                <Link href="/evaluation/">Evaluation</Link>
+                <SiteLink href="/case/#sources">Source documents</SiteLink>
+                <SiteLink href="/evaluation/">Evaluation</SiteLink>
                 <ReviewLink>Review desk</ReviewLink>
                 <a href={repository} target="_blank" rel="noopener noreferrer">
                   GitHub <ArrowUpRight size={15} />

@@ -337,9 +337,15 @@ test("cancelled links stay private and two different sources need a work identit
   await entry.fill("1000");
   page.once("dialog", (d) => d.dismiss());
   await page.getByRole("button", { name: "Link ₹1,000" }).click();
+  await expect(entry).toHaveValue("1000");
+  page.once("dialog", async (dialog) => {
+    expect(dialog.message()).toMatch(/without the unlinked transcription/);
+    await dialog.accept();
+  });
   const initial = await saveReport(page);
   expect(initial.observations).toHaveLength(1);
   expect(JSON.stringify(initial)).not.toContain("cancelled.png");
+  await expect(entry).toHaveValue("1000");
   page.once("dialog", (d) => d.accept());
   await select("completion.png", "Test completion: 2022");
   await page.getByLabel("Field to read").selectOption("year");
@@ -371,19 +377,79 @@ test("edits stay protected until the reviewer confirms the report reached disk",
   const link = page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("link", { name: "Case study" });
-  const decision = page.waitForEvent("dialog").then(async (dialog) => {
-    expect(dialog.type()).toBe("confirm");
-    expect(dialog.message()).toMatch(/unsaved review/);
+  const warnings: string[] = [];
+  page.on("dialog", async (dialog) => {
+    warnings.push(dialog.type());
     await dialog.dismiss();
   });
-  await Promise.all([link.click(), decision]);
+  await link.click();
+  expect(warnings).toEqual(["beforeunload"]);
   await expect(page.locator("#work-1-completion")).toHaveValue("10-12-2022");
   await saveReport(page);
-  page.once("dialog", (d) => d.dismiss());
   await link.click();
+  expect(warnings).toEqual(["beforeunload", "beforeunload"]);
   await page.getByRole("button", { name: "I saved a copy" }).click();
   await link.click();
   await expect(page.getByRole("slider")).toBeVisible();
+  expect(warnings).toHaveLength(2);
+});
+
+test("in-page links and new tabs preserve edits; leaving via an asset or brand warns once", async ({
+  page,
+}) => {
+  await page.goto("review/?file=november");
+  const input = page.locator("#work-1-completion");
+  await input.fill("10-12-2022");
+  const warnings: string[] = [];
+  page.on("dialog", async (dialog) => {
+    warnings.push(dialog.type());
+    if (warnings.length === 1) await dialog.dismiss();
+    else await dialog.accept();
+  });
+  await page.getByRole("navigation", { name: "Primary" }).getByText("Review desk").click();
+  await expect(page).toHaveURL(/#content$/);
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Check saved report" }).click();
+  const checker = await opened;
+  await expect(checker).toHaveURL(/\/report\/$/);
+  await checker.close();
+  expect(warnings).toEqual([]);
+  await page.getByRole("link", { name: "Software licences" }).click();
+  expect(warnings).toEqual(["beforeunload"]);
+  await expect(input).toHaveValue("10-12-2022");
+  const home = new URL("../", page.url()).href;
+  await page.getByRole("banner").getByRole("link", { name: "Clause Six home" }).click();
+  await expect(page).toHaveURL(home);
+  expect(warnings).toEqual(["beforeunload", "beforeunload"]);
+});
+
+test("a busy reader alone guards navigation until stopped", async ({ page }) => {
+  // Hold setup open without loading any model files.
+  await page.route("**/cpu/read.js", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "self.onmessage = () => {};" }),
+  );
+  await page.goto("review/");
+  const model = page.locator("#model");
+  await model.getByRole("button", { name: /Patram 1.5/ }).click();
+  await model.locator("input[type=file]").setInputFiles({
+    name: "tokenizer.json",
+    mimeType: "application/json",
+    buffer: Buffer.alloc(0),
+  });
+  const stop = model.getByRole("button", { name: "Stop" });
+  await expect(stop).toBeVisible();
+  const warnings: string[] = [];
+  page.on("dialog", async (dialog) => {
+    warnings.push(dialog.type());
+    await dialog.dismiss();
+  });
+  const link = page.getByRole("navigation", { name: "Footer" }).getByText("Source documents");
+  await link.click();
+  expect(warnings).toEqual(["beforeunload"]);
+  await stop.click();
+  await link.click();
+  await expect(page).toHaveURL(/\/case\/#sources$/);
+  expect(warnings).toHaveLength(1);
 });
 
 test("browser Back from a desk opened through the site protects the in-memory review", async ({
@@ -402,6 +468,67 @@ test("browser Back from a desk opened through the site protects the in-memory re
   await dialog.dismiss();
   await expect(input).toHaveValue("10-12-2022");
   await expect(page.locator("#result")).toContainText("Below the required value");
+});
+
+test("browser Forward after returning to the desk protects newly edited work", async ({ page }) => {
+  await page.goto("review/?file=november");
+  const input = page.locator("#work-1-completion");
+  await expect(input).toHaveValue("2022");
+  const warnings: string[] = [];
+  page.on("dialog", async (dialog) => {
+    warnings.push(dialog.type());
+    await dialog.dismiss();
+  });
+  await page.getByRole("navigation", { name: "Primary" }).getByText("Case study").click();
+  await expect(page.getByRole("slider")).toBeVisible();
+  await page.goBack();
+  await expect(input).toHaveValue("2022");
+  await input.click();
+  await input.fill("10-12-2022");
+  expect(warnings).toEqual([]);
+  await page.evaluate(() => history.forward());
+  await expect.poll(() => warnings.length > 0 || page.url().endsWith("/case/")).toBe(true);
+  expect(warnings).toEqual(["beforeunload"]);
+  await expect(input).toHaveValue("10-12-2022");
+  await expect(page.locator("#result")).toContainText("Below the required value");
+});
+
+test("save asks before omitting a pending transcription and keeps it available", async ({ page }) => {
+  await page.goto("review/?file=november");
+  await page.locator("#work-1-completion").fill("10-12-2022");
+  const pixels = await page.evaluate(() => document.createElement("canvas").toDataURL().split(",")[1]);
+  await page.locator('input[accept*="pdf"]').setInputFiles({
+    name: "work.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(pixels, "base64"),
+  });
+  await page.getByRole("group", { name: "Page 1 crop editor" }).press("Enter");
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await entry.fill("4512300");
+  const warnings: string[] = [];
+  let downloads = 0;
+  page.on("download", () => downloads++);
+  page.on("dialog", async (dialog) => {
+    warnings.push(dialog.message());
+    if (warnings.length === 2) await dialog.accept();
+    else await dialog.dismiss();
+  });
+  await page.getByRole("button", { name: "Save report" }).click();
+  expect(warnings).toEqual([expect.stringMatching(/without the unlinked transcription/i)]);
+  expect(downloads).toBe(0);
+  await expect(page.getByText(/Report prepared/)).toHaveCount(0);
+  await expect(entry).toHaveValue("4512300");
+  const report = await saveReport(page);
+  expect(warnings).toHaveLength(2);
+  expect(downloads).toBe(1);
+  expect(report.observations).toEqual([]);
+  expect(report.draft.works[0].gross.text).toBe("3980000");
+  expect(report.draft.works[0].completion.text).toBe("10-12-2022");
+  await page.getByRole("button", { name: "I saved a copy" }).click();
+  await expect(entry).toHaveValue("4512300");
+  await page.getByRole("navigation", { name: "Footer" }).getByText("Source documents").click();
+  expect(warnings).toHaveLength(3);
+  await expect(entry).toHaveValue("4512300");
 });
 
 test("reset protects the unlinked text and still offers a blank new review", async ({ page }) => {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import type { Notice } from "../records/case";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { asset, repository } from "../site";
@@ -14,8 +14,17 @@ const nav = [
   ["/evaluation/", "Evaluation"],
 ] as const;
 
-/** Enter the desk as a new document so browser Back can fire beforeunload.
- * A same-document Next.js history traversal would discard in-memory work. */
+function useOnDesk() {
+  return usePathname().replace(/\/$/, "") === "/review";
+}
+
+/** Leave the desk as a separate document even when clean. After Back, a
+ * reviewer can make edits that Forward must protect with beforeunload. */
+export function SiteLink({ href, ...props }: ComponentPropsWithoutRef<"a"> & { href: `/${string}` }) {
+  return useOnDesk() ? <a href={asset(href.slice(1))} {...props} /> : <Link href={href} {...props} />;
+}
+
+/** Enter the desk as a new document so browser Back can fire beforeunload. */
 export function ReviewLink({
   children,
   className,
@@ -25,7 +34,7 @@ export function ReviewLink({
   className?: string;
   file?: Notice;
 }) {
-  const current = usePathname().replace(/\/$/, "") === "/review" && !file;
+  const current = useOnDesk() && !file;
   return (
     <a
       href={current ? "#content" : asset(`review/${file ? `?file=${file}` : ""}`)}
@@ -39,10 +48,10 @@ export function ReviewLink({
 
 export function Brand() {
   return (
-    <Link className="brand" href="/" aria-label="Clause Six home">
+    <SiteLink className="brand" href="/" aria-label="Clause Six home">
       <img src={asset("mark.svg")} alt="" width="36" height="36" />
       Clause Six
-    </Link>
+    </SiteLink>
   );
 }
 
@@ -77,13 +86,13 @@ export function Header() {
             href === "/review/" ? (
               <ReviewLink key={href}>{label}</ReviewLink>
             ) : (
-              <Link
+              <SiteLink
                 key={href}
                 href={href}
                 aria-current={path.replace(/\/$/, "") === href.slice(0, -1) ? "page" : undefined}
               >
                 {label}
-              </Link>
+              </SiteLink>
             ),
           )}
           <a className="repo-link" href={repository} target="_blank" rel="noopener noreferrer">

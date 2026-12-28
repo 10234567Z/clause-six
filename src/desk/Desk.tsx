@@ -74,36 +74,10 @@ function Review({ initial, readings }: { initial: Draft; readings: PublicReading
       e.preventDefault();
       e.returnValue = true;
     };
-    // Client-side route changes do not fire beforeunload. Keep in-page
-    // evidence links, downloads and requests to open a new tab untouched.
-    const leave = (e: MouseEvent) => {
-      if (e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.defaultPrevented) return;
-      const link = e.target instanceof Element ? e.target.closest("a") : null;
-      if (
-        !link ||
-        link.target === "_blank" ||
-        link.hasAttribute("download") ||
-        link.origin !== location.origin
-      )
-        return;
-      if (link.pathname === location.pathname && link.search === location.search) return;
-      if (!link.pathname.endsWith("/")) return; // A regular asset visit fires beforeunload.
-      const message = busy
-        ? "Leave the desk? The reader will stop and any unsaved review will be lost."
-        : pending
-          ? "Leave the desk? The unlinked transcription and any unsaved review will be lost."
-          : "Leave the desk and discard your unsaved review? Save a report first if you need a copy.";
-      if (!window.confirm(message)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
+    // SiteLink uses document navigation on the desk. A single browser warning
+    // covers links and history traversal without intercepting in-page actions.
     window.addEventListener("beforeunload", unload);
-    document.addEventListener("click", leave, true);
-    return () => {
-      window.removeEventListener("beforeunload", unload);
-      document.removeEventListener("click", leave, true);
-    };
+    return () => window.removeEventListener("beforeunload", unload);
   }, [dirty, busy, pending]);
   function modify(next: Draft, linked?: Observation) {
     // A new manual link and its source-log entry are batched in the same render.
@@ -137,6 +111,13 @@ function Review({ initial, readings }: { initial: Draft; readings: PublicReading
     if (file) requestAnimationFrame(go);
   }
   function download() {
+    if (
+      pending &&
+      !window.confirm(
+        "Save the current report without the unlinked transcription? Cancel to link it first. Your text will stay in the desk either way.",
+      )
+    )
+      return;
     const now = new Date().toISOString();
     const content = packet(draft, rows, now, readings);
     const outcome = result.status === "accept" ? (result.meets ? "met" : "not-met") : result.status;
