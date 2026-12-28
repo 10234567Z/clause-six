@@ -317,8 +317,11 @@ export function Result({
       {valid && (
         <details className={s.details} key={kind}>
           <summary>
-            <ChevronDown size={17} /> {review ? "See what changes the result" : "Show calculations"}{" "}
-            <span>
+            <ChevronDown size={17} className="no-print" />
+            <span className="no-print">
+              {review ? "See what changes the result" : "Show calculations"}
+            </span>
+            <span className={s.count}>
               {result.bounded
                 ? `${result.uncertainFields} uncertain fields`
                 : `${digits(result.interpretations)} ${result.interpretations === 1 ? "combination" : "combinations"}`}

@@ -1,22 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CheckCircle2, Files, FileSearch, LockKeyhole, X } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Download, Files, FileSearch, LockKeyhole, X } from "lucide-react";
 import wasm from "hash-wasm/dist/sha256.umd.min.js";
 import { Origin } from "@/desk/Criteria";
+import { downloadReport } from "@/desk/download";
 import { needsIndependence, questions, ruleKeys, type Cell, type Target } from "@/desk/draft";
 import { rebuildReport, reportLimit, ReportProblem } from "@/desk/replay";
 import { Result } from "@/desk/Result";
 import { SourceLog } from "@/desk/SourcePane";
 import { dateFromText, rupees } from "@/reading/protocol";
+import { deadlines } from "@/records/case";
 import { RecordedInDesk } from "@/records/Recorded";
-import { day, money } from "@/ui/format";
+import { day, money, prettySeconds } from "@/ui/format";
 import { ReviewLink } from "@/ui/Header";
+import type { browserReports } from "../../../scripts/browser-reports";
 import type { PublicReading } from "../../../scripts/source-traces";
 import s from "./report.module.css";
 
 type Replay = ReturnType<typeof rebuildReport>;
 type Report = Replay["report"];
+type BrowserRun = ReturnType<typeof browserReports>[number];
 
 function originals(report: Report) {
   const docs = new Map<string, string>();
@@ -238,9 +242,11 @@ function Inputs({ report }: { report: Report }) {
 function Checked({
   replay: { report, rows },
   readings,
+  publicRun,
 }: {
   replay: Replay;
   readings: PublicReading[];
+  publicRun: boolean;
 }) {
   const recorded = new Set(report.recorded.map((r) => r.id));
   return (
@@ -250,7 +256,7 @@ function Checked({
         <div>
           <strong role="status">Report is consistent</strong>
           <p>
-            Saved{" "}
+            {publicRun ? "Public browser run · " : ""}Saved{" "}
             <time dateTime={report.createdAt}>
               {report.createdAt.slice(0, 19).replace("T", " ")} UTC
             </time>
@@ -278,29 +284,53 @@ function Checked({
   );
 }
 
-export function ReportChecker({ readings }: { readings: PublicReading[] }) {
+export function ReportChecker({ readings, runs }: { readings: PublicReading[]; runs: BrowserRun[] }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const [loaded, setLoaded] = useState<{ id: number; replay: Replay } | null>(null);
+  const [loaded, setLoaded] = useState<{ id: number; replay: Replay; run?: BrowserRun } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, warn] = useState("");
   const sequence = useRef(0);
   const picker = useRef<HTMLInputElement>(null);
+  const reading = useRef<FileReader | null>(null);
+  useEffect(
+    () => () => {
+      sequence.current++;
+      reading.current?.abort();
+    },
+    [],
+  );
   function clear() {
     sequence.current++;
+    reading.current?.abort();
+    reading.current = null;
     setLoaded(null);
     setBusy(false);
     warn("");
     if (picker.current) picker.current.value = "";
   }
-  async function load(file: File) {
+  async function load(source: File | BrowserRun) {
     clear();
     const id = sequence.current;
-    setBusy(true);
     try {
-      if (!file.size || file.size > reportLimit)
+      if (!(source instanceof File)) {
+        setLoaded({ id, replay: rebuildReport(source.text, readings), run: source });
+        return;
+      }
+      setBusy(true);
+      if (!source.size || source.size > reportLimit)
         throw new ReportProblem("Choose a nonempty Clause Six report up to 32 MiB.");
-      const bytes = await file.arrayBuffer();
+      const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const reader = new FileReader();
+        reading.current = reader;
+        reader.onabort = reader.onerror = () => reject(reader.error);
+        reader.onload = () => {
+          if (reader.result instanceof ArrayBuffer && reader.result.byteLength === source.size)
+            resolve(reader.result);
+          else reject(new Error());
+        };
+        reader.readAsArrayBuffer(source);
+      });
       if (id !== sequence.current) return;
       const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
       setLoaded({ id, replay: rebuildReport(text, readings) });
@@ -312,9 +342,13 @@ export function ReportChecker({ readings }: { readings: PublicReading[] }) {
             : "Could not read the report. Choose the original JSON download.",
         );
     } finally {
-      if (id === sequence.current) setBusy(false);
+      if (id === sequence.current) {
+        reading.current = null;
+        setBusy(false);
+      }
     }
   }
+  const active = loaded?.run;
   return (
     <div className={`wrap ${s.page}`}>
       <header>
@@ -335,6 +369,7 @@ export function ReportChecker({ readings }: { readings: PublicReading[] }) {
                 id="saved-report"
                 ref={picker}
                 accept=".json,application/json"
+                disabled={busy}
                 aria-describedby="report-help"
                 onChange={(event) => {
                   const file = event.currentTarget.files?.[0];
@@ -354,7 +389,7 @@ export function ReportChecker({ readings }: { readings: PublicReading[] }) {
               type="button"
               onClick={() => {
                 clear();
-                picker.current?.focus();
+                requestAnimationFrame(() => picker.current?.focus());
               }}
             >
               <X size={16} /> Clear report
@@ -373,8 +408,45 @@ export function ReportChecker({ readings }: { readings: PublicReading[] }) {
           filenames, entered values and previous readings.
         </p>
       </div>
+      {!busy && (!loaded || active) && (
+        <section id="browser-run" className={`${s.archive} no-print`} aria-labelledby="browser-heading">
+          <div>
+            <p className="kicker">Public reports &nbsp;/&nbsp; BARC Tarapur</p>
+            <h2 id="browser-heading">Replay a browser run</h2>
+            <p>
+              Patram read Molvan’s value and year in {prettySeconds(runs[0].seconds)} after setup in
+              Chromium. Recalculate either notice from the same saved readings. No model download.
+            </p>
+          </div>
+          <div className={s.switch}>
+            <div className={s.actions} role="group" aria-label="Public reports by deadline">
+              {runs.map((run) => (
+                <button
+                  type="button"
+                  key={run.notice}
+                  disabled={!ready}
+                  className={`btn small${active?.notice === run.notice ? "" : " alt"}`}
+                  aria-pressed={active?.notice === run.notice}
+                  onClick={() => void load(run)}
+                >
+                  {day(deadlines[run.notice])}
+                </button>
+              ))}
+            </div>
+            {active && (
+              <button
+                className="textlink"
+                type="button"
+                onClick={() => downloadReport(active.text, `clause-six-${active.notice}.json`)}
+              >
+                <Download size={16} /> Download public report (JSON)
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       {loaded ? (
-        <Checked key={loaded.id} replay={loaded.replay} readings={readings} />
+        <Checked key={loaded.id} replay={loaded.replay} readings={readings} publicRun={!!active} />
       ) : (
         !busy && (
           <div className={s.guide}>

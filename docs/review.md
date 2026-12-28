@@ -43,7 +43,7 @@ Check **Field to read** and its units after every selection. A fresh rectangle, 
 
 Choose **Set up Patram to read** in a recent desktop browser with workers and WebAssembly SIMD over HTTPS or localhost. **Select local files** takes the tokenizer and three original shards together. Alternatively, download 4.56 GB from Hugging Face with at least 5 GB free in browser storage. Close competing readers if storage is locked. For a hash failure, **Remove cache** and download again or reselect the [pinned files](../reader/README-browser.md).
 
-Allow minutes per field on CPU. In [two Chromium tests](../evidence/browser/README.md), reading two fields on the same image took about 8 minutes with browser storage and 17 minutes with selected files. The last verification progress update came about 9 minutes into setup with the download, or 34 seconds with files already on disk. Timings vary. The desk shows the current stage and elapsed time. Manual transcription and the public comparison work without opening the model.
+Allow minutes per field on CPU. In [one Chromium session](../evidence/browser/README.md), reading two fields from the filing PDF took 23 min 30 s after setup with selected files. On a prepared image the same two fields took about 8 minutes with browser storage and 17 minutes with selected files. The last verification progress update for the prepared image came about 9 minutes into setup with the download, or 34 seconds with files already on disk. Timings vary. The desk shows the current stage and elapsed time. Manual transcription and the public comparison work without opening the model.
 
 Choose **Read with Patram** for each field. Compare both answers, units and heading with the PDF before clicking **Use**. Two complete readings must agree after normalization; dates and tender terms also require a minimum token gap of 2. Agreement can still be wrong. If no proposal appears, try a clearer selection or **Verify from the original** and link your transcription.
 
@@ -82,6 +82,8 @@ Reports include filenames, transcriptions and unused completed readings. They ex
 Documents and inference stay in the browser. Downloads contact external hosts. Cached weights alone cannot guarantee offline use: the site must still supply page, PDF and reader assets. For an isolated check, the [browser desk script](../scripts/browser-desk.ts) allows only specified static assets from a trusted export. Its `--crop-only` mode checks the Molvan selection without running Patram.
 
 ### Check a saved report in the browser
+
+To inspect a completed run, open [Replay a browser run](https://10234567z.github.io/clause-six/report/#browser-run). Choose either deadline and expand both **Source log** entries. The amount and year came from one PDF.js selection on page 238. The checked tender terms change between reports. **Download public report (JSON)** saves the selected archive unchanged. Switching reports clears file matches.
 
 1. Choose **Check saved report** at the top of the desk. A separate tab opens. Keep the editable review open if you still need it.
 2. Use **Choose report** to select the original JSON download. A consistent report reproduces the amount decision, including a review or abstention. Open the calculations to see the examples. Under **Inputs and sources**, follow a numbered link to inspect the selection and its history. The log shows the work number at the time of export, the label when linked and whether the link was replaced or the work removed. **Recorded Patram readings** are the earlier Linux runs on public documents.

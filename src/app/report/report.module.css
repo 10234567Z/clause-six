@@ -67,6 +67,35 @@
   font-weight: 600;
   margin-top: 14px;
 }
+.archive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px 36px;
+  margin-top: 30px;
+  padding: clamp(20px, 2.5vw, 32px);
+  border-radius: 10px;
+  background: var(--mint);
+}
+.archive h2 {
+  margin: 12px 0 8px;
+  font-size: clamp(1.8rem, 2.5vw, 2.24rem);
+}
+.archive h2 + p {
+  max-width: 60ch;
+}
+.switch .actions {
+  gap: 10px;
+}
+.switch > button {
+  margin-top: 8px;
+  min-height: 36px;
+}
+.switch .actions button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .guide,
 .columns {
   display: grid;

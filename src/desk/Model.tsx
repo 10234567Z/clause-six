@@ -138,11 +138,11 @@ export function Model({
             <p>
               In{" "}
               <a href={`${project}/tree/main/evidence/browser`} target="_blank" rel="noreferrer">
-                two Chromium tests
+                three Chromium tests
               </a>
-              , reading two fields on one image took 8 minutes with browser storage and 17 minutes with
-              selected files. Allow extra time for setup. The download and verification took about 9
-              minutes in that run. Your times will vary.
+              , two fields took 23 min 30 s from a PDF with selected files. With a prepared image they
+              took 8 minutes with browser storage and 17 minutes with selected files. Allow extra time
+              for setup. The download and verification took about 9 minutes in one run. Times vary.
             </p>
             <p>
               <strong>Download:</strong> {gb(totalBytes)} from Hugging Face. Use a regular window with 5

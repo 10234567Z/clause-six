@@ -12,10 +12,11 @@ test("reader setup is opt-in and recovers from a rejected file without a downloa
   const setup = page.locator("#model");
   await setup.getByRole("button", { name: /Patram 1.5/ }).click();
   await expect(setup).toContainText("816 MiB");
+  await expect(setup).toContainText("23 min 30 s from a PDF with selected files");
   await expect(setup).toContainText(
     "8 minutes with browser storage and 17 minutes with selected files",
   );
-  await expect(setup.getByRole("link", { name: "two Chromium tests" })).toHaveAttribute(
+  await expect(setup.getByRole("link", { name: "three Chromium tests" })).toHaveAttribute(
     "href",
     /\/evidence\/browser$/,
   );

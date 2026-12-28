@@ -92,6 +92,100 @@ test("an early edit or file choice cannot be overwritten as the page starts", as
   }
 });
 
+test("clearing a pending private report cancels the read and protects the next public result", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const open = FileReader.prototype.readAsArrayBuffer;
+    const abort = FileReader.prototype.abort;
+    FileReader.prototype.readAsArrayBuffer = function (file) {
+      // Delay the completion callback so a late read can race Clear report.
+      const done = this.onload;
+      this.onload = (event) => {
+        document.body.dataset.waiting = "yes";
+        window.addEventListener("finish-report", () => done?.call(this, event), { once: true });
+      };
+      open.call(this, file);
+    };
+    FileReader.prototype.abort = function () {
+      document.body.dataset.cancelled = "yes";
+      abort.call(this);
+    };
+  });
+  await page.goto("report/");
+  const picker = page.locator("#saved-report");
+  await picker.setInputFiles("evidence/browser/november.json");
+  await expect(picker).toBeDisabled();
+  await expect(page.locator("body")).toHaveAttribute("data-waiting", "yes");
+  await page.getByRole("button", { name: "Clear report" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-cancelled", "yes");
+  await expect(picker).toBeFocused();
+  await page.getByRole("button", { name: "31 Jan 2026" }).click();
+  await expect(page.locator("#result")).toHaveAttribute("data-status", "accept");
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-report")));
+  await expect(page.getByText(/Public browser run · Saved/)).toBeVisible();
+  await expect(page.locator("#result")).toHaveAttribute("data-status", "accept");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+});
+
+test("both public reports recalculate offline and download the exact saved desk bytes", async ({
+  page,
+}) => {
+  await page.goto("case/");
+  await page.getByRole("link", { name: "Replay a browser run" }).click();
+  await expect(page).toHaveURL(/\/report\/#browser-run$/);
+  const runs = page.getByRole("region", { name: "Replay a browser run" });
+  await expect(runs).toContainText("23m 30s");
+  await expect(runs.getByRole("button", { name: "19 Nov 2025" })).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  await page.context().setOffline(true);
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const [notice, date, outcome] of [
+    ["november", "19 Nov 2025", "review"],
+    ["january", "31 Jan 2026", "accept"],
+  ] as const) {
+    const active = runs.getByRole("button", { name: date });
+    await active.press("Enter");
+    await expect(active).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Report is consistent")).toBeVisible();
+    await expect(page.locator("#result")).toHaveAttribute("data-status", outcome);
+    await expect(page.locator("#result summary")).toContainText("730 combinations");
+    await expect(page.getByText("730 combinations", { exact: true })).toBeVisible();
+    await expect(page.getByText("0 of 2 originals matched")).toBeVisible();
+    for (const [id, value, time] of [
+      [1, "₹39,80,000", "16m 20s"],
+      [2, "2022", "7m 9s"],
+    ] as const) {
+      const source = page.locator(`#observation-${id}`);
+      await expect(source).toHaveJSProperty("open", false);
+      await source.locator(":scope > summary").click();
+      await expect(source).toContainText(`Used proposal → ${value}`);
+      await expect(source).toContainText(`Prompts · ${time} on device`);
+    }
+    const pending = page.waitForEvent("download");
+    await runs.getByRole("button", { name: "Download public report (JSON)" }).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe(`clause-six-${notice}.json`);
+    const bytes = await readFile(await file.path());
+    expect(bytes.equals(await readFile(`evidence/browser/${notice}.json`))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByText("730 combinations", { exact: true })).toBeVisible();
+    await expect(page.getByText("7m 9s on device · Image context reused")).toBeVisible();
+    await expect(page.getByText("16m 20s on device · Fresh image context")).toBeVisible();
+    await expect(runs).toBeHidden();
+    await page.emulateMedia({ media: "screen" });
+  }
+  await page.locator("#saved-report").setInputFiles("evidence/browser/november.json");
+  await expect(page.locator("#result")).toHaveAttribute("data-status", "review");
+  await expect(runs).toHaveCount(0);
+  await expect(page.getByText("Download public report (JSON)")).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear report" }).click();
+  await expect(runs).toBeVisible();
+  await expect(runs.getByRole("button", { pressed: true })).toHaveCount(0);
+  await expect(page.locator("#result")).toHaveCount(0);
+});
+
 test.describe("narrow report checker", () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
 

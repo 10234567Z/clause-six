@@ -475,6 +475,10 @@ export function SourceLog({
                 <p>
                   Model input SHA-256 · <code>{r.run.rgbSha256}</code>
                 </p>
+                <p className={s.runtime}>
+                  {prettySeconds(r.run.seconds)} on device ·{" "}
+                  {r.run.prefixCached ? "Image context reused" : "Fresh image context"}
+                </p>
                 <details>
                   <summary>Prompts · {prettySeconds(r.run.seconds)} on device</summary>
                   {prompts(task, question).map((q, i) => (

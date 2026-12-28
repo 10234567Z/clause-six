@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowUpRight, ChevronDown, FileCheck2, ScanText } from "lucide-react";
 import type { PublicReading } from "../../scripts/source-traces";
 import { questions } from "../desk/draft";
@@ -179,14 +180,19 @@ export function Recorded({ rows }: { rows: PublicReading[] }) {
           The other five referrals had matching values but low token gaps. These {rows.length} fields
           are separate from the benchmark scores.
         </p>
-        <a
-          className="textlink"
-          href={`${repository}/tree/main/evaluation/records`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Reproduce the readings <ArrowUpRight size={16} />
-        </a>
+        <div className="actions">
+          <a
+            className="textlink"
+            href={`${repository}/tree/main/evaluation/records`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Reproduce the readings <ArrowUpRight size={16} />
+          </a>
+          <Link className="textlink" href="/report/#browser-run">
+            Replay a browser run <ArrowUpRight size={16} />
+          </Link>
+        </div>
       </div>
       <Inspect rows={rows} />
     </section>

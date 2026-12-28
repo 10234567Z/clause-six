@@ -190,6 +190,9 @@
 .log > details > details p {
   margin-top: 7px;
 }
+.runtime {
+  display: none;
+}
 @media (max-width: 530px) {
   .row {
     flex-direction: column;
@@ -209,6 +212,15 @@
   .log {
     border: 0;
     padding: 0;
+    break-inside: avoid;
+  }
+  .log > h2,
+  .log > p {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+  .runtime {
+    display: block;
   }
   .log > details {
     break-inside: avoid;

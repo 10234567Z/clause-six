@@ -2,7 +2,7 @@
 
 **Track 3 · Reviewing completed-work values in Indian public tenders with BharatGen Patram 1.5 7B**
 
-[Clause Six](https://10234567z.github.io/clause-six/) · [Review desk](https://10234567z.github.io/clause-six/review/) · [Case study](https://10234567z.github.io/clause-six/case/) · [Evaluation and failures](https://10234567z.github.io/clause-six/evaluation/)
+[Clause Six](https://10234567z.github.io/clause-six/) · [Review desk](https://10234567z.github.io/clause-six/review/) · [Case study](https://10234567z.github.io/clause-six/case/) · [Report checker](https://10234567z.github.io/clause-six/report/) · [Evaluation and failures](https://10234567z.github.io/clause-six/evaluation/)
 
 Krishna Buildspace reports **₹3.98 million** for Molvan Approach Road and gives only **2022** for completion. Does ₹39,80,000 reach a BARC Tarapur tender’s ₹48 lakh minimum after clause 6 adds 7% simple enhancement per year? For the November 2025 notice, even a single day can change the answer.
 
@@ -52,7 +52,9 @@ On all **22 other completed projects** in the Krishna Buildspace filing, the fir
 
 On table claims, agreement made **14 errors versus 10** for the same ranking at 46 accepted. On ChartQA, the stricter rule and single-prompt ranking each made zero errors at six accepts. These [comparisons](evaluation/MATCHED.md) match manual counts; agreement needs a second prompt.
 
-The [14 public case fields](evaluation/records/README.md) are separate from scoring. In [two Chromium runs](evidence/browser/README.md) on the same prepared Molvan crop, both prompts returned `3.98` and `2022` for their respective fields. The two fields took about 8 minutes with browser storage and 17 minutes with selected files, excluding setup. Each path was timed once. Rendering and CPU arithmetic can change answers.
+The [14 public case fields](evaluation/records/README.md) are separate from scoring. The [exported desk](evidence/browser/README.md) read the original filing with local model files in Chromium. Both prompts returned `3.98` and `2022` for their respective fields. Reading both fields took **23 min 30 s** after setup. [Replay the browser run](https://10234567z.github.io/clause-six/report/#browser-run) to inspect the two proposals and recalculate either decision without loading the model.
+
+In two separate worker tests on a prepared PNG of that row, the same answers took about 8 minutes with browser storage and 17 minutes with selected files. Each path was timed once under different loads. Rendering and CPU arithmetic can change answers.
 
 ## Reproduce the evidence
 
@@ -66,6 +68,8 @@ npm run replay -- evidence public
 npm run replay -- evidence chart
 node scripts/check-sources.ts
 node --test tests/browser/recorded.test.ts
+node scripts/check-report.ts evidence/browser/november.json
+node scripts/check-report.ts evidence/browser/january.json
 ```
 
 Replay verifies [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader plus datasets and run directories. The [evaluation guide](evaluation/README.md) covers dependencies, private caches and offline preparation.

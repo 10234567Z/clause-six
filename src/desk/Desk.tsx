@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, ArrowUpRight, BookOpen, FilePlus2, LockKeyhole } from "lucide-react";
 import { Criteria } from "./Criteria";
+import { downloadReport } from "./download";
 import { SourceLog, SourcePane } from "./SourcePane";
 import { Result } from "./Result";
 import { decide, insert, isWork, openDraft, partialYearRule, type Draft } from "./draft";
@@ -138,17 +139,11 @@ function Review({ initial, readings }: { initial: Draft; readings: PublicReading
   function download() {
     const now = new Date().toISOString();
     const content = packet(draft, rows, now, readings);
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(content, null, 2) + "\n"], { type: "application/json" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
     const outcome = result.status === "accept" ? (result.meets ? "met" : "not-met") : result.status;
-    a.download = `clause-six-${now.slice(0, 10)}-${outcome}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    downloadReport(
+      JSON.stringify(content, null, 2) + "\n",
+      `clause-six-${now.slice(0, 10)}-${outcome}.json`,
+    );
     saved(true);
   }
   return (
