@@ -162,7 +162,7 @@ function selectedFile(file: File): Source {
   };
 }
 
-async function verify(source: Source, entry: FileSpec, notice: Notice, before: number) {
+async function verify(source: Source, entry: FileSpec, notice: Notice, before: number, local: boolean) {
   const hash = await createSHA256();
   hash.init();
   const buf = new Uint8Array(chunk);
@@ -173,23 +173,29 @@ async function verify(source: Source, entry: FileSpec, notice: Notice, before: n
     if (offset % (chunk * 8) === 0 || offset + bytes.length === entry.size)
       notice("verify", before + offset + bytes.length, totalBytes);
   }
-  if (hash.digest("hex") !== entry.sha)
-    throw Error(
-      `SHA-256 mismatch in ${entry.name}. Remove the cached weights or select unmodified files.`,
-    );
+  if (hash.digest("hex") !== entry.sha) {
+    const fix = local
+      ? "Select the four unmodified local files together."
+      : "Remove the cached weights and download again, or select local files.";
+    throw Error(`SHA-256 mismatch in ${entry.name}. ${fix}`);
+  }
 }
 
+const incomplete =
+  "The cached model is missing or incomplete. Choose a download to restore it, or select local files.";
+
 /** File mode does not require browser storage. In download mode the OPFS handles
- * remain exclusively locked through verification and every inference. */
-export async function openWeights(notice: Notice, selected?: File[]) {
+ * remain exclusively locked through verification and every inference. Only a
+ * download action authorizes fetching weights, even if another tab removed them. */
+export async function openWeights(notice: Notice, selected?: File[], allowDownload = false) {
   const sources: Source[] = [];
   try {
     if (selected && typeof FileReaderSync === "undefined")
       throw Error("This browser cannot read selected model files. Try a current desktop browser.");
     const root = selected
       ? null
-      : await (await storageRoot()).getDirectoryHandle(dir, { create: true });
-    if (root) {
+      : await (await storageRoot()).getDirectoryHandle(dir, { create: allowDownload });
+    if (root && allowDownload) {
       const storage = await navigator.storage.estimate?.().catch(() => null);
       const remaining = totalBytes - (await bytesOnDisk());
       if (
@@ -202,7 +208,7 @@ export async function openWeights(notice: Notice, selected?: File[]) {
     let before = 0;
     for (const entry of files) {
       if (root) {
-        const file = (await root.getFileHandle(entry.name, { create: true })) as WorkerFile;
+        const file = (await root.getFileHandle(entry.name, { create: allowDownload })) as WorkerFile;
         if (!file.createSyncAccessHandle)
           throw Error(
             "This browser cannot store the model for synchronous access. Select local files.",
@@ -213,18 +219,20 @@ export async function openWeights(notice: Notice, selected?: File[]) {
           throw err;
         });
         sources.push(fromDisk(handle));
-        await download(handle, entry, before, notice);
+        if (allowDownload) await download(handle, entry, before, notice);
+        else if (handle.getSize() !== entry.size) throw Error(incomplete);
       } else {
         const file = selected?.find((f) => f.name === entry.name && f.size === entry.size);
         if (!file) throw Error(`Missing or incomplete: ${entry.name}`);
         sources.push(selectedFile(file));
       }
-      await verify(sources[sources.length - 1], entry, notice, before);
+      await verify(sources[sources.length - 1], entry, notice, before, !!selected);
       before += entry.size;
     }
     return sources;
   } catch (err) {
     for (const source of sources) source.close();
+    if (!selected && !allowDownload && absent(err)) throw Error(incomplete);
     throw err;
   }
 }

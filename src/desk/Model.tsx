@@ -180,7 +180,11 @@ export function Model({
               </button>
             ) : (
               <>
-                <button type="button" className="btn small" onClick={() => reader.load()}>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => reader.load(selected ? "cache" : "download")}
+                >
                   {selected ? <Check size={16} /> : <Download size={16} />}
                   {selected
                     ? "Verify & open"
@@ -217,7 +221,9 @@ export function Model({
                 onClick={() => {
                   if (
                     window.confirm(
-                      "Remove the downloaded Patram files from this browser? Your own files stay on disk.",
+                      ready && !reader.fromDisk
+                        ? "Close the reader and remove the downloaded Patram files from this browser? Your own files stay on disk."
+                        : "Remove the downloaded Patram files from this browser? Your own files stay on disk.",
                     )
                   )
                     reader.clear();

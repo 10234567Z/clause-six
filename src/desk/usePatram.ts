@@ -47,7 +47,8 @@ export function usePatram() {
       }
       try {
         if (!ref.current) {
-          const worker = new Worker(asset("cpu/read.js"));
+          // Older worker bundles treated every cache open as a download request.
+          const worker = new Worker(asset("cpu/read.js?v=2"));
           ref.current = worker;
           // The kernel and download deadlines only start after the worker
           // script has loaded. Its size reply doubles as a startup check.
@@ -75,10 +76,13 @@ export function usePatram() {
               return;
             }
             if (r.kind === "size") {
-              if (r.removed) {
-                stop();
-                setState("idle");
-              } else if (latest.current === "remove") return;
+              if (latest.current !== "remove") setBytes(r.bytes);
+              return;
+            }
+            if (r.kind === "removal") {
+              if (!r.ready) stop();
+              setState(r.ready ? "ready" : "idle");
+              setError(r.error);
               setBytes(r.bytes);
               return;
             }
@@ -128,13 +132,14 @@ export function usePatram() {
     progress,
     busy,
     fromDisk,
-    load(files?: File[]) {
+    load(source: "cache" | "download" | File[]) {
       if (busy || state === "ready") return;
       setState("loading");
       setError("");
       setProgress(null);
+      const files = Array.isArray(source) ? source : undefined;
       setFromDisk(!!files);
-      send({ kind: "init", files });
+      send({ kind: "init", files, download: source === "download" });
     },
     read(crop: Crop, field: Field, onFinish: Finished) {
       if (state !== "ready") return;

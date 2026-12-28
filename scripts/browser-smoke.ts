@@ -76,8 +76,8 @@ async function checkCache(page: Page) {
             if (verified !== total) return stop("Missing verification progress");
             ready = true;
             worker.postMessage({ kind: "remove" });
-          } else if (r.kind === "size" && r.removed) {
-            if (r.bytes !== 0) return stop("Removal did not clear the cache");
+          } else if (r.kind === "removal") {
+            if (r.error || r.ready || r.bytes !== 0) return stop("Removal did not clear the cache");
             worker.postMessage({ kind: "size" });
           } else if (r.kind === "size" && ready && r.bytes === 0) {
             clearTimeout(timer);
@@ -142,8 +142,19 @@ try {
             return;
           }
           if (r.kind === "failure") return reject(Error(r.reason));
-          reports.push(r);
-          if (r.kind === "ready" || (r.kind === "result" && reports.length === 2)) {
+          if (r.kind === "removal") {
+            if (r.error || !r.ready || r.bytes !== 0 || !selected.length || reports.length !== 2)
+              return reject(Error("Cache removal interrupted the selected-file reader"));
+          } else {
+            reports.push(r);
+            if (r.kind === "result" && reports.length === 2 && selected.length) {
+              // The browser context is disposable. Removing its OPFS cache
+              // must preserve the selected-file reader and the image prefix.
+              worker.postMessage({ kind: "remove" });
+              return;
+            }
+          }
+          if (r.kind === "ready" || reports.length === 2) {
             const field = fields[reports.length - 1];
             worker.postMessage({ kind: "read", width, height, rgba, fields: [field] });
           } else if (r.kind === "result") {
@@ -151,7 +162,10 @@ try {
             resolve(reports);
           }
         };
-        worker.postMessage({ kind: "init", ...(selected.length ? { files: selected } : {}) });
+        worker.postMessage({
+          kind: "init",
+          ...(selected.length ? { files: selected } : { download: true }),
+        });
       });
     },
     [value, year].map(({ question, task }) => ({ question, task })),

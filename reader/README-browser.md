@@ -31,12 +31,17 @@ gaps. All three runs produced the same four answer strings.
   `FileReaderSync`. This skips the model download and OPFS copy. Select
   the files again after closing the reader.
 
-**Cached** reflects file sizes. Each open checks all four SHA-256 hashes
-before **Ready**. On a mismatch, use **Remove cache** and download again,
-or select unmodified files. If storage is inaccessible, the desk reports
-that it could not check the cache. Removal checks for the directory again
-before confirming success. **Stop** and **Close reader** terminate the
-worker. Removing the browser cache leaves your own files alone. If the
+**Cached** reflects file sizes. **Verify & open** checks all four SHA-256
+hashes without downloading weights. If files disappear or shrink, choose
+**Download** or **Resume download** to fetch missing bytes. On a hash
+mismatch, replace the affected local file and select all four again, or
+for a corrupt browser copy choose **Remove cache** and download again.
+If storage is inaccessible, the desk reports that it could not check the
+cache. Removal checks for the directory again before confirming success.
+It closes a reader using the browser cache to release its locks. A reader
+using selected files stays open and keeps its image context.
+
+**Stop** and **Close reader** terminate the worker. If the
 worker script fails to respond within 30 seconds, retry after checking
 the connection. The startup limit does not apply to model inference.
 
@@ -170,12 +175,31 @@ margin consistency. It prints kernel, answers and timings before asserting
 that the two proposals match the checked fields. Inspect any disagreement:
 first responses can differ between implementations.
 
-`node scripts/browser-cache.ts` checks the download path separately. It
-rejects ignored and incorrect byte ranges, interrupts the first shard, restarts at
-the number of bytes actually saved and removes the cache. It also exercises
-missing-file, zero-quota and write-time storage errors in Chromium. This test uses a temporary
-profile, permits at most two tokenizer requests and two 64 MiB ranges, and
-runs no model inference.
+### Check download recovery without inference
+
+With Playwright Chromium installed, choose one command from the repository root:
+
+```sh
+node scripts/browser-cache.ts
+node scripts/browser-cache.ts --local
+```
+
+The default command makes anonymous live requests to Hugging Face for up to
+two tokenizer transfers and two 64 MiB shard ranges. It does not fall back to
+local files. A successful small range probe alone cannot establish that the
+CDN will serve these ranges.
+
+`--local` checks the sizes and SHA-256 hashes of `tokenizer.json` and the
+entire first shard in `~/.cache/clause-six-model/` against `weights.ts`.
+It streams those files over loopback, restricts worker connections to that
+origin and compares each saved shard prefix with the verified source by
+SHA-256. This tests recovery independently of CDN availability, redirects
+and cross-origin headers.
+
+Both commands use a temporary profile. They check missing files, verification
+without download permission, zero quota and a Chromium storage limit. They
+inject ignored and incorrect byte ranges, interrupt the first shard, resume
+at the saved offset and check cache removal. Neither runs model inference.
 
 ### Verify the actual desk
 

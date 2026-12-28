@@ -425,7 +425,7 @@ test("in-page links and new tabs preserve edits; leaving via an asset or brand w
 
 test("a busy reader alone guards navigation until stopped", async ({ page }) => {
   // Hold setup open without loading any model files.
-  await page.route("**/cpu/read.js", (route) =>
+  await page.route("**/cpu/read.js*", (route) =>
     route.fulfill({ contentType: "application/javascript", body: "self.onmessage = () => {};" }),
   );
   await page.goto("review/");

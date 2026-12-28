@@ -121,11 +121,12 @@ function inputs() {
 
 // Only fetch static export assets. Never forward browser headers, bodies, queries or redirects.
 function asset(url: URL, base: URL) {
-  if (!url.href.startsWith(base.href) || (url.search && !/^\?_rsc=[\w-]+$/.test(url.search)))
-    return false;
+  if (!url.href.startsWith(base.href)) return false;
   const path = url.pathname.slice(base.pathname.length);
+  if (path === "cpu/read.js") return !url.search || url.search === "?v=2";
+  if (url.search && !/^\?_rsc=[\w-]+$/.test(url.search)) return false;
   return (
-    /^(review\/|mark\.svg|works\.svg|cpu\/(read\.js|(?:simd|fused)\.wasm))$/.test(path) ||
+    /^(review\/|mark\.svg|works\.svg|cpu\/(?:simd|fused)\.wasm)$/.test(path) ||
     /^_next\/static\/[\w./-]+\.(js|css|woff2?)$/.test(path) ||
     /^pdf\/(pdf\.worker\.min\.mjs|(?:cmaps|iccs|standard_fonts|wasm)\/[\w.-]+)$/.test(path) ||
     /^(?:(?:review|case|evaluation|demo)\/)?(?:index|__next[\w.-]*)\.txt$/.test(path)

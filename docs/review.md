@@ -43,7 +43,9 @@ Check **Field to read** and its units after every selection. A fresh rectangle, 
 
 ### Optional: read the selection locally
 
-Choose **Set up Patram to read** in a recent desktop browser with workers and WebAssembly SIMD over HTTPS or localhost. **Select local files** takes the tokenizer and three original shards together. Alternatively, download 4.56 GB from Hugging Face with at least 5 GB free in browser storage. Close competing readers if storage is locked. For a hash failure, **Remove cache** and download again or reselect the [pinned files](../reader/README-browser.md).
+Choose **Set up Patram to read** in a recent desktop browser with workers and WebAssembly SIMD over HTTPS or localhost. **Select local files** takes the tokenizer and three original shards together. For a hash failure, replace the affected file and reselect the four [pinned files](../reader/README-browser.md).
+
+Alternatively, download 4.56 GB from Hugging Face with at least 5 GB free in browser storage. **Verify & open** uses only cached weights. If the cache is incomplete, choose a download to restore it. Close competing readers if storage is locked. For a hash failure in browser storage, **Remove cache** and download again. Removal closes a reader using that cache. A reader using selected files stays open.
 
 Allow minutes per field on CPU. In [one Chromium session](../evidence/browser/README.md), reading two fields from the filing PDF took 23 min 30 s after setup with selected files. On a prepared image the same two fields took about 8 minutes with browser storage and 17 minutes with selected files. The last verification progress update for the prepared image came about 9 minutes into setup with the download, or 34 seconds with files already on disk. Timings vary. The desk shows the current stage and elapsed time. Manual transcription and the public comparison work without opening the model.
 

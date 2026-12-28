@@ -10,6 +10,7 @@ import type { Source } from "./weights.ts";
 let sources: Source[] = [];
 let model: Patram | undefined;
 let pixels: Uint8Array | undefined;
+let selected = false;
 let index = 0,
   busy = false;
 function post(message: Reply) {
@@ -19,31 +20,46 @@ function progress(phase: LoadPhase, done: number, total: number) {
   post({ kind: "progress", phase, done, total, index });
 }
 
-async function init(files?: File[]) {
+function release() {
+  for (const source of sources) source.close();
+  sources = [];
+  model = undefined;
+  pixels = undefined;
+  selected = false;
+}
+
+async function init({ files, download }: Extract<Request, { kind: "init" }>) {
   if (model) throw Error("Reader already open");
   const { kernel, instance } = await openKernel();
   Patram.reserve(instance);
-  sources = await openWeights(progress, files);
+  sources = await openWeights(progress, files, download === true);
   model = new Patram(instance, sources, progress);
+  selected = !!files;
   post({ kind: "ready", kernel });
 }
+
+const size = () => bytesOnDisk().catch(() => null);
 
 async function receive(data: Request) {
   // Size probes run independently of selected-file reads. A blocked storage
   // API must not shut down a local reader or report an empty cache.
-  if (data.kind === "size") return post({ kind: "size", bytes: await bytesOnDisk().catch(() => null) });
+  if (data.kind === "size") return post({ kind: "size", bytes: await size() });
   if (busy) throw Error("A Patram read is still running");
   busy = true;
   try {
     if (data.kind === "remove") {
-      for (const source of sources) source.close();
-      sources = [];
-      model = undefined;
-      pixels = undefined;
-      await clearDisk();
-      post({ kind: "size", bytes: 0, removed: true });
+      // Only an OPFS reader needs to release locks. A selected-file reader
+      // can keep its verified sources and expensive image prefix either way.
+      if (!selected) release();
+      try {
+        await clearDisk();
+        post({ kind: "removal", ready: !!model, bytes: 0, error: "" });
+      } catch (err) {
+        const error = err instanceof Error ? err.message : "Could not remove the cached model.";
+        post({ kind: "removal", ready: !!model, bytes: await size(), error });
+      }
     } else if (data.kind === "init") {
-      await init(data.files);
+      await init(data);
     } else if (data.kind === "read") {
       if (!model) throw Error("Load the reader first");
       const t = performance.now();
@@ -74,10 +90,7 @@ async function receive(data: Request) {
 }
 self.onmessage = (event: MessageEvent<Request>) => {
   receive(event.data).catch((err) => {
-    for (const source of sources) source.close();
-    sources = [];
-    model = undefined;
-    pixels = undefined;
+    release();
     const reason =
       err instanceof DOMException && err.name === "QuotaExceededError"
         ? "Browser storage is full. Free space and resume, or select local model files."

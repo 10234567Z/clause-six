@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Patram } from "../../reader/browser/patram.ts";
-import { bytesOnDisk, clearDisk } from "../../reader/browser/cache.ts";
+import { bytesOnDisk, clearDisk, openWeights } from "../../reader/browser/cache.ts";
 import { files } from "../../reader/browser/weights.ts";
 
 test("an inadequate Wasm ceiling fails before downloading model weights", () => {
@@ -9,6 +9,50 @@ test("an inadequate Wasm ceiling fails before downloading model weights", () => 
   const instance = { exports: { memory } } as WebAssembly.Instance;
   assert.throws(() => Patram.reserve(instance), /816 MiB/);
   assert.equal(memory.buffer.byteLength, 2 * 65536);
+});
+
+test("a cache-only open never fetches, repairs or creates incomplete model files", async (t) => {
+  const original = Object.getOwnPropertyDescriptor(navigator, "storage");
+  t.after(() => {
+    if (original) Object.defineProperty(navigator, "storage", original);
+    else Reflect.deleteProperty(navigator, "storage");
+  });
+  const requests = t.mock.method(globalThis, "fetch", async () => {
+    throw new DOMException("unexpected fetch", "QuotaExceededError");
+  });
+  const closed = t.mock.fn();
+  const missing = new DOMException("missing", "NotFoundError");
+  let status = "absent";
+  const storage = {
+    async getDirectory() {
+      return {
+        async getDirectoryHandle(_name: string, { create }: { create: boolean }) {
+          assert.equal(create, false);
+          if (status === "absent") throw missing;
+          return {
+            async getFileHandle(name: string, { create }: { create: boolean }) {
+              assert.equal(name, files[0].name);
+              assert.equal(create, false);
+              if (status === "missing") throw missing;
+              return {
+                async createSyncAccessHandle() {
+                  return {
+                    getSize: () => files[0].size + (status === "short" ? -1 : 1),
+                    close: closed,
+                  };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+  Object.defineProperty(navigator, "storage", { configurable: true, value: storage });
+  for (status of ["absent", "missing", "short", "oversized"])
+    await assert.rejects(openWeights(assert.fail), /cached model is missing or incomplete/);
+  assert.equal(requests.mock.callCount(), 0);
+  assert.equal(closed.mock.callCount(), 2);
 });
 
 test("only missing entries count as absent and removal checks the directory again", async () => {
