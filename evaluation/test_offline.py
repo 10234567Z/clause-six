@@ -5,6 +5,7 @@ from contextlib import redirect_stderr
 from hashlib import sha256
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import runpy
 import shutil
@@ -13,6 +14,31 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
+
+
+def test_issuer_output_directory():
+    output_directory = runpy.run_path(str(HERE.parent / "scripts/sources.py"))["output_directory"]
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        fresh = root / "fresh"
+        assert output_directory(fresh) == fresh
+        private = root / "private"
+        private.mkdir(mode=0o700)
+        assert output_directory(private) == private
+        if os.name == "posix":
+            assert fresh.stat().st_mode & 0o077 == 0
+            shared = root / "shared"
+            shared.mkdir()
+            for mode in (0o740, 0o704, 0o711, 0o755):
+                shared.chmod(mode)
+                try:
+                    output_directory(shared)
+                except ValueError as error:
+                    assert "--out" in str(error) and "0700" in str(error)
+                else:
+                    raise AssertionError(f"Accepted shared crop directory {mode:o}")
+                assert shared.stat().st_mode & 0o777 == mode
+                assert not any(shared.iterdir())
 
 
 def invoke(scope, out, *options, error_text=None):
@@ -78,6 +104,7 @@ if __name__ == "__main__":
     parser.add_argument("--cache", required=True, type=Path, help="parent of parquets and chartqa")
     parser.add_argument("--fonts", required=True, type=Path)
     args = parser.parse_args()
+    test_issuer_output_directory()
     sample = json.loads((HERE / "public/sample.json").read_bytes())
     with patch("urllib.request.urlopen", side_effect=AssertionError("Unexpected download")):
         from stress.prepare import FONTS

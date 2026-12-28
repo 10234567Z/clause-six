@@ -299,8 +299,10 @@ all six completed sets. Keep a record of any restarts when reporting your run.
 
 Use absolute private paths outside the checkout. The model cache needs write
 access for its lock even offline. New runs and downloaded inputs also need
-writable directories. Use a new or empty output directory for each issuer
-set. The driver uses
+writable directories. For each issuer set (`records`, `filing`, `dates`),
+use a new output path or an empty directory you own with mode `0700`.
+The standalone preparers check this before rendering. `mktemp -d` creates
+a private directory. The driver uses
 `cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six` for `eval.XXXXXXXX` run
 directories and Parquets. The dependency and model defaults are independent
 of `XDG_CACHE_HOME`.

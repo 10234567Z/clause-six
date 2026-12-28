@@ -144,7 +144,7 @@ node scripts/browser-smoke.ts "$records"
 
 Keep the crops private. To repeat just the browser test, use the existing
 verified directory as `"$records"`. Preparing crops again requires a new
-or empty directory.
+path or an empty directory you own with mode `0700`, as created by `mktemp -d`.
 
 `fetch.py --offline` checks the pinned release manifest and file hashes in
 `~/.cache/clause-six-model`. [browser-smoke.ts](../scripts/browser-smoke.ts)

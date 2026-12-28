@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -56,9 +57,15 @@ def output_directory(out):
     directory = out.resolve()
     if not out.is_absolute() or directory.is_relative_to(ROOT):
         raise ValueError("Use an absolute directory outside the repository for source crops")
-    if directory.exists() and (not directory.is_dir() or any(directory.iterdir())):
+    if directory.exists() and not directory.is_dir():
         raise ValueError("Use a new or empty directory for source crops")
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name == "posix":
+        info = directory.stat()
+        if info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise ValueError("Use a private --out directory you own (mode 0700); create one with mktemp -d")
+    if any(directory.iterdir()):
+        raise ValueError("Use a new or empty directory for source crops")
     return directory
 
 
