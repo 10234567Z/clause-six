@@ -142,13 +142,13 @@ aside h2 {
 }
 .results h1 {
   font-size: 31pt;
-  margin: 18px 0 8px;
+  margin: 14px 0 6px;
 }
 .results {
   font-size: 10.3pt;
 }
 .matrix {
-  margin-top: 13px;
+  margin-top: 9px;
 }
 .reserve {
   min-height: 270px;
@@ -205,11 +205,11 @@ td:nth-child(6) {
 }
 .matrix p,
 aside p + p {
-  margin-top: 7px;
+  margin-top: 5px;
 }
 .results aside {
-  padding: 11px 16px;
-  margin-top: 11px;
+  padding: 9px 16px;
+  margin-top: 9px;
 }
 .results .columns {
   margin-top: 10px;

@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { replay, type TableId } from "../analysis.ts";
+import { replay } from "../analysis.ts";
+import { checkBrief, labels, resultRows, title } from "./check.ts";
 import { publishedLocations, subsets, type Subset } from "../traces.ts";
 import { sourceTraces } from "../source-traces.ts";
 import { browserReports } from "../browser-reports.ts";
@@ -16,19 +16,6 @@ if (preview) args.shift();
 if (args.length !== 1 || !args[0].endsWith(".pdf"))
   throw Error("Usage: node scripts/brief/print.ts [--preview] path/to/brief.pdf");
 
-const labels = {
-  rupees: "Stress · rupees",
-  holdout: "Unseen · rupees",
-  millions: "Filing · INR million",
-  years: "Filing · year",
-  dateContext: "Goa · context",
-  dateDetail: "Goa · detail",
-  dateAcross: "Goa · across crops",
-  fact: "TableVQA · claims",
-  number: "TableVQA · numbers",
-  chart: "ChartQA · numbers",
-} satisfies Record<TableId, string>;
-
 function published() {
   const manifest = readFileSync("evidence/SHA256SUMS", "utf8").split("\n");
   const selected = subsets.filter((s) =>
@@ -38,15 +25,22 @@ function published() {
   return selected;
 }
 const scopes = preview ? published() : subsets;
-const { tables, extra } = preview ? replay(scopes) : replay();
+const { tables, extra, meanLog, requests } = preview ? replay(scopes) : replay();
 const [november, january] = browserReports();
 if (november.seconds !== january.seconds || november.seconds <= 0)
   throw Error("Expected both reports to use the same browser readings");
 const elapsed = Math.round(november.seconds);
 const browserTime = `${Math.floor(elapsed / 60)} min ${elapsed % 60} s`;
-const lost = sourceTraces().find((r) => r.id === "january-three");
+const readings = sourceTraces();
+const lost = readings.find((r) => r.id === "january-three");
+const offered = readings.filter((r) => r.assessment.status === "accept");
+const weak = readings.filter((r) => r.assessment.reason === "weak");
 if (
   !lost ||
+  readings.length !== 14 ||
+  offered.length !== 8 ||
+  offered.some((r) => !r.matches) ||
+  weak.length !== 5 ||
   lost.assessment.reason !== "disagree" ||
   lost.reads[0].text + "0" !== lost.checked ||
   lost.assessment.values[1] !== lost.checked
@@ -72,25 +66,11 @@ const header = `<header><img alt="" src="${data("public/mark.svg", "image/svg+xm
   <b>Clause Six</b><small>${preview ? "Preview &nbsp; / &nbsp; " : ""}BharatGen Patram Innovision Hackathon &nbsp; / &nbsp; Track 3</small></header>`;
 const footer = (n: number, links: string[]) =>
   `<footer>${links.join(" · ")}<small>0${n} / 02</small></footer>`;
-const percent = (x: number | null) => (x === null ? "—" : `${Number((100 * x).toFixed(1))}%`);
-
-const rows = (Object.keys(labels) as TableId[])
-  .map((key) => {
-    const t = tables[key];
-    if (!t && preview) return "";
-    if (!t) throw Error(`Missing table: ${key}`);
-    const gate = t.examples[0].gate;
-    const first = t.scores.find((r) => r.gate === "direct")!;
-    const rule = t.scores.find((r) => r.gate === gate)!;
-    const match = t.budget.find((r) => r.gate === gate)!;
-    const expected = rule.accepted ? match.randomErrors : 0;
-    if (expected === null) throw Error(`Missing random expectation: ${key}`);
-    return `<tr><th>${labels[key]}</th><td>${rule.total}</td>
-    <td>${first.accepted} / ${first.errors}</td><td>${gate}</td>
-    <td>${rule.accepted}</td><td>${rule.errors}</td><td>${percent(rule.accuracy)}</td>
-    <td>${percent(rule.manualShare)}</td>
-    <td>${match.rankedErrors}</td><td>${expected.toFixed(2)}</td></tr>`;
-  })
+const rows = resultRows(tables, preview)
+  .map(
+    ([label, ...values]) =>
+      `<tr><th>${escape(label)}</th>${values.map((value) => `<td>${escape(value)}</td>`).join("")}</tr>`,
+  )
   .join("");
 
 function failure() {
@@ -144,9 +124,36 @@ function holdout() {
     throw Error("Revisit the holdout comparison");
   const amount = (s: string) => Number(s).toLocaleString("en-IN");
   return `<h3>What happened on new works?</h3>
-    <p>On ${first.total} new synthetic works, agreement and ranking each accepted ${pair.accepted} (${shared} in common).
-    <b>Each missed a different work.</b> ${link(`${site}/evaluation/#answer/holdout/0/${miss.id}`, "Both prompts")} read ${amount(miss.answer)} for ${amount(miss.expected)}.
-    First prompts took ${first.seconds} model seconds; second prompts added ${(pair.seconds - first.seconds).toFixed(3)}.</p>`;
+    <p>Agreement and ranking each kept ${pair.accepted} of ${first.total} (${shared} shared).
+    <b>One error each, on different works.</b> ${link(`${site}/evaluation/#answer/holdout/0/${miss.id}`, "Both prompts")} read ${amount(miss.answer)} for ${amount(miss.expected)}.
+    First prompts: ${first.seconds.toFixed(3)} s. Second: +${(pair.seconds - first.seconds).toFixed(3)} s.</p>`;
+}
+
+function filing() {
+  const { millions, years } = tables;
+  if (!millions || !years) return "";
+  const pairs = extra.filingPairs!.filter((r) => r.gate === 0 || r.gate === "direct");
+  const n = millions.examples.length;
+  if (pairs.length !== 2 || pairs.some((r) => r.total !== n || r.accepted !== n || r.errors !== 0))
+    throw Error("Revisit the filing comparison");
+  return `<b>Filing:</b> first prompt and agreement got ${n}/${n} pairs right. Supplied cells, one layout, Molvan excluded.`;
+}
+
+function dates() {
+  if (!tables.dateAcross) return "";
+  const paired = tables.dateAcross.examples.find((row) => row.id === "goa-30");
+  if (paired?.raw.join("/") !== "25-07-2024/20-05-2024" || paired.expected !== "2024-05-20")
+    throw Error("Revisit the inspection and completion dates");
+  return `<b>Goa:</b> a person located each close-up. Across crops pairs the first readings; its baseline uses context only.
+    On ${link(`${site}/evaluation/#answer/dateAcross/2/${paired.id}`, "p. 30")}, context gave the inspection date, detail the completion date.`;
+}
+
+function sensitivity() {
+  const sets = [meanLog.rupees, meanLog.holdout, meanLog.chart];
+  if (sets.some((set) => !set)) return "";
+  const pairs = sets.map((set) => set!.find((r) => r.gate === 0)!);
+  if (pairs.some((r) => r.rankedErrors !== r.errors)) throw Error("Revisit the ranking comparison");
+  return `${ref("evaluation/README.md#ranking-sensitivity", "Post hoc")}, mean token log probability tied agreement alone (errors/accepts: ${pairs.map((r, i) => `${["stress", "holdout", "ChartQA"][i]} ${r.errors}/${r.accepted}`).join(", ")}).`;
 }
 
 function study() {
@@ -160,25 +167,27 @@ function study() {
     throw Error("Revisit the inspection comparison");
   const strict = tables.rupees.scores.find((r) => r.gate === minMargin)!;
   const claims = tables.fact?.budget.find((r) => r.gate === 0);
+  const negative = extra.claims?.truth.false.find((r) => r.gate === minMargin);
+  if (claims && (!negative || negative.accepted || negative.total !== 29))
+    throw Error("Revisit the false claims");
   const comparison = claims
-    ? `At ${claims.accepted} claims each, agreement alone made <b>${claims.errors} errors</b> vs ${claims.rankedErrors} for ranking on partly different selections.`
+    ? `At ${claims.accepted} claims each, agreement made <b>${claims.errors} errors</b> vs ${claims.rankedErrors} for ranking. Gap ${minMargin} accepted none of ${negative!.total} false claims.`
     : "";
   return `<aside><h2>When can the reviewer stop?</h2>
-    <p>We tested January’s thresholds with verified dates. In each of four image conditions the same eight synthetic stress works yielded 8 singles, 28 pairs and 56 triples.
-    One prompt settled ${direct.accepted} of ${stop.total} correlated cases automatically (${direct.errors} errors).</p>
-    <p>Assume perfect checks. Stop when no open amount can change the result. Across all orders, <b>planned gap ${minMargin}</b> averaged
+    <p>January terms, verified dates, eight synthetic works: clean, skewed copy, blur and interference (handwriting and false instructions). One prompt made ${direct.errors} errors in ${direct.accepted} automatic decisions. After perfect checks of referred amounts, ${direct.total - direct.afterSupportedCorrect} of ${direct.total} files still had errors.</p>
+    <p>Stop once no open amount can change the result. Averaged over all orders, <b>planned gap ${minMargin}</b> took
     ${planned.randomChecks} checks vs ${baseline.checks} exhaustive (${planned.accepted} automatic).
-    <b>Retrospective agreement:</b> checking all declines took ${all.checks} checks (${all.accepted} automatic).
-    Early stopping averaged ${stop.randomChecks} checks (${stop.accepted} automatic). Both made ${stop.errors} errors. We did not time reviewers.</p></aside>
+    <b>Retrospective agreement:</b> ${stop.randomChecks} vs ${all.checks} checks (${stop.accepted} vs ${all.accepted} automatic). Both made ${stop.errors} errors. We did not time reviewers.</p></aside>
     <div class="columns"><div>${holdout()}</div>
     <div><h3>Can both prompts be wrong?</h3>
-    <p>${comparison} ${agreementError()} Small samples and repeated layouts limit transfer.</p></div></div>
+    <p>${comparison} ${agreementError()} These samples are small.</p></div></div>
+    ${tables.holdout ? `<p class="note choice"><b>Holdout limitation.</b> Given perfect transcriptions, a ${ref("evaluation/holdout/README.md", "shortcut")} using only rank and final digits identifies 29 of 30 visible targets without headings. We don’t know whether Patram used it.</p>` : ""}
     <p class="note choice">Gap ${minMargin} accepted ${strict.accepted}/${strict.total} stress amounts. We chose agreement for work values and years after stress, before follow-up.
     Next: test new issuers and scripts against manual review for errors and minutes per file.</p>`;
 }
 
 const html = `<!doctype html><html lang="en"><meta charset="utf-8">
-<title>Clause Six | Patram Innovision Hackathon · Track 3</title>
+<title>${preview ? "Preview: " : ""}${title}</title>
 <style>${font("newsreader")}${font("newsreader", "italic")}${font("hanken-grotesk")}
 ${readFileSync(new URL("./print.css", import.meta.url), "utf8")}</style>
 <body><article>${header}
@@ -192,18 +201,18 @@ Clause Six shows a reviewer which fact to verify before accepting a contractor�
 <div class="trace"><div>First prompt<b>${escape(lost.reads[0].text)}</b></div>
 <div>Second prompt<b>${escape(lost.reads[1].text)}</b></div>
 <div>Checked minimum per work<b>INR ${Number(lost.checked).toLocaleString("en-IN")}</b></div></div>
-<p>The first reading cuts the threshold tenfold for the three-work route. The two readings disagree after parsing Indian digit groups, so the desk sends the clause to review.</p>
+<p>The missing zero affects only the three-work option. Of ${readings.length} case fields, all ${offered.length} proposals matched references. This mismatch and ${weak.length} matching pairs below the cutoff went to review.</p>
 </aside>
 <h2>One road, two deadlines, ${dateGap} days apart</h2>
-<p>Both notices require similar work in seven years: one worth 48 lakh, two worth 36 lakh each or three worth 24 lakh each. Clause 5 counts charged client materials and excludes free supplies. Clause 6 adds 7% a year without compounding. It leaves partial years open.</p>
-<p>Krishna Buildspace reports INR 3.98 million for Molvan Approach Road in Surat, finished in 2022.
-For one work at the printed amount, we test 365 dates under whole anniversaries and day proration. Starting in April, as the filing suggests, gives the same conclusions.</p>
+<p>Both notices count similar work in seven years ending the day before submission: one at 48 lakh, two at 36 lakh each or three at 24 lakh each. Clause 5 includes materials the client charges to the contractor. Clause 6 adds 7% a year without compounding. Neither specifies partial years.</p>
+<p>Krishna Buildspace reports INR 3.98 million for Molvan Approach Road, Surat (2022).
+We test all 365 dates by whole anniversaries and daily proration. With a ${link(sources.molvan.url + "#page=27", "March year-end (p. 27)")}, the filing’s three-year reporting window may start in April 2022. Both results hold for Apr–Dec alone.</p>
 <div class="columns dates">
 <div><h3>19 Nov 2025 &nbsp; / &nbsp; Check the date</h3>
 <p>A 19 November 2022 finish clears both ways. From 20 November to 9 December only proration clears. From 10 December both fall short.</p></div>
 <div><h3>31 Jan 2026 &nbsp; / &nbsp; Year suffices</h3>
 <p>Even the latest finish earns three years. Testing INR 5,000 below the rounded figure still gives 39.75 × 1.21 = 48.0975 lakh.</p></div></div>
-<p class="note">Historical amount check only. The filing postdates November and rounds to two decimals. It establishes neither a bid nor certified value, similar scope or eligibility.</p>
+<p class="note">Historical amount check only. The filing postdates November and ${link(sources.molvan.url + "#page=28", "rounds to two decimals (PDF pp. 28–29)")}. It establishes neither a bid nor certified value, similar scope or eligibility.</p>
 <h2>From selected pixels to a review request</h2>
 <div class="columns">
 <div><p>${link(model + "/tree/02bef1fe7f87ee19288aacca852a7314567e3d96", "BharatGen Patram1.5-7B")} (02bef1f), via
@@ -217,17 +226,17 @@ ${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sourc
 </article>
 <article class="results">${header}<main>
 <h1>Which readings <em>slip through?</em></h1>
-<p>Simulated routing. Accuracy = correct, supported / accepted (— if none). Guesses on erased fields count as errors. Manual = review + abstention. Reviewers still approve desk proposals.</p>
+<p>First only accepts each valid first answer. <b>Errors = wrong or unsupported accepts</b> (including guesses on erased fields). Accuracy = supported correct / accepted (— if none). Manual = review + abstention.</p>
 <div class="matrix">
 <div class="reserve"><table><thead><tr><th colspan="2">Native CPU</th><th>First only</th><th colspan="5">Two readings</th><th colspan="2">First-only errors</th></tr>
 <tr><th>Field</th><th>N</th><th>Accept / err.</th><th>Gap</th><th>Accept</th><th>Err.</th><th>Acc.</th><th>Manual</th><th>Ranked</th><th>Random</th></tr></thead>
 <tbody>${rows}</tbody></table></div>
 <p class="note"><b>Gap 0</b> requires normalized agreement. <b>Gap ${minMargin}</b> also requires the top logit to beat the runner-up by at least ${minMargin} on every content token in both readings. The gap is uncalibrated.</p>
-<p class="note"><b>Matched budget.</b> Rank valid first answers by minimum gap, highest first. Match the two-reading accepted count retrospectively. Random gives expected errors for a uniform subset of that size (zero if empty).</p>
-<p class="note"><b>Sampling.</b> Filing fields share rows. People locate Goa dates for detail crops. Across crops uses prompt one per view vs context alone. TableVQA-Bench (paired claims, short numbers) and ChartQA are subsets. Do not pool rows.</p>
+<p class="note"><b>Matched count.</b> Retrospectively keep as many valid first answers as the two readings accepted. Rank by minimum gap, highest first. Random = expected errors for a uniform subset of that size. ${sensitivity()}</p>
+<p class="note">${filing()} ${dates()} TableVQA-Bench and ChartQA subsets. Do not pool.</p>
 </div>
 ${study()}
-<section><h3>Reproduce from the ${link(repository, "repository")} &nbsp; / &nbsp; Node 24.14+</h3>
+<section><h3>Reproduce from the ${link(repository, "repository")} &nbsp; / &nbsp; Node 24.14+ &nbsp; / &nbsp; ${requests.pairs * 2} responses · ${(requests.totalMs / 3600000).toFixed(2)} model hours</h3>
 <p>Offline: ${preview ? `one set, <code>npm run replay -- evidence ${scopes[0]}</code>` : `<code>npm run replay</code> checks hashes and scores all six sets`}. Case: <code>node scripts/check-sources.ts</code>.<br>
 Fresh ${ref("evaluation/README.md", "CPU run")}: <code>npm run evaluate</code> or check one item: <code>npm run evaluate -- --spot work-02-stress stress</code>.</p></section>
 </main>${footer(2, [ref("evaluation/PROTOCOL.md", "Protocol"), ref("evaluation/FOLLOWUP.md", "Follow-up"), ref("evaluation/MATCHED.md", "Matched budget"), ref("evidence/scores.json", "Scores"), ref("scripts/scoring.ts", "Scorer"), link(site + "/review/", "Open desk")])}</article></body></html>`;
@@ -265,24 +274,8 @@ try {
     displayHeaderFooter: false,
     tagged: true,
   });
-  const task = getDocument({ data: new Uint8Array(bytes) });
-  const pdf = await task.promise;
-  if (pdf.numPages !== 2) throw Error(`Expected two pages; got ${pdf.numPages}`);
-  const urls = new Set<string>();
-  for (const n of [1, 2]) {
-    const sheet = await pdf.getPage(n);
-    const { width, height } = sheet.getViewport({ scale: 1 });
-    const text = (await sheet.getTextContent()).items.map((i) => ("str" in i ? i.str : "")).join("");
-    if (
-      Math.abs(width - 595) > 2 ||
-      Math.abs(height - 842) > 2 ||
-      !text.includes(n === 1 ? lost.reads[0].text : "npm run replay")
-    )
-      throw Error(`Invalid dimensions or text on page ${n}`);
-    for (const a of await sheet.getAnnotations()) if (a.url) urls.add(a.url);
-  }
+  const urls = await checkBrief(bytes, tables, preview);
   for (const url of links) if (!urls.has(url)) throw Error(`Missing PDF link: ${url}`);
-  await task.destroy();
   writeFileSync(args[0], bytes);
   console.log(
     `${args[0]}: two A4 pages, ${urls.size} links, ${Object.keys(tables).length} result rows, ${reserve} px reserved; footer clearance ${clearance.join(" / ")} px`,

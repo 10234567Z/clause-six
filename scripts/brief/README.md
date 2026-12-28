@@ -28,6 +28,9 @@ over check orders, assuming perfect checks on the repeated stress works.
 
 The generator embeds local fonts and the app mark. It checks page layout,
 A4 dimensions, page count, extracted text and PDF link annotations before
-writing. It reports space above each footer and checks the table reserve
+writing. The [PDF check](check.ts) compares every printed table row with
+replay. Previews have a distinct title and a visible label on both pages.
+The site export requires the complete final document. The generator also
+reports space above each footer and checks the table reserve
 against the missing rows at the rendered row height. It does not visit
 citation destinations or run the model.
