@@ -5,7 +5,6 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { Tokenizer } from "../reader/browser/tokenizer.ts";
 import { files } from "../reader/browser/weights.ts";
-import { prompts } from "../src/reading/protocol.ts";
 import { privateDirectory, sha, verifyInputs } from "./infer.ts";
 import { frozen, subsets } from "./traces.ts";
 
@@ -15,9 +14,7 @@ if (!run || extra.length || (scope !== "all" && !Object.hasOwn(frozen, scope)))
 const selected = scope === "all" ? subsets : [scope as keyof typeof frozen];
 const entries = selected.flatMap((name) => {
   const items = verifyInputs(privateDirectory(join(run, name)), frozen[name]);
-  return items.flatMap(({ id, task, question }) =>
-    prompts(task, question).map((p, index) => ({ ...p, id, view: index + 1 })),
-  );
+  return items.flatMap(({ id, queries }) => queries.map((p, index) => ({ ...p, id, view: index + 1 })));
 });
 
 const [file] = files;

@@ -3,9 +3,10 @@ import { appendFileSync, readFileSync, realpathSync, writeFileSync } from "node:
 import { dirname, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { prompts, type Task, type Reading } from "../src/reading/protocol.ts";
-import { referenceFile, sha } from "./references.ts";
+import { frozen, promptDigests, referenceFile, sha } from "./references.ts";
 
 export type Item = { id: string; task: Task; image: string; sha256: string; question: string };
+type Prepared = Item & { queries: ReturnType<typeof prompts>; promptHash: string };
 export type Response = Reading & {
   prefixCached: boolean;
   margins: number[];
@@ -37,31 +38,36 @@ export function privateDirectory(dir: string) {
   return output;
 }
 
-export function verifyInputs(root: string, expected?: string) {
+export function verifyInputs(root: string, expected: string) {
   const raw = readFileSync(resolve(root, "inputs.jsonl"), "utf8");
-  if (expected && sha(raw) !== expected) throw Error(`Inputs changed in ${root}`);
+  const scopes = Object.keys(frozen) as (keyof typeof frozen)[];
+  const scope = scopes.find((name) => frozen[name] === expected);
+  if (!scope || sha(raw) !== expected) throw Error(`Inputs changed in ${root}`);
   const inputs = lines<Item>(raw);
   if (!inputs.length || new Set(inputs.map((i) => i.id)).size !== inputs.length)
     throw Error("Bad input IDs");
-  const registers: Partial<Record<"public" | "chart", Record<string, string>>> = {};
-  for (const item of inputs) {
+  const hashes: Record<string, string> | null =
+    scope === "public" || scope === "chart" ? JSON.parse(referenceFile(`${scope}/prompts.json`)) : null;
+  const prepared = inputs.map((item) => {
     const path = resolve(root, item.image);
     if (!path.startsWith(resolve(root) + sep) || sha(readFileSync(path)) !== item.sha256)
       throw Error(`Image mismatch: ${item.id}`);
-    const pair = prompts(item.task, item.question);
-    const scope =
-      item.task === "chart" ? "chart" : ["fact", "number"].includes(item.task) ? "public" : null;
-    if (scope) {
-      const hashes = (registers[scope] ??= JSON.parse(referenceFile(`${scope}/prompts.json`)));
-      if (sha(JSON.stringify(pair)) !== hashes[item.id])
-        throw Error(`Frozen prompt mismatch: ${scope}/${item.id}`);
-    }
+    const queries = prompts(item.task, item.question);
+    const promptHash = sha(JSON.stringify(queries));
+    if (hashes && promptHash !== hashes[item.id])
+      throw Error(`Frozen prompt mismatch: ${scope}/${item.id}`);
+    return { ...item, queries, promptHash };
+  });
+  if (scope !== "public" && scope !== "chart") {
+    const pairs = prepared.map(({ id, promptHash }) => [id, promptHash]);
+    if (sha(JSON.stringify(pairs)) !== promptDigests[scope])
+      throw Error(`Frozen prompt mismatch: ${scope}`);
   }
-  return inputs;
+  return prepared;
 }
 
 /** A new output file for each run. A failed request stops the run; a partial trace cannot be scored. */
-export async function infer(root: string, inputs: Item[], output: string) {
+export async function infer(root: string, inputs: Prepared[], output: string) {
   privateDirectory(dirname(output));
   writeFileSync(output, "", { flag: "wx", mode: 0o600 });
   const child = spawn("sh", [resolve("reader/native/run.sh")], {
@@ -75,7 +81,7 @@ export async function infer(root: string, inputs: Item[], output: string) {
   const next = reader[Symbol.asyncIterator]();
   try {
     for (const [index, item] of inputs.entries()) {
-      const queries = prompts(item.task, item.question);
+      const { queries } = item;
       const results: Response[] = [];
       for (const [view, q] of queries.entries()) {
         const id = `${index}-${view}`;
@@ -110,7 +116,7 @@ export async function infer(root: string, inputs: Item[], output: string) {
         id: item.id,
         task: item.task,
         sha256: item.sha256,
-        promptHash: sha(JSON.stringify(queries)),
+        promptHash: item.promptHash,
         reads: [results[0], results[1]],
       };
       appendFileSync(output, JSON.stringify(row) + "\n");

@@ -26,7 +26,7 @@ Select a region with its heading in a local PDF or image. Transcribe it yourself
 
 Two prompts read the same 378 × 378 RGB selection. Both answers must parse completely and agree after normalization. Full dates and tender terms also require a minimum gap of 2 between the top two token logits. This threshold is uncalibrated. Both readings can repeat an error. **Check the row, digits and units before choosing Use.** Separate [calculation code](src/domain/) tests the supplied alternatives.
 
-Documents and inference stay in the browser. Downloads contact external hosts. Use only permitted records. **Save report** before leaving the tab; the JSON includes filenames, transcriptions and unused readings. Keep it private.
+Documents and inference stay in the browser. Downloads contact external hosts. Use only permitted records. **Save report** before leaving the tab; the JSON includes all tender and work entries, filenames, linked transcriptions and unused readings. Keep it private.
 
 Choose **Check saved report** in the desk to open the read-only checker in another tab. Select the original JSON download to recalculate the decision and inspect its sources. You can also choose the original files to compare SHA-256 hashes locally. For a [fully offline check](docs/review.md#replay-a-saved-report-offline), run `node scripts/check-report.ts REPORT.json` from a matching checkout. The report is unsigned. Verify the selected fields and reviewer assumptions against the records.
 
@@ -72,7 +72,9 @@ node scripts/check-report.ts evidence/browser/november.json
 node scripts/check-report.ts evidence/browser/january.json
 ```
 
-Replay verifies [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader, plus space for temporary builds, datasets and run directories. Check RAM and free disk space separately; `--check` measures neither.
+Replay verifies selected [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. On Linux, `(cd evidence && sha256sum -c SHA256SUMS)` checks every file in the manifest, including the browser reports and independent repeat.
+
+To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader, plus space for temporary builds, datasets and run directories. Check RAM and free disk space separately; `--check` measures neither.
 
 ```sh
 npm run evaluate -- --check                       # host checks only, no downloads

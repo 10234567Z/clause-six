@@ -94,8 +94,10 @@ npm run evaluate -- --spot january-three records
 ```
 
 Choose IDs in the [first responses](../evidence/). A spot check verifies
-the archived file hash and ID before setup or downloads. Unless already prepared,
-even **one** field needs the full model and preparation of its entire set.
+the archived file hash and ID before setup or downloads. Before opening the
+spot output or starting the reader, it checks the prepared field against the
+archived row at the same position: ID, task, image hash and prompt hash.
+Even **one** field needs the full model and preparation of its entire set.
 `records` runs the unscored public case and requires all three issuer PDFs,
 even for the single January question.
 
@@ -137,6 +139,12 @@ about 0.00000137. The second run is a separate check; only the original
 contributes to the scores. A repeat on one host cannot establish equivalence
 across machines.
 
+Check that comparison offline, including the verdict at every threshold:
+
+```sh
+node --test --test-name-pattern='independent spot run' tests/reading/report.test.ts
+```
+
 [The driver](../scripts/evaluate.sh) installs hash-pinned wheels, builds
 `affine.so` and prints a fresh private run directory. It reconstructs and
 checks all selected inputs (six scored sets by default) before fetching or
@@ -145,11 +153,44 @@ the checkpoint and inference. `--prepared` uses the installed runtime,
 cached model and supplied run directory offline.
 
 [Inference](../scripts/benchmark.ts) checks output paths, manifests, image
-bytes and the two public benchmark prompt registers for all applicable sets
-before running them serially. Each item gets two greedy prompts on the same
+bytes and prompt pairs across the entire selection before running sets
+serially. Each item gets two greedy prompts on the same
 378 × 378 RGB view. Only the image prefix can be reused. Labels enter
-scoring separately. Keep the run directory, including images and questions,
-private.
+scoring separately. Keep the run directory and any captured stdout and
+stderr private. Logs can include local paths, field IDs, predictions and
+reference comparisons. Set `umask 077` in the calling shell **before**
+redirecting output; the driver’s own umask takes effect after redirection.
+
+### Check already prepared inputs offline
+
+From the repository root, set `run` to the private run root. These read-only
+checks need only Node, the checkout and the selected inputs. They work while
+a run is in progress and ignore any prediction files:
+
+```sh
+node scripts/spot.ts "$run" all       # 288 scored pairs, or replace all with one scope
+node scripts/spot.ts "$run" records   # 14 separate case pairs, if prepared here
+```
+
+Omit the field ID to stay in verification mode. [Input verification](../scripts/infer.ts)
+checks the full `inputs.jsonl` digest, each image and both generated requests
+per field, including order and token limits. The reader uses those same
+verified requests. The prompt hash is SHA-256 of UTF-8 `JSON.stringify(pair)`.
+
+- `public` and `chart` use their existing per-ID `prompts.json` registers.
+- For the other five scopes, [references.ts](../scripts/references.ts) pins
+  SHA-256 of `JSON.stringify` applied to the ordered list of `[id, promptHash]`
+  pairs. These are additional reproduction checks. The original input
+  manifests already fixed the questions. The `stress`, `holdout`, `filing`
+  and `records` prompt digests were added **after inference** and checked
+  against the archived first responses. The `dates` digest was computed
+  from its frozen inputs and protocol while inference was underway, without
+  reading predictions. None of these five digests was a preregistration.
+
+To compare the actual browser and native token sequences separately, see
+[tokenizer verification](../docs/model.md#compare-tokenizers-without-running-the-model).
+
+### Outputs and rescoring
 
 Each full set gets `predictions.jsonl`. The run root gets `scores.json` for
 all six sets or `<scope>-scores.json` for a single scored set. `records`
@@ -183,8 +224,8 @@ npm run evaluate -- --prepared "$run"
 ```
 
 This imports the installed NumPy, Pillow and tokenizers versions and loads
-`affine.so` before checking the cached model. It then verifies inputs and
-image hashes and runs inference and scoring. A spot check can use the same directory:
+`affine.so` before checking the cached model. It then verifies inputs,
+images and prompts and runs inference and scoring. A spot check can use the same directory:
 `npm run evaluate -- --prepared "$run" --spot work-02-stress stress`.
 For the unscored walkthrough, use `records` on both preparation and inference
 commands. Do not reuse an output name. A complete second run requires a
@@ -275,11 +316,9 @@ python3 -Bs evaluation/dates/prepare.py --out "$run/dates" --supplied "$CLAUSE_S
 node scripts/spot.ts "$run" all
 ```
 
-Without a field ID, `spot.ts` verifies the frozen manifests and image hashes
-and builds all prompt pairs without loading weights. For TableVQA-Bench and
-ChartQA it also checks each pair against the frozen prompt hashes. For one
-set, omit unrelated cache checks and preparation steps and replace `all` with
-its scope.
+The final command runs the [read-only checks](#check-already-prepared-inputs-offline).
+For one set, omit unrelated cache checks and preparation steps and replace
+`all` with its scope.
 
 **Optional: run inference and scoring** with the cached model. For one set,
 append its scope after `"$run"`.

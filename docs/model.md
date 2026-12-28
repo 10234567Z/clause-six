@@ -30,13 +30,15 @@ The native check covers the manifest, licenses, configs, tokenizer and three sha
 
 ### Compare tokenizers without running the model
 
-After [preparing inputs and verifying the model files](../evaluation/README.md#prepare-once-and-run-offline), set `run` to the absolute prepared directory. Keep `PATRAM_DEPS` set if using a nondefault runtime.
+After [preparing inputs](../evaluation/README.md#prepare-once-and-run-offline), set `run` to the absolute private run root outside the checkout. The comparison works offline with Node, `python3`, the installed Python `tokenizers` package and `$HOME/.cache/clause-six-model/tokenizer.json`. Keep `PATRAM_DEPS` set if using a nondefault runtime. The script reads no weight shards and downloads nothing.
 
 ```sh
-node scripts/check-prompts.ts "$run"
+node scripts/check-prompts.ts "$run"          # six scored sets
+node scripts/check-prompts.ts "$run" stress   # or just one prepared scope
+node scripts/check-prompts.ts "$run" records  # separate case, if prepared here
 ```
 
-This checks the prepared set hashes, hashes the pinned tokenizer and compares every token in the two formatted prompts for each question. The native and browser tokenizers matched on all 576 scored prompts and, in a separate run with the `records` scope, all 28 case prompts. The largest sequence including its answer allowance required 95 of the browser’s 197 available positions. This comparison covers tokenization only.
+The script first [checks the manifests, images and prompt hashes](../evaluation/README.md#check-already-prepared-inputs-offline), verifies the tokenizer against the [browser SHA-256 pin](../reader/browser/weights.ts), then compares every token in both formatted prompts for each question. The Python check uses the native chat template; the browser code inserts the delimiters itself. The native and browser tokenizers matched on all 576 scored prompts and, in a separate run with the `records` scope, all 28 case prompts. The largest sequence including its answer allowance required 95 of the browser’s 197 available positions. This comparison covers tokenization only.
 
 ## How far the evidence travels
 

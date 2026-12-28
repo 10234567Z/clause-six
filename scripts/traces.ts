@@ -2,16 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { prompts, type Task } from "../src/reading/protocol.ts";
 import { type RecordRow, type Item, lines, sha } from "./infer.ts";
+import { frozen } from "./references.ts";
 
-export const frozen = {
-  chart: "317291c038f7647c9a44c73926a6db8a8196fadccbeea0c4a8b484c0c24fdc2e",
-  public: "c18859e47046370c4a1edf26beaf2b9930809f8e87b9ed829c8f2f9e34b9cb99",
-  stress: "4f4ab804dbc1452c9d6021d0411f5d9f8b46bede5a92060c0f08c0da4813aab8",
-  records: "d6a1ce1f4b1c2874e62b524310097863745791bd83da232d5c91c755b03eaeec",
-  filing: "69cb2b9b466c9b07cd92702e9da8a44cc9fe0ca4d013846a2dae93ec33c13e3a",
-  holdout: "3dba1a5478a1327a871a96640c55eec31808206e1286393405a7abb2eeddb664",
-  dates: "e65ea72397f334c4c4f80e0d1e957da5a4b7b2bd29dc515e8f590683989c9c1d",
-};
+export { frozen };
 export const subsets = ["stress", "public", "chart", "holdout", "filing", "dates"] as const;
 export type Subset = (typeof subsets)[number];
 
@@ -65,10 +58,15 @@ function possibleLogprob(p: number, gap: number) {
   );
 }
 
-export function trace(row: RecordRow, expected: ReturnType<typeof bind>, previousImage?: string) {
+export function checkIdentity(row: RecordRow, expected: ReturnType<typeof bind>) {
   const { id, task, sha256, promptHash } = expected;
-  if (row.id !== id || row.task !== task || row.sha256 !== sha256 || row.promptHash !== promptHash)
+  if (row?.id !== id || row.task !== task || row.sha256 !== sha256 || row.promptHash !== promptHash)
     throw Error(`Mismatched trace: ${id}`);
+}
+
+export function trace(row: RecordRow, expected: ReturnType<typeof bind>, previousImage?: string) {
+  checkIdentity(row, expected);
+  const { id, task, sha256 } = expected;
   if (!Array.isArray(row.reads) || row.reads.length !== 2) throw Error(`Missing view: ${id}`);
   // The task fixes both token budgets, regardless of the text of the question.
   const budgets = prompts(task as Task, "Check").map((q) => q.max_tokens);
