@@ -27,6 +27,28 @@ for (const route of ["./", "case/", "review/", "report/", "evaluation/"]) {
 test.describe("narrow touch screen", () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
 
+  test("the open menu closes when focus or a tap moves into the review", async ({ page }) => {
+    await page.goto("review/?file=january");
+    const menu = page.getByRole("button", { name: "Menu" });
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const checker = page.getByRole("link", { name: "Check saved report" });
+    await expect(checker).toBeVisible();
+    await menu.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(nav.getByRole("link", { name: "Case study" })).toBeFocused();
+    await nav.getByRole("link", { name: "GitHub" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(checker).toBeFocused();
+    await expect(nav).toBeHidden();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await checker.click({ trial: true });
+
+    await menu.tap();
+    await expect(nav).toBeVisible();
+    await page.touchscreen.tap(18, 690);
+    await expect(nav).toBeHidden();
+  });
+
   test("touch scroll leaves the crop alone until Select, and setup remains accessible", async ({
     page,
     context,

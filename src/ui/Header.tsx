@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import type { Notice } from "../records/case";
 import { ArrowUpRight, Menu, X } from "lucide-react";
@@ -58,8 +58,24 @@ export function Brand() {
 export function Header() {
   const path = usePathname();
   const [open, show] = useState(false);
+  const mast = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    // The mobile menu overlays the page. Release it when a keyboard user
+    // leaves the header or someone taps elsewhere, including plain text.
+    function outside(event: Event) {
+      if (event.target instanceof Node && !mast.current?.contains(event.target)) show(false);
+    }
+    document.addEventListener("focusin", outside);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, [open]);
   return (
     <header
+      ref={mast}
       className="mast"
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
