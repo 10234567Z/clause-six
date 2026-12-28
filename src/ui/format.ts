@@ -28,3 +28,9 @@ export function prettySeconds(seconds: number) {
     ? `${seconds.toFixed(1)} s`
     : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
 }
+
+// Format decimal ties consistently: 23/40 = 0.575 expected errors displays as 0.58.
+const expected = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export function expectedErrors(value?: number | null) {
+  return value == null ? "—" : expected.format(value);
+}

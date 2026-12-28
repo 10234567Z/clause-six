@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { Summary, TableId } from "../../../scripts/analysis";
 import { assess } from "@/reading/protocol";
-import { prettySeconds } from "@/ui/format";
+import { expectedErrors, prettySeconds } from "@/ui/format";
 import { repository } from "@/site";
 import { catalog, issuerLink, percent, rule } from "./catalog";
 import s from "./explorer.module.css";
@@ -333,7 +333,7 @@ function Comparison({
                   <td>{row.abstain}</td>
                   <td>{percent(row.manualShare)}</td>
                   <td>{budget?.rankedErrors ?? "—"}</td>
-                  <td>{budget?.randomErrors?.toFixed(2) ?? "—"}</td>
+                  <td>{expectedErrors(budget?.randomErrors)}</td>
                 </tr>
               );
             })}

@@ -147,6 +147,7 @@ function Clipping({ report }: { report: Report }) {
 
 export function CropComparison({ comparisons }: { comparisons: ReturnType<typeof pairedRows> }) {
   const deskRule = fieldGap("date");
+  const current = comparisons.find(({ gate }) => gate === deskRule)!;
   return (
     <details>
       <summary>How much does the crop matter? · Goa</summary>
@@ -156,6 +157,26 @@ export function CropComparison({ comparisons }: { comparisons: ReturnType<typeof
         scan. The close-up gives an extra location clue but can lose the heading. The test starts after
         selection and excludes page search.
       </p>
+      <p>
+        <strong>The paragraph kept more dates.</strong> At the desk cutoff the paragraph accepted{" "}
+        {current.before.accepted} dates and the close-up accepted {current.after.accepted}. The close-up
+        gained {current.gained.length} correct automatic answers and lost {current.lost.length}. Both
+        views sent page 30 for review, for different reasons.
+      </p>
+      <p>
+        On page 30 the <a href="#answer/dateContext/direct/goa-30-context">first paragraph answer</a>{" "}
+        matched the inspection date, 25 July 2024. The printed completion date was 20 May. On the{" "}
+        <a href="#answer/dateDetail/2/goa-30-detail">close-up</a> both prompts got it right but fell
+        below the cutoff. Compare the <a href="#answer/dateAcross/2/goa-30">two first answers</a> with
+        the original scan.
+      </p>
+      <noscript>
+        <p>
+          The interactive answer links require JavaScript. Read the{" "}
+          <a href={`${repository}/blob/main/${predictions}#L57-L58`}>four page 30 responses</a> or open
+          any rule’s changes below.
+        </p>
+      </noscript>
       <p>
         Each rule runs separately on each view. Direct uses the first prompt. Agreement requires both
         prompts to agree on the same crop. Gap rules also require every answer token to meet the
@@ -265,10 +286,10 @@ function Ranking({ report }: { report: Report }) {
     <details>
       <summary>Does the choice of ranking score matter?</summary>
       <p>
-        We tried another way to rank first answers after seeing results. For each sample, keep the same
-        number of answers as agreement alone. Compare the planned minimum token gap with the average log
-        probability of the answer tokens. Higher scores come first. Both rankings use one prompt;
-        agreement requires two readings.
+        We tried another way to rank first answers after seeing five sets, before reading the Goa
+        answers. For each sample, keep the same number of answers as agreement alone. Compare the
+        planned minimum token gap with the average log probability of the answer tokens. Higher scores
+        come first. Both rankings use one prompt; agreement requires two readings.
       </p>
       <div className={s.scroll} tabIndex={0} role="region" aria-label="First-answer ranking">
         <table>

@@ -7,17 +7,24 @@ build, browser or `npm ci`.
 ## Replay saved answers offline
 
 ```sh
+npm run replay                         # all six sets, including the 368 decisions
 npm run replay -- evidence public      # both TableVQA-Bench tasks
 npm run replay -- evidence chart       # ChartQA and question types
 npm run replay -- evidence stress      # one set, including the decision study
 npm run replay -- evidence holdout     # 32 different synthetic works
 npm run replay -- evidence filing      # amounts and years, also jointly by row
+npm run replay -- evidence dates       # paired Goa selections and both first answers
 node scripts/check-sources.ts          # separate, unscored case
 ```
 
-The [archive manifest](../evidence/SHA256SUMS) lists the available sets.
-Until all six scored sets are archived, use one of the scoped commands above.
-`npm run replay` requires a complete six-set archive.
+The [archive manifest](../evidence/SHA256SUMS) covers all six scored sets.
+The first runs recorded 576 responses on 288 image–question pairs on a
+Ryzen 7 2700X with six Linux CPU threads. Model requests took 29,559.751 seconds
+in total (about 8 h 13 min): 24,495.160 for first prompts and 5,064.591 for
+second prompts. All second prompts and 48 first prompts reused an image prefix.
+Count each request once. The paired views, joint filing rows, threshold sweeps
+and downstream decisions reuse these same responses. Setup, scoring and
+reviewer time are excluded. Machine load varied.
 
 [The scorer](../scripts/score.ts) takes `[root] [scope]`. Use the literal `evidence`
 for published replay. It needs `evidence/<scope>/predictions.jsonl` for each
@@ -44,6 +51,20 @@ To independently test decoding, use a fresh run or `--spot` below.
 The [Molvan and Tarapur walkthrough](records/README.md) checks 14 fields on
 seven crops. Its three original PDFs and the held-out Molvan row are covered
 there. `records` is outside `all`.
+
+### What changed with the crop?
+
+On the [same 40 Goa certificates](dates/README.md#results--40-paired-records),
+the full-date rule kept 23 paragraph answers (42.5% manual) and 16 close-ups
+(60% manual). The latter gained three correct automatic answers and lost ten.
+Requiring the two first answers to agree at the same gap of 2 kept 15
+(62.5% manual). None of these selections or the matched rankings had an error.
+On [page 30](../evidence/dates/predictions.jsonl#L57-L58), the first paragraph
+answer matched the inspection date instead of completion. The close-up
+recovered the printed date twice, below the cutoff. The person selecting
+the close-up supplied the location. Neither view tests finding a date on a page.
+See [run provenance](dates/README.md#run-provenance) for the duplicate launch
+rejected after scoring.
 
 ### Ranking sensitivity
 
@@ -106,7 +127,8 @@ unseen work. No staff time was measured.
 
 ## Run Patram on CPU
 
-Use x86-64 Linux with AVX2 and FMA, glibc ≥2.28, standard GIL CPython 3.14
+Keep a dedicated checkout unchanged until scoring finishes. Use x86-64 Linux
+with AVX2 and FMA, glibc ≥2.28, standard GIL CPython 3.14
 as `python3`, `sh`, `curl`, `grep` and GNU coreutils (including `sha256sum`,
 `mktemp` and `realpath -m/-e`). The pinned Zig wheel includes C headers. Allow about
 5 GB for the [native reader](../reader/README-native.md) plus space for

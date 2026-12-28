@@ -17,7 +17,7 @@ The presets load checked figures immediately. You can do this without downloadin
 3. Return to **Completed work → Completion date or year**. Enter `10-12-2022` and choose **View result**. Both methods fall short at the printed amount. These dates are hypothetical.
 4. Use **Open public file → BARC Tarapur · 31 Jan 2026** and confirm clearing the edits. Every completion day in 2022 now clears the one-work minimum under both methods. Open **Show calculations** to check the arithmetic.
 
-Check [the filing](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf#page=238) (PDF p. 238, row 4) against the [November](https://www.barc.gov.in/tenders/tender335.pdf) and [January](https://www.barc.gov.in/tenders/tender13.pdf) notices (pp. 2–3). Both allow one work at ₹48 lakh, two at ₹36 lakh **each**, or three at ₹24 lakh **each**, within seven years. Because the filing rounds to two decimal places in millions, the desk separately tests whether a ₹5,000 difference could reverse a settled result.
+Check [the filing](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf#page=238) (PDF p. 238, row 4) against the [November](https://www.barc.gov.in/tenders/tender335.pdf) and [January](https://www.barc.gov.in/tenders/tender13.pdf) notices (pp. 2–3). Both allow one work at ₹48 lakh, two at ₹36 lakh **each**, or three at ₹24 lakh **each**, within seven years. The filing [describes rounding to two decimals](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf#page=29). The desk tests ±₹5,000 as a separate sensitivity check. The exact amount and rounding convention for ties are unknown.
 
 **Scope:** These are separate notices with different work descriptions. This retrospective comparison assumes Molvan counts. The filing is dated 30 December 2025, after the November deadline. It establishes neither a bid nor a certified gross value. Verify the bidder, work similarity, certificates, distinct contracts and amendments separately. The desk checks only the amount test. It asks for review when plausible inputs change the outcome and abstains when evidence is insufficient. [Reviewer guide and report format](docs/review.md)
 
@@ -47,6 +47,9 @@ Each [`*ById` entry](evidence/scores.json#L227-L249) records the raw answers, ru
 | [Synthetic · new works](evaluation/holdout/README.md)  |    30/32 (5) |         24/32 (1) |        0/32 (—) |
 | [Filing · ₹ million](evaluation/filing/README.md)      |    22/22 (0) |         22/22 (0) |       22/22 (0) |
 | [Filing · year](evaluation/filing/README.md)           |    22/22 (0) |         22/22 (0) |       22/22 (0) |
+| [Goa · paragraph](evaluation/dates/README.md)          |    40/40 (1) |         37/40 (0) |       23/40 (0) |
+| [Goa · close-up](evaluation/dates/README.md)           |    36/40 (0) |         33/40 (0) |       16/40 (0) |
+| [Goa · across crops](evaluation/dates/README.md)       |    40/40 (1) |         35/40 (0) |       15/40 (0) |
 | [TableVQA-Bench claims](evaluation/public/README.md)   |   52/52 (15) |        46/52 (14) |        2/52 (0) |
 | [TableVQA-Bench integers](evaluation/public/README.md) |    18/20 (9) |         12/20 (3) |        3/20 (0) |
 | [ChartQA integers](evaluation/chart/README.md)         |    25/28 (8) |         22/28 (7) |        6/28 (0) |
@@ -57,9 +60,11 @@ On **32 new works**, the first prompt got **25/30 accepted amounts right (83.3%)
 
 On all **22 other completed projects** in the Krishna Buildspace filing, the first prompt got both the printed amount and year right on every row. Agreement preserved all 22 pairs and added 718.440 model seconds. The supplied crops show just two cells and their headings, all from one layout. The test excludes Molvan and does not measure finding a row.
 
+On **40 Goa completion records**, the first paragraph answer on [page 30](https://10234567z.github.io/clause-six/evaluation/#answer/dateAcross/2/goa-30) matched inspection (25 July) instead of completion (20 May). The close-up corrected this, but both prompts fell below the full-date cutoff. Across all 40, the close-up gained three correct automatic dates and lost ten at gap 2. Manual share rose from 42.5% to 60%. The across-crop test compares the first prompt on each view against the paragraph alone (62.5% manual at gap 2). Matched rankings also made zero errors at those counts. All three rows reuse one bundle; a person located the close-ups.
+
 On table claims, agreement made **14 errors versus 10** for the same ranking at 46 accepted. The stricter rule caught [a shared error](https://10234567z.github.io/clause-six/evaluation/#answer/fact/2/fact-000) but sent 50 of 52 claims to a person. Both accepts were true claims; [all 29 false claims](evaluation/public/README.md) needed review. On ChartQA, the stricter rule and single-prompt ranking each made zero errors at six accepts. These [comparisons](evaluation/MATCHED.md) match manual counts; agreement needs a second prompt.
 
-**Two limits on interpretation.** [Ranking by mean token log probability](evaluation/README.md#ranking-sensitivity) matched agreement’s error counts on development, holdout and ChartQA at the same acceptance counts. We checked this after seeing the results. And on the [synthetic holdout](evaluation/holdout/README.md), a rule based only on the order and last digits of four perfectly transcribed numbers identifies 29 of 30 visible targets without reading a heading. We don’t know whether Patram used this shortcut.
+**Two limits on interpretation.** [Ranking by mean token log probability](evaluation/README.md#ranking-sensitivity) matched the error counts of agreement **without the gap cutoff** on development, holdout and ChartQA at the same acceptance counts. We checked this after seeing those results. On the [synthetic holdout](evaluation/holdout/README.md), a rule based only on the order and last digits of four perfectly transcribed numbers identifies 29 of 30 visible targets without reading a heading. We don’t know whether Patram used this shortcut.
 
 **Separate, unscored public case.** On [14 fields from the filing and notices](evaluation/records/README.md#recorded-findings), the native reader proposed eight values. All eight matched the checked references. Six thresholds went to review: five matching pairs fell below the cutoff, and one pair disagreed by a factor of ten.
 
@@ -72,18 +77,14 @@ In two separate worker tests on a prepared PNG of that row, the same answers too
 From the repository root with Node.js ≥24.14.0 (`.nvmrc` selects 26), **replay offline** without installing packages, fetching images or loading weights:
 
 ```sh
-npm run replay -- evidence stress
-npm run replay -- evidence holdout
-npm run replay -- evidence filing
-npm run replay -- evidence public
-npm run replay -- evidence chart
+npm run replay
 node scripts/check-sources.ts
 node --test tests/browser/recorded.test.ts
 node scripts/check-report.ts evidence/browser/november.json
 node scripts/check-report.ts evidence/browser/january.json
 ```
 
-Replay verifies selected [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. On Linux, `(cd evidence && sha256sum -c SHA256SUMS)` checks every file in the manifest, including the browser reports and independent repeat.
+Replay verifies the six [archived response files](evidence/SHA256SUMS) and recomputes scores from labels. For a single set use, for example, `npm run replay -- evidence dates`. The 576 responses on 288 image–question pairs took 29,559.751 model seconds (about 8 h 13 min) on a Ryzen 7 2700X with six threads. This excludes setup, scoring and reviewer time. The [Goa run note](evaluation/dates/README.md#run-provenance) explains a duplicate launch blocked after scoring. On Linux, `(cd evidence && sha256sum -c SHA256SUMS)` checks every file in the manifest, including the browser reports and independent repeat.
 
 To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader, plus space for temporary builds, datasets and run directories. Check RAM and free disk space separately; `--check` measures neither.
 

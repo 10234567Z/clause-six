@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Script } from "node:vm";
 import { checkFilm, checkPoster } from "./check-film.mjs";
+import { replay } from "./analysis.ts";
 import { parseFilmVtt } from "../src/app/demo/film.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -125,6 +126,13 @@ for (const entry of readdirSync(out, { recursive: true, withFileTypes: true })) 
 for (const file of [...required, ...runtime.keys()]) {
   if (!files.has(file)) errors.add(`Missing required file: ${file}`);
 }
+// The explorer mounts one answer at a time. Check every linked fragment
+// against the recomputed fields and rules for that exact table.
+const { tables } = replay();
+const answers = new Set();
+for (const [id, { examples, scores }] of Object.entries(tables))
+  for (const { gate } of scores)
+    for (const field of examples) answers.add(`#answer/${id}/${gate}/${encodeURIComponent(field.id)}`);
 if (required.has("demo/index.html") && !errors.size) {
   for (const file of [
     "film/clause-six.mp4",
@@ -151,6 +159,8 @@ function checkLink(from, raw) {
     const file = path.slice(base.pathname.length) + (path.endsWith("/") ? "index.html" : "");
     if (!files.has(file)) {
       if (!required.has(file)) errors.add(`${from}: missing target ${raw}`);
+    } else if (file === "evaluation/index.html" && url.hash.startsWith("#answer/")) {
+      if (!answers.has(url.hash)) errors.add(`${from}: missing answer ${raw}`);
     } else if (url.hash && ids.has(file) && !ids.get(file).has(decodeURIComponent(url.hash.slice(1)))) {
       errors.add(`${from}: missing anchor ${raw}`);
     }

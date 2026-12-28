@@ -6,10 +6,8 @@ import { inputsFor, publishedRows, subsets } from "../../scripts/traces.ts";
 test("reproduction counts the recorded requests once and separates both prompt times", async ({
   page,
 }) => {
-  const manifest = await readFile("evidence/SHA256SUMS", "utf8");
-  const rows = subsets
-    .filter((scope) => manifest.includes(`  ${scope}/predictions.jsonl\n`))
-    .flatMap((scope) => publishedRows(scope));
+  const rows = subsets.flatMap((scope) => publishedRows(scope));
+  expect(rows).toHaveLength(288);
   const first = rows.reduce((sum, row) => sum + row.reads[0].seconds, 0);
   const second = rows.reduce((sum, row) => sum + row.reads[1].seconds, 0);
   const cached = rows.filter((row) => row.reads[0].prefixCached).length;
@@ -17,6 +15,7 @@ test("reproduction counts the recorded requests once and separates both prompt t
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("evaluation/#reproduce");
   const method = page.locator("#reproduce");
+  await expect(method.locator("code").first()).toHaveText("npm run replay");
   await expect(method).toContainText(
     `${rows.length * 2} responses to ${rows.length} image–question pairs`,
   );

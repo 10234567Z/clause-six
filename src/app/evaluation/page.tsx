@@ -1,8 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, FileCode2 } from "lucide-react";
 import { replay } from "../../../scripts/analysis";
-import { inputsFor, publishedLocations, subsets } from "../../../scripts/traces";
+import { inputsFor, publishedLocations } from "../../../scripts/traces";
 import { sha } from "../../../scripts/infer";
 import { repository } from "@/site";
 import { ReviewLink } from "@/ui/Header";
@@ -104,10 +104,10 @@ function Method({ requests }: { requests: Requests }) {
           <FileCode2 size={21} /> From the repository root
         </h3>
         <p>
-          Replay the saved responses offline with Node.js 24.14 or newer. The scorer checks the saved
-          trace and recomputes results from the labels.
+          Replay all six sets offline with Node.js 24.14 or newer. The scorer checks the saved responses
+          and recomputes results from the labels. No installation or model needed.
         </p>
-        <code>npm run replay -- evidence stress</code>
+        <code>npm run replay</code>
         <p>
           Run the model on the original inputs. This downloads weights and data. Allow hours on x86-64
           Linux with AVX2, FMA and Python 3.14.
@@ -137,11 +137,11 @@ function Method({ requests }: { requests: Requests }) {
 }
 
 export default function EvaluationPage() {
-  const report = replay(subsets.filter((scope) => existsSync(`evidence/${scope}/predictions.jsonl`)));
+  const report = replay();
   const { tables, extra } = report;
-  const sets: FieldSet[] = order.flatMap((id) => {
+  const sets: FieldSet[] = order.map((id) => {
     const values = tables[id];
-    if (!values) return [];
+    if (!values) throw Error(`Missing field results: ${id}`);
     const { title, description, study } = catalog[id];
     const rows = publishedLocations(study);
     const anchors = values.examples.map(({ id: key }) => {
@@ -150,7 +150,7 @@ export default function EvaluationPage() {
         throw Error(`Could not locate raw answers for ${key}`);
       return `#L${rows[first].line}${id === "dateAcross" ? `-L${rows[first + 1].line}` : ""}`;
     });
-    return [{ id, title, description, anchors, ...values }];
+    return { id, title, description, anchors, ...values };
   });
   return (
     <div className={`wrap ${s.page}`}>

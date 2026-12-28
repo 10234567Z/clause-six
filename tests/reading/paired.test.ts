@@ -78,7 +78,12 @@ test("paired Goa results keep all seven gates, zero-coverage rows and physical l
 
 test("render paired raw links only when dates are included", () => {
   const report = replay(["stress", "public", "chart", "holdout", "filing"]);
-  assert.doesNotMatch(renderToStaticMarkup(createElement(Groups, { report })), /Goa/);
+  const partial = renderToStaticMarkup(createElement(Groups, { report }));
+  assert.doesNotMatch(partial, /How much does the crop matter|evidence\/dates|#answer\/date/);
+  const complete = renderToStaticMarkup(createElement(Groups, { report: replay() }));
+  assert.match(complete, /How much does the crop matter/);
+  assert.match(complete, /#answer\/dateAcross\/2\/goa-30/);
+  assert.match(complete, /evidence\/dates\/predictions\.jsonl#L57/);
   const comparisons = fixture().compare();
   const html = renderToStaticMarkup(createElement(CropComparison, { comparisons }));
   assert.equal(html.match(/<table>/g)?.length, 7);
