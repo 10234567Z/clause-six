@@ -8,11 +8,14 @@ import math
 import mmap
 import os
 from pathlib import Path
+import platform
 import sys
 import time
 
 import numpy as np
+import PIL
 from PIL import Image, ImageOps
+import tokenizers
 from tokenizers import Tokenizer
 
 from fetch import DEFAULT, SHARDS
@@ -42,7 +45,8 @@ class Weights:
                     self.data[key] = a
         self.threads = int(os.environ["OPENBLAS_NUM_THREADS"])
         self.pool = ThreadPoolExecutor(self.threads)
-        self.kernel = ctypes.CDLL(str(Path(os.environ["PYTHONPATH"]) / "affine.so")).affine
+        self.affine_path = Path(os.environ["PYTHONPATH"]) / "affine.so"
+        self.kernel = ctypes.CDLL(str(self.affine_path)).affine
         self.kernel.argtypes = [ctypes.c_void_p] * 5 + [ctypes.c_int] * 3
         self.kernel.restype = None
         self.scratch = np.empty(4096 * 11008, np.float32)
@@ -287,12 +291,35 @@ class Reader:
         return answer
 
 
+def log_environment(weights):
+    cpu = digest = None
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as info:
+            for line in info:
+                key, _, value = line.partition(":")
+                if key.strip() == "model name" and value.strip():
+                    cpu = value.strip()
+                    break
+    except OSError:
+        pass
+    try:
+        digest = hashlib.sha256(weights.affine_path.read_bytes()).hexdigest()
+    except OSError:
+        pass
+    record = dict(event="reader_environment", threads=weights.threads,
+                  python=platform.python_version(), platform=platform.system(),
+                  arch=platform.machine(), cpu_model=cpu, numpy=np.__version__,
+                  pillow=PIL.__version__, tokenizers=tokenizers.__version__, affine_sha256=digest)
+    print(json.dumps(record, separators=(",", ":")), file=sys.stderr, flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=Path, default=DEFAULT)
     parser.add_argument("--resize", type=int, default=0, help="optional input long-side cap before 378px view")
     args = parser.parse_args()
     reader = Reader(args.model, args.resize)
+    log_environment(reader.w)
     for line in sys.stdin.buffer:
         request_id = None
         try:

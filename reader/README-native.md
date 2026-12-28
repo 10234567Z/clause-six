@@ -43,6 +43,13 @@ plus generation is capped at 512 tokens. Images are capped at 20 MP.
 Treat paths as trusted service inputs: never expose arbitrary server paths
 to a client. Serve one worker at a time on an 8 GB system.
 
+On startup the worker emits a single `reader_environment` JSON line on
+**stderr**. It records the configured threads, OS, architecture, CPU model,
+Python and package versions, and SHA-256 of `affine.so`. Missing CPU model
+or helper digest fields are `null`. Save stderr with new runs when comparing
+machines. The archived predictions predate this logging and do not include
+a per-run environment record.
+
 Set `"confidence":true` on a request to also return `token_margins`
 (top logit minus runner-up), `token_logprobs` (natural log probability
 of the greedy token), `min_margin`, `mean_logprob`, and `prefix_cached`.
@@ -103,6 +110,13 @@ ziglang-0.14.1-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1
 ```
 
 ## Test
+
+After setup, test the startup record and its missing-metadata fallback
+without loading the checkpoint:
+
+```sh
+PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}" python3 -Bs reader/native/test_environment.py
+```
 
 With DejaVu Sans Bold installed at the Ubuntu default path:
 
