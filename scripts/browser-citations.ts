@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import november from "../evidence/browser/november.json" with { type: "json" };
 import { deskValue, isWork, questions, type Field } from "../src/desk/draft.ts";
 import type { packet } from "../src/desk/evidence.ts";
 import { citationScale, type RecordId } from "../src/records/regions.ts";
@@ -62,6 +63,7 @@ async function report(page: Page, checkFiles = false): Promise<Report> {
         await checker.goto(new URL("report/", base).href, { waitUntil: "networkidle" });
         await checker.locator("#saved-report").setInputFiles(path);
         await expect(checker.getByText("Report is consistent")).toBeVisible();
+        await expect(checker.locator("#model-input-check")).toHaveCount(0);
         await expect(checker.locator("#result")).toHaveAttribute("data-status", "accept");
         await expect(checker.locator('[id^="observation-"]')).toHaveCount(14);
         await expect(checker.getByLabel("Recorded field").locator("option")).toHaveCount(8);
@@ -71,6 +73,7 @@ async function report(page: Page, checkFiles = false): Promise<Report> {
         await expect(checker.getByText("1 of 3 originals matched")).toBeVisible();
         await input.setInputFiles(order.map(pdf));
         await expect(checker.getByText("3 of 3 originals matched")).toBeVisible();
+        await expect(checker.locator("#model-input-check")).toHaveCount(0);
         await expect(checker.getByRole("main").getByRole("alert")).toHaveCount(0);
         await checker.getByRole("link", { name: "Checked · 1", exact: true }).click();
         await expect(checker.locator("#observation-1")).toHaveJSProperty("open", true);
@@ -86,6 +89,133 @@ async function report(page: Page, checkFiles = false): Promise<Report> {
   } finally {
     await file.delete();
   }
+}
+
+async function publicInputs(page: Page) {
+  await page.goto(new URL("report/", base).href, { waitUntil: "networkidle" });
+  const files = page.locator("#report-originals");
+  const matches = page.getByRole("status").filter({ hasText: "of 2 originals matched" });
+  const check = page.locator("#model-input-check");
+  const rebuild = check.getByRole("button", { name: "Rebuild Patram input" });
+  const canvas = check.locator("canvas");
+  const verified = check.getByRole("status").filter({ hasText: "Model input matches" });
+  for (const [notice, date] of [
+    ["november", "19 Nov 2025"],
+    ["january", "31 Jan 2026"],
+  ] as const) {
+    await page.getByRole("button", { name: date, exact: true }).click();
+    await expect(matches).toHaveText("0 of 2 originals matched");
+    await expect(rebuild).toBeDisabled();
+    await expect(canvas).toHaveCount(0);
+    await expect(verified).toHaveCount(0);
+
+    await files.setInputFiles(pdf(notice));
+    await expect(matches).toHaveText("1 of 2 originals matched");
+    await expect(rebuild).toBeDisabled();
+    await files.setInputFiles([pdf("molvan"), pdf(notice)]);
+    await expect(matches).toHaveText("2 of 2 originals matched", { timeout: 30000 });
+    await expect(rebuild).toBeEnabled();
+    await expect(canvas).toHaveCount(0);
+    await expect(verified).toHaveCount(0);
+    await rebuild.click();
+    await expect(verified).toBeVisible({ timeout: 30000 });
+    await expect(matches).toHaveText("2 of 2 originals matched");
+    await expect(canvas).toBeVisible();
+    await expect(canvas).toHaveJSProperty("width", 378);
+    await expect(canvas).toHaveJSProperty("height", 378);
+    // Read back the displayed pixels independently. Only the digest leaves the tab.
+    const digest = await canvas.evaluate(async (c: HTMLCanvasElement) => {
+      const ctx = c.getContext("2d");
+      if (!ctx) throw Error("Missing input canvas context");
+      const { data } = ctx.getImageData(0, 0, c.width, c.height);
+      const rgb = new Uint8Array(c.width * c.height * 3);
+      for (let i = 0, j = 0; i < data.length; i += 4) {
+        if (data[i + 3] !== 255) throw Error("Expected opaque model input");
+        rgb[j++] = data[i];
+        rgb[j++] = data[i + 1];
+        rgb[j++] = data[i + 2];
+      }
+      const hash = await crypto.subtle.digest("SHA-256", rgb);
+      return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    });
+    assert.equal(digest, november.observations[0].rgbSha256, `${notice}: displayed model input`);
+  }
+  console.log("Verified the displayed Patram input against the saved RGB hash for both public runs.");
+
+  // Test a file changing between the initial match (sliced reads) and the
+  // full recheck. Modify only the test tab's temporary copy, never the file.
+  const hide = check.getByRole("button", { name: "Hide input" });
+  const status = check.getByRole("status");
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function () {
+      File.prototype.arrayBuffer = read;
+      const bytes = await read.call(this);
+      new Uint8Array(bytes)[0] ^= 1;
+      return bytes;
+    };
+  });
+  await files.setInputFiles(pdf("molvan"));
+  await expect(status).toContainText("Couldn’t rebuild", { timeout: 30000 });
+  await expect(canvas).toBeHidden();
+  assert(
+    await canvas.evaluate((c: HTMLCanvasElement) =>
+      c
+        .getContext("2d")!
+        .getImageData(0, 0, c.width, c.height)
+        .data.every((byte) => byte === 0),
+    ),
+    "A failed rebuild retained the earlier pixels",
+  );
+  await hide.click();
+  await expect(canvas).toHaveCount(0);
+  await expect(matches).toHaveText("2 of 2 originals matched");
+
+  // Simulate a renderer differing at a single corner pixel. Both hashes
+  // should be available for comparison, without undoing the PDF match.
+  await page.evaluate(([width, height]) => {
+    const proto = CanvasRenderingContext2D.prototype;
+    const read = proto.getImageData;
+    proto.getImageData = function (...args) {
+      const result = read.call(this, ...args);
+      if (result.width === width && result.height === height) {
+        proto.getImageData = read;
+        result.data[0] = 0;
+      }
+      return result;
+    };
+  }, records.molvan.regions[0].frame);
+  await rebuild.click();
+  await expect(status).toContainText("Model input differs", { timeout: 30000 });
+  await expect(matches).toHaveText("2 of 2 originals matched");
+  await expect(canvas).toBeVisible();
+  const hashes = await check.locator("code").allTextContents();
+  assert.equal(hashes.length, 2);
+  assert.equal(hashes[1], november.observations[0].rgbSha256);
+  assert.notEqual(hashes[0], hashes[1]);
+  await hide.click();
+
+  // Hold the full file read until a different report has replaced the panel.
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function () {
+      File.prototype.arrayBuffer = read;
+      const data = await read.call(this);
+      document.body.dataset.waiting = "yes";
+      await new Promise((resolve) => window.addEventListener("resume-read", resolve, { once: true }));
+      return data;
+    };
+  });
+  await rebuild.click();
+  await expect(page.locator("body")).toHaveAttribute("data-waiting", "yes", { timeout: 30000 });
+  await expect(status).toContainText("Rendering page 238");
+  await page.getByRole("button", { name: "19 Nov 2025", exact: true }).click();
+  await expect(matches).toHaveText("0 of 2 originals matched");
+  await page.evaluate(() => window.dispatchEvent(new Event("resume-read")));
+  await expect(rebuild).toBeDisabled();
+  await expect(canvas).toHaveCount(0);
+  await expect(status).toHaveCount(0);
+  console.log("Verified changed file, differing pixels and cancellation during a report switch.");
 }
 
 async function review(page: Page) {
@@ -305,6 +435,9 @@ try {
   const page = await context.newPage();
   await page.goto(new URL("review/", base).href, { waitUntil: "networkidle" });
   await review(page);
+  // The desk deliberately protects unconfirmed downloads on navigation.
+  await publicInputs(await context.newPage());
+  await context.unrouteAll({ behavior: "wait" });
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

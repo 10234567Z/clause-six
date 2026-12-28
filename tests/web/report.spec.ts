@@ -152,6 +152,10 @@ test("both public reports recalculate offline and download the exact saved desk 
     await expect(page.locator("#result summary")).toContainText("730 combinations");
     await expect(page.getByText("730 combinations", { exact: true })).toBeVisible();
     await expect(page.getByText("0 of 2 originals matched")).toBeVisible();
+    const check = page.locator("#model-input-check");
+    await expect(check.getByRole("button", { name: "Rebuild Patram input" })).toBeDisabled();
+    await expect(check.locator("canvas")).toHaveCount(0);
+    await expect(check.getByRole("link")).toHaveAttribute("href", /sebi\.gov\.in\/.*\.pdf#page=238$/);
     for (const [id, value, time] of [
       [1, "₹39,80,000", "16m 20s"],
       [2, "2022", "7m 9s"],
@@ -174,11 +178,13 @@ test("both public reports recalculate offline and download the exact saved desk 
     await expect(page.getByText("7m 9s on device · Image context reused")).toBeVisible();
     await expect(page.getByText("16m 20s on device · Fresh image context")).toBeVisible();
     await expect(runs).toBeHidden();
+    await expect(check).toBeHidden();
     await page.emulateMedia({ media: "screen" });
   }
   await page.locator("#saved-report").setInputFiles("evidence/browser/november.json");
   await expect(page.locator("#result")).toHaveAttribute("data-status", "review");
   await expect(runs).toHaveCount(0);
+  await expect(page.locator("#model-input-check")).toHaveCount(0);
   await expect(page.getByText("Download public report (JSON)")).toHaveCount(0);
   await page.getByRole("button", { name: "Clear report" }).click();
   await expect(runs).toBeVisible();

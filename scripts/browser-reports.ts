@@ -17,7 +17,20 @@ export function browserReports() {
     const text = bytes.toString("utf8");
     const { draft, observations } = replayReport(text);
     if (draft.notice !== notice) throw Error("Unexpected browser notice");
+    const first = observations[0];
+    if (
+      observations.length !== 2 ||
+      !("rgbSha256" in first) ||
+      !observations.every(
+        (row) =>
+          row.source.citation?.record === "molvan" &&
+          row.source.citation.region === 0 &&
+          "rgbSha256" in row &&
+          row.rgbSha256 === first.rgbSha256,
+      )
+    )
+      throw Error("Expected one shared Molvan input");
     const seconds = observations.reduce((total, r) => total + ("seconds" in r ? r.seconds : 0), 0);
-    return { notice, text, seconds };
+    return { notice, text, seconds, rgbSha256: first.rgbSha256 };
   });
 }

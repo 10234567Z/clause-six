@@ -12,10 +12,12 @@ import { SourceLog } from "@/desk/SourcePane";
 import { dateFromText, rupees } from "@/reading/protocol";
 import { deadlines } from "@/records/case";
 import { RecordedInDesk } from "@/records/Recorded";
+import records from "@/records/sources.json";
 import { day, money, prettySeconds } from "@/ui/format";
 import { ReviewLink } from "@/ui/Header";
 import type { browserReports } from "../../../scripts/browser-reports";
 import type { PublicReading } from "../../../scripts/source-traces";
+import { InputCheck } from "./InputCheck";
 import s from "./report.module.css";
 
 type Replay = ReturnType<typeof rebuildReport>;
@@ -47,8 +49,9 @@ async function fingerprint(file: File, signal: AbortSignal) {
   return hash.digest("hex");
 }
 
-function Originals({ docs }: { docs: Map<string, string> }) {
+function Originals({ docs, expected }: { docs: Map<string, string>; expected?: string }) {
   const [matched, match] = useState(new Set<string>());
+  const [filing, setFiling] = useState<File>();
   const [busy, setBusy] = useState(false);
   const [error, warn] = useState("");
   const request = useRef<AbortController | null>(null);
@@ -63,14 +66,19 @@ function Originals({ docs }: { docs: Map<string, string> }) {
     warn("");
     const verified = new Set(matched);
     let different = 0;
+    let original: File | undefined;
     try {
       for (const file of files) {
         const digest = await fingerprint(file, next.signal);
         next.signal.throwIfAborted();
         if (docs.has(digest)) verified.add(digest);
         else different++;
+        // Local JSON cannot opt into rendering. Only a known public report
+        // can retain the matching issuer file until the next report or Clear.
+        if (expected && digest === records.molvan.sha256) original = file;
       }
       match(verified);
+      if (original) setFiling(original);
       if (different)
         warn(
           `${different} ${different === 1 ? "file did" : "files did"} not match any original. Check for a different version or a saved copy with changed bytes.`,
@@ -137,6 +145,7 @@ function Originals({ docs }: { docs: Map<string, string> }) {
             Optional · up to 128 MiB each. A match confirms file bytes only. Inspect the actual fields
             and the reviewer’s choices separately.
           </p>
+          {expected && <InputCheck file={filing} expected={expected} />}
         </>
       )}
     </section>
@@ -246,7 +255,7 @@ function Checked({
 }: {
   replay: Replay;
   readings: PublicReading[];
-  publicRun: boolean;
+  publicRun?: BrowserRun;
 }) {
   const recorded = new Set(report.recorded.map((r) => r.id));
   return (
@@ -275,7 +284,7 @@ function Checked({
       <div className={s.columns}>
         <Inputs report={report} />
         <div className={s.stack}>
-          <Originals docs={originals(report)} />
+          <Originals docs={originals(report)} expected={publicRun?.rgbSha256} />
           <SourceLog rows={rows} draft={report.draft} saved />
           <RecordedInDesk rows={readings.filter((r) => recorded.has(r.id))} />
         </div>
@@ -446,7 +455,7 @@ export function ReportChecker({ readings, runs }: { readings: PublicReading[]; r
         </section>
       )}
       {loaded ? (
-        <Checked key={loaded.id} replay={loaded.replay} readings={readings} publicRun={!!active} />
+        <Checked key={loaded.id} replay={loaded.replay} readings={readings} publicRun={active} />
       ) : (
         !busy && (
           <div className={s.guide}>

@@ -206,10 +206,32 @@
   color: var(--green);
   font-weight: 700;
 }
-.files code {
+.files code,
+.compare code {
   font: 500 0.75rem/1.5 var(--mono);
   grid-column: 1 / -1;
   color: var(--muted);
+}
+.compare {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+}
+.compare a {
+  color: var(--green);
+  font-weight: 650;
+}
+.compare a svg {
+  vertical-align: middle;
+}
+.compare button {
+  margin-block: 14px 2px;
+}
+.compare canvas {
+  width: min(100%, 378px);
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin-top: 14px;
 }
 @media (max-width: 840px) {
   .columns,

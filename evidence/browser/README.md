@@ -45,6 +45,14 @@ The [run receipt](desk.json) retains the browser version, model revision
 and both report hashes from the completed test’s `verified.json`. It omits
 the private screenshot inventory.
 
+To repeat just the input preparation, choose a built-in report, match the
+original filing under **Original files** and use **Rebuild Patram input**.
+The checker [renders the registered area](../../src/desk/cited-crop.ts)
+from the selected PDF and uses the [worker’s resize](../../reader/browser/image.ts).
+It compares the RGB digest with both saved readings. Browser rendering
+can vary. The [citation test](../../docs/citations-test.md) also reads back
+the displayed RGB bytes and checks that digest independently.
+
 Each report tests 365 calendar dates and two ways of handling partial years.
 November needs the completion date. For the 20 days from 20 November through
 9 December 2022, the reviewer must also clarify the partial-year rule.

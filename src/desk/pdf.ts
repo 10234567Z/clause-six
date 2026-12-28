@@ -27,14 +27,17 @@ function fileType(bytes: Uint8Array) {
   throw new PickerError("Choose a PDF, PNG, JPEG or WebP file.");
 }
 
-export async function openFile(file: File, signal: AbortSignal): Promise<Source> {
+export async function openFile(
+  file: File,
+  signal: AbortSignal,
+  expectedSha256?: string,
+): Promise<Source> {
   if (!file.size) throw new PickerError("This file is empty. Choose another copy.");
   if (file.size > 128 * 1024 ** 2)
     throw new PickerError("Choose a file under 128 MB or split the PDF.");
   const buffer = await file.arrayBuffer();
   signal.throwIfAborted();
   const data = new Uint8Array(buffer);
-  const type = fileType(data);
   // PDF.js can transfer the buffer to its worker; hash the original bytes first.
   const sha256 = crypto.subtle
     ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buffer)), (b) =>
@@ -42,6 +45,9 @@ export async function openFile(file: File, signal: AbortSignal): Promise<Source>
       ).join("")
     : await (await import("hash-wasm/dist/sha256.umd.min.js")).default.sha256(data);
   signal.throwIfAborted();
+  if (expectedSha256 && sha256 !== expectedSha256)
+    throw new PickerError("The original has changed. Choose the matching file again.");
+  const type = fileType(data);
   if (type === "image") {
     let content: ImageBitmap;
     try {

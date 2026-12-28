@@ -95,13 +95,14 @@ test("the exported PDF.js desk linked two Patram readings to both checked notice
     runs.map((r) => r.notice),
     ["november", "january"],
   );
-  const [november, january] = runs.map(({ notice, text, seconds }) => {
+  const [november, january] = runs.map(({ notice, text, seconds, rgbSha256 }) => {
     assert.equal(text, archive(`${notice}.json`));
     assert.equal(seconds.toFixed(3), "1410.167");
     const report = replayReport(text);
     assert.equal(report.draft.convention, "both");
     assert.equal(report.recorded.length, 8);
     assert.equal(report.observations.length, 2);
+    assert(report.observations.every((r) => "rgbSha256" in r && r.rgbSha256 === rgbSha256));
     assert.equal(report.draft.works.length, 1);
     assert(report.result.status !== "abstain");
     assert.equal(report.result.interpretations, 730);
