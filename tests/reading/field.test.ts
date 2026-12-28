@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -141,6 +141,20 @@ cat "$HOME/reply"
     image: join(dir, image),
     queries: prompts("threshold", questions.three.question),
   });
+  // A lexical collapse of `..` here would select the unrelated file in dir.
+  mkdirSync(join(dir, "records/subdir"), { recursive: true });
+  symlinkSync("records/subdir", join(dir, "link"));
+  writeFileSync(join(dir, image), "unrelated");
+  writeFileSync(join(dir, "records", image), "selected");
+  for (const prefix of ["", `${dir}/`]) {
+    const userPath = `${prefix}link/../${image}`;
+    assert.equal(run("three", userPath).status, 0);
+    const request = JSON.parse(readFileSync(join(dir, "request"), "utf8"));
+    assert.equal(readFileSync(request.image, "utf8"), "selected");
+  }
+  assert.equal(run("three", `missing/../${image}`).status, 0);
+  const missing = JSON.parse(readFileSync(join(dir, "request"), "utf8"));
+  assert.throws(() => readFileSync(missing.image), { code: "ENOENT" });
   writeFileSync(file, `{"text":"${image}"`);
   const malformed = run("three", image);
   assert.equal(malformed.status, 1);

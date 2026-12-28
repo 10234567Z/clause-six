@@ -2,7 +2,7 @@
  * for a new image. Only the question, token budgets and crop go to Patram. */
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { repository, revision } from "../reader/browser/weights.ts";
 import { deskValue, questions, type Field } from "../src/desk/draft.ts";
 import { assess, fieldGap, prompts } from "../src/reading/protocol.ts";
@@ -78,10 +78,14 @@ function readField(field: Field, image: string) {
   if (setup.status !== 0) throw Error("Offline runtime check failed");
   privateDirectory(join(home, ".cache/clause-six-model"));
   const { task, question } = questions[field];
+  // The worker starts in the checkout. Prefix the caller's directory without
+  // simplifying `..`: Linux must follow each intermediate link before it
+  // processes the next component, and the final file must pass O_NOFOLLOW.
+  const path = isAbsolute(image) ? image : `${process.cwd()}/${image}`;
   const run = spawnSync("python3", ["-Bs", "reader/native/field.py"], {
     cwd,
     env,
-    input: JSON.stringify({ image: resolve(image), queries: prompts(task, question) }),
+    input: JSON.stringify({ image: path, queries: prompts(task, question) }),
     encoding: "utf8",
     stdio: ["pipe", "pipe", "inherit"],
   });
