@@ -31,6 +31,11 @@ It accepted both claims on 10 of the 15 opposite-label tables; both answers
 were correct on just four of those ten. The single-prompt ranking made four
 fewer individual errors at the same manual count. The second prompt raised
 total claim-reading time from 1,958.517 to 2,539.087 seconds in this run.
+The first-prompt total includes 1,686.834 seconds on the first claim
+about each table and 271.683 on the second, which reused the image context.
+Reuse applied to 22/29 false claims and 4/23 true claims. These totals
+measure the paired run; comparing latency by truth label would confound
+the label with the order of the questions.
 
 **Ordering bias, checked after inference.** In `qa_id` order, all 15 pairs
 with opposite labels put true first. Guessing true then false on every
