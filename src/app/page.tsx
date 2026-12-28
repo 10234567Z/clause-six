@@ -113,16 +113,16 @@ export default function Home() {
               <ScanText size={27} />
               <h3>Read the original</h3>
               <p>
-                Select a field on a PDF or image. BharatGen’s Patram 1.5 reads the same pixels twice
-                with different prompts, on your device.
+                Select a field on a PDF or image. Enter it by hand or let BharatGen’s Patram 1.5 read
+                the same pixels twice on your device.
               </p>
             </article>
             <article>
               <Fingerprint size={27} />
               <h3>Keep uncertainty visible</h3>
               <p>
-                Compare both readings. A disagreement goes to review. If neither answer can be parsed,
-                the reader abstains.
+                Compare both readings with the original. A disagreement goes to review. If neither
+                answer can be parsed, the reader abstains.
               </p>
             </article>
             <article>
@@ -134,9 +134,14 @@ export default function Home() {
               </p>
             </article>
           </div>
-          <Link className="textlink" href="/evaluation/">
-            See the tests and failures <ArrowRight size={18} />
-          </Link>
+          <div className="actions">
+            <Link className="textlink" href="/report/#browser-run">
+              Replay a browser run <ArrowRight size={18} />
+            </Link>
+            <Link className="textlink" href="/evaluation/">
+              See the tests and failures <ArrowRight size={18} />
+            </Link>
+          </div>
         </div>
       </section>
     </>

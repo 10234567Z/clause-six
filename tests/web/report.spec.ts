@@ -206,6 +206,18 @@ test("clearing a pending private report cancels the read and protects the next p
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
 
+test("a phone visitor can open the recorded browser run directly from the home page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto("./");
+  await page.getByRole("link", { name: "Replay a browser run" }).click();
+  await expect(page).toHaveURL(/\/report\/#browser-run$/);
+  await expect(page.getByRole("heading", { name: "Replay a browser run" })).toBeInViewport();
+  await page.getByRole("button", { name: "19 Nov 2025" }).click();
+  await expect(page.locator("#result")).toHaveAttribute("data-status", "review");
+});
+
 test("both public reports recalculate offline and download the exact saved desk bytes", async ({
   page,
 }) => {
@@ -365,17 +377,42 @@ test("manual evidence matches renamed bytes once and rejects unrelated bytes wit
   await expect(log).toContainText("Work 1 · Current link");
   await expect(log).toContainText("Label when linked: work.png · p. 1");
   const originals = page.locator("#report-originals");
+  const alert = page.getByRole("main").getByRole("alert");
+  await page.evaluate(() => {
+    const slice = File.prototype.slice;
+    File.prototype.slice = function (...args) {
+      const chunk = slice.apply(this, args);
+      if (this.name === "private-probe-unreadable.png") {
+        chunk.arrayBuffer = async () => {
+          throw new DOMException(this.name, "NotReadableError");
+        };
+      }
+      return chunk;
+    };
+  });
+  await originals.setInputFiles([
+    { ...original, name: "private-probe-unreadable.png" },
+    { ...original, name: "private-probe-renamed.png" },
+    { ...original, name: "private-probe-empty.png", buffer: Buffer.alloc(0) },
+    { ...original, name: "private-probe-other.png", buffer: Buffer.from("other bytes") },
+  ]);
+  await expect(page.getByText("1 of 1 original matched")).toBeVisible();
+  await expect(alert).toContainText("Could not check 2 files");
+  await expect(alert).toContainText("1 file did not match");
+  await expect(alert).not.toContainText("private-probe");
+  await expect(page.locator("#model-input-check")).toHaveCount(0);
   await originals.setInputFiles([
     { ...original, name: "renamed.png" },
     { ...original, name: "duplicate.png" },
   ]);
   await expect(page.getByText("1 of 1 original matched")).toBeVisible();
+  await expect(alert).toHaveCount(0);
   const unrelated = await desk.evaluate(() => document.createElement("canvas").toDataURL());
   await originals.setInputFiles({
     ...original,
     buffer: Buffer.from(unrelated.split(",")[1], "base64"),
   });
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("1 file did not match");
+  await expect(alert).toContainText("1 file did not match");
   await expect(page.getByText("1 of 1 original matched")).toBeVisible();
   await desk.getByLabel("Work name or document reference").fill("Renamed work");
   await desk.locator("#work-1-gross").fill("654321");

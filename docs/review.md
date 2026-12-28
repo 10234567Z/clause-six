@@ -69,7 +69,9 @@ The window starts on the deadline shifted back by the lookback and ends the day 
 
 ## Keep a private record
 
-Link any pending transcription before changing selections or saving. Use **Save report** before leaving, using browser Back or Forward, or resetting. **Report prepared** means the desk requested a download. Check that the JSON reached disk before choosing **I saved a copy** to dismiss the navigation warning. The review lives in this tab; the URL cannot restore edits. **New review** and loading a file through **Open public file** clear the review and log. **Remove document** leaves the log intact.
+Use **Save report** before leaving, using browser Back or Forward, or resetting. If a transcription is still unlinked, choose **Cancel** to link it first or **OK** to save the current report without it. Either choice leaves the text in the desk.
+
+**Report prepared** means the desk requested a download. Check that the JSON reached disk before choosing **I saved a copy**. The desk asks the browser to warn before leaving while edits are unsaved, a transcription is unlinked or the reader is busy. Browsers can suppress this warning. The review lives in this tab; the URL cannot restore edits. **New review** and loading a file through **Open public file** clear the review and log. **Remove document** leaves the log intact.
 
 To audit the JSON:
 
@@ -92,10 +94,14 @@ To inspect a completed run, open [Replay a browser run](https://10234567z.github
 
 1. Choose **Check saved report** at the top of the desk. A separate tab opens. Keep the editable review open if you still need it.
 2. Use **Choose report** to select the original JSON download. A consistent report reproduces the amount decision, including a review or abstention. Open the calculations to see the examples. Under **Inputs and sources**, follow a numbered link to inspect the selection and its history. The log shows the work number at the time of export, the label when linked and whether the link was replaced or the work removed. **Recorded Patram readings** are the earlier Linux runs on public documents.
-3. Under **Original files**, optionally use **Choose originals** to match one or more local documents. The checker compares file contents by SHA-256, including files behind replaced selections. Renamed copies count once. Matches accumulate for the open report, so an unrelated file can trigger a warning without removing earlier matches.
+3. Under **Original files**, optionally use **Choose originals** to match one or more local documents. The checker compares contents by SHA-256, including files behind replaced selections. Renamed copies count once. Matches accumulate for the open report, even if some files in the same batch fail. Warnings count unreadable or invalid files separately from non-matches and describe only the latest selection.
 4. Use **Clear report** to remove the result and matches from this tab. This does not delete your downloads. The checker cannot edit a review or restore it to the desk.
 
-The checker needs the site to load. It reads selected files locally, never opens a path or URL from a report and does not need model weights. The original `clause-six/1` JSON must be at most 32 MiB and each original at most 128 MiB. Both checkers compare the rebuilt JSON byte for byte, including whitespace and line endings. Use the same code and archived case evidence as the desk that made the download.
+The checker needs the site to load. It reads selected files locally, never opens a path or URL from a report and does not need model weights. The JSON must be at most 32 MiB and each original at most 128 MiB. Both checkers compare the rebuilt JSON byte for byte, including whitespace and line endings. Use the same code and archived case evidence as the desk that made the download.
+
+Reports with explicit exclusions use `clause-six/2`. The draft retains every work. When a calculation is possible, `input.excludedIds` lists the excluded work numbers and `input.projects` contains only works that could count. All other reports use `clause-six/1`. Older version 1 reports that include excluded works still replay with the original validation and combination counts.
+
+In both versions a current source link must point to the last selection applied to that work and field, or to that tender field. The checker uses the order of entries in the log. An unused model reading does not replace an earlier link. Typing directly into the form replaces the link with a manual entry.
 
 **A pass establishes internal consistency only.** The report is unsigned. Someone could change inputs and regenerate a consistent report. A file match confirms bytes only. Verify the selected pixels, the transcription, the origin of any model response and the reviewer’s judgment separately.
 

@@ -34,8 +34,7 @@ function originals(report: Report) {
 }
 
 async function fingerprint(file: File, signal: AbortSignal) {
-  if (!file.size || file.size > 128 * 1024 ** 2)
-    throw new ReportProblem("Choose a nonempty original up to 128 MiB.");
+  if (!file.size || file.size > 128 * 1024 ** 2) throw Error();
   const hash = await wasm.createSHA256();
   // Hash only selected bytes, in order. Never open a PDF, decode an image
   // or follow a filename or URL supplied in a report.
@@ -43,6 +42,7 @@ async function fingerprint(file: File, signal: AbortSignal) {
   for (let offset = 0; offset < file.size; offset += chunk) {
     signal.throwIfAborted();
     const bytes = await file.slice(offset, offset + chunk).arrayBuffer();
+    signal.throwIfAborted();
     if (bytes.byteLength !== Math.min(chunk, file.size - offset)) throw Error();
     hash.update(new Uint8Array(bytes));
   }
@@ -65,30 +65,38 @@ function Originals({ docs, expected }: { docs: Map<string, string>; expected?: s
     setBusy(true);
     warn("");
     const verified = new Set(matched);
+    let failed = 0;
     let different = 0;
     let original: File | undefined;
-    try {
-      for (const file of files) {
-        const digest = await fingerprint(file, next.signal);
-        next.signal.throwIfAborted();
-        if (docs.has(digest)) verified.add(digest);
-        else different++;
-        // Local JSON cannot opt into rendering. Only a known public report
-        // can retain the matching issuer file until the next report or Clear.
-        if (expected && digest === records.molvan.sha256) original = file;
+    for (const file of files) {
+      let digest: string;
+      try {
+        digest = await fingerprint(file, next.signal);
+      } catch {
+        if (next.signal.aborted) return;
+        failed++;
+        continue;
       }
-      match(verified);
-      if (original) setFiling(original);
-      if (different)
-        warn(
-          `${different} ${different === 1 ? "file did" : "files did"} not match any original. Check for a different version or a saved copy with changed bytes.`,
-        );
-    } catch (error) {
-      if (!next.signal.aborted)
-        warn(error instanceof ReportProblem ? error.message : "Could not read the selected originals.");
-    } finally {
-      if (!next.signal.aborted) setBusy(false);
+      if (next.signal.aborted) return;
+      if (docs.has(digest)) verified.add(digest);
+      else different++;
+      // Local JSON cannot opt into rendering. Only a known public report
+      // can retain the matching issuer file until the next report or Clear.
+      if (expected && digest === records.molvan.sha256) original = file;
     }
+    match(verified);
+    if (original) setFiling(original);
+    const warnings = [];
+    if (failed)
+      warnings.push(
+        `Could not check ${failed} ${failed === 1 ? "file" : "files"}. Choose readable, nonempty files up to 128 MiB each.`,
+      );
+    if (different)
+      warnings.push(
+        `${different} ${different === 1 ? "file" : "files"} did not match any original. Check for a different version or a saved copy with changed bytes.`,
+      );
+    warn(warnings.join(" "));
+    setBusy(false);
   }
   return (
     <section className={s.panel} aria-labelledby="original-heading">
