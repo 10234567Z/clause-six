@@ -72,13 +72,17 @@ export function sweep(items: FieldTrial[]) {
   });
 }
 
-/** At the same automatic count as each two-prompt rule, how many errors would
- * survive if we kept the strongest first answers? Stable sort preserves input
- * order on ties. Labels are consulted only after ranking. See MATCHED.md. */
-export function equalBudget(items: FieldTrial[]) {
+/** The planned control ranks by minimum token gap (MATCHED.md). The optional
+ * mean log probability is a retrospective sensitivity check. Both use only
+ * valid first answers, preserving input order on ties. */
+export function equalBudget(items: FieldTrial[], ranking: "minimumGap" | "meanLogprob" = "minimumGap") {
+  function score({ reads: [first] }: FieldTrial) {
+    if (ranking === "minimumGap") return first.margin!;
+    return first.logprobs.reduce((sum, p) => sum + p, 0) / first.tokens;
+  }
   const ranked = items
     .filter((t) => assess(t.task, t.reads, "direct").status === "accept")
-    .sort((a, b) => b.reads[0].margin! - a.reads[0].margin!);
+    .sort((a, b) => score(b) - score(a));
   const firstErrors = ranked.map((t) => {
     const v = field(t, "direct");
     return v.wrong || v.unsupported ? t.id : null;

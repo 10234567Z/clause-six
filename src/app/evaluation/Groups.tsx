@@ -9,7 +9,7 @@ import type { RecordRow } from "../../../scripts/infer";
 import { grid, type metrics, type Rule } from "../../../scripts/scoring";
 import { publishedRows, traceLocations } from "../../../scripts/traces";
 import { dateLabels } from "../../../scripts/trials";
-import { percent, rule } from "./catalog";
+import { catalog, order, percent, rule } from "./catalog";
 import s from "./evaluation.module.css";
 
 type Report = ReturnType<typeof analyze>;
@@ -260,6 +260,59 @@ export function CropComparison({ comparisons }: { comparisons: ReturnType<typeof
   );
 }
 
+function Ranking({ report }: { report: Report }) {
+  return (
+    <details>
+      <summary>Does the choice of ranking score matter?</summary>
+      <p>
+        We tried another way to rank first answers after seeing results. For each sample, keep the same
+        number of answers as agreement alone. Compare the planned minimum token gap with the average log
+        probability of the answer tokens. Higher scores come first. Both rankings use one prompt;
+        agreement requires two readings.
+      </p>
+      <div className={s.scroll} tabIndex={0} role="region" aria-label="First-answer ranking">
+        <table>
+          <caption className="sr">Errors at the same accepted count as agreement</caption>
+          <thead>
+            <tr>
+              <th scope="col">Sample</th>
+              <th scope="col">Accepted</th>
+              <th scope="col">Agreement errors</th>
+              <th scope="col">Min gap errors</th>
+              <th scope="col">Mean log probability errors</th>
+            </tr>
+          </thead>
+          <tbody>
+            {order.map((id) => {
+              const table = report.tables[id];
+              if (!table) return null;
+              const planned = table.budget[0];
+              const alternate = report.meanLog[id]![0];
+              return (
+                <tr key={id}>
+                  <th scope="row">{catalog[id].title}</th>
+                  <td>{planned.accepted}</td>
+                  <td>{planned.errors}</td>
+                  <td>{planned.rankedErrors}</td>
+                  <td>{alternate.rankedErrors}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        On the original synthetic set and ChartQA, agreement made one fewer error than ranking by
+        minimum gap. Ranking by mean log probability closed both gaps. This retrospective comparison
+        didn’t change the desk rules. Replay shows both rankings for every cutoff.
+      </p>
+      <a className="textlink" href={`${repository}/tree/main/evaluation#ranking-sensitivity`}>
+        Ranking method and limits <ArrowUpRight size={16} />
+      </a>
+    </details>
+  );
+}
+
 export function Groups({ report }: { report: Report }) {
   const { extra, tables } = report;
   const first = tables.fact?.scores[0];
@@ -272,6 +325,7 @@ export function Groups({ report }: { report: Report }) {
         only.
       </p>
       <Clipping report={report} />
+      <Ranking report={report} />
       {extra.filingPairs && (
         <details>
           <summary>Does the reader get both cells right? · Filing</summary>

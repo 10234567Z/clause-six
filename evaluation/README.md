@@ -45,6 +45,34 @@ The [Molvan and Tarapur walkthrough](records/README.md) checks 14 fields on
 seven crops. Its three original PDFs and the held-out Molvan row are covered
 there. `records` is outside `all`.
 
+### Ranking sensitivity
+
+`rankedErrors` uses the [planned matched comparison](MATCHED.md): among
+complete, parseable first answers, prefer the largest minimum token gap.
+`meanLogErrors` reranks those same answers using the **mean log probability**
+of the emitted tokens in the first response. Include punctuation, exclude
+the stop token, sort highest first and keep input order on ties. For the
+comparison across Goa crops, both rankings use the paragraph alone.
+
+We added this **retrospective** check after seeing results on five sets,
+before opening the Goa answers. The [reader](../reader/native/reader.py)
+already recorded the token log probabilities. The [scorer](../scripts/score.ts)
+prints both error counts at each matched budget. To inspect the additional
+failure IDs without downloading data, for example:
+
+```sh
+node --input-type=module -e 'import { replay } from "./scripts/analysis.ts";
+  console.log(replay(["holdout"]).meanLog.holdout)'
+```
+
+At 26 development accepts, agreement and the mean each made zero errors;
+the minimum gap made one. On ChartQA at 22 accepts the counts were seven,
+seven and eight. On the holdout, both rankings missed `holdout-05` at
+24 accepts. Agreement missed `holdout-02` instead. Switching scores can
+also hurt: at six VWTQ_SYN accepts, the mean kept one error and the minimum
+gap kept none. These comparisons use the observed acceptance count. They
+leave the original `scores.json` format, evaluation rules and desk unchanged.
+
 ### Reading the stress decision table
 
 The [simulation](../scripts/scoring.ts) supplies verified dates and keeps

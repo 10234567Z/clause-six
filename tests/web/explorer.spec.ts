@@ -184,6 +184,24 @@ test("stress sweep separates accepted accuracy, manual load and matched errors",
   ]);
 });
 
+test("the retrospective ranking comparison preserves the original control", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("evaluation/#samples");
+  await page.getByText("Does the choice of ranking score matter?").click();
+  const table = page.getByRole("region", { name: "First-answer ranking" });
+  for (const [name, cells] of [
+    ["Rupees · original stress", ["26", "0", "1", "0"]],
+    ["Rupees · new works", ["24", "1", "1", "1"]],
+    ["ChartQA · integers", ["22", "7", "8", "7"]],
+    ["VTabFact · claims", ["46", "14", "10", "10"]],
+  ] as const) {
+    await expect(table.getByRole("row", { name: new RegExp(name) }).getByRole("cell")).toHaveText([
+      ...cells,
+    ]);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("the new works expose distinct errors for agreement and first-answer ranking", async ({
   page,
 }) => {

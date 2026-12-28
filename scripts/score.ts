@@ -2,19 +2,27 @@ import { mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { privateDirectory } from "./infer.ts";
 import { subsets } from "./traces.ts";
-import { analyze, replay, serialize } from "./analysis.ts";
+import { analyze, replay, serialize, type TableId } from "./analysis.ts";
 
 const [root = "evidence", scope = "all", ...extraArgs] = process.argv.slice(2);
 if (extraArgs.length) throw Error(`Usage: node scripts/score.ts [root] [all|${subsets.join("|")}]`);
 const selected = scope === "all" ? subsets : subsets.filter((name) => name === scope);
 if (!selected.length) throw Error("Invalid scope");
 const output = root === "evidence" ? null : privateDirectory(root);
-const { data, tables, extra } = root === "evidence" ? replay(selected) : analyze(root, selected);
+const { data, tables, extra, meanLog } =
+  root === "evidence" ? replay(selected) : analyze(root, selected);
 for (const [name, table] of Object.entries(tables)) {
   console.log(name);
   console.table(table.scores.map(({ failures: _, ...summary }) => summary));
-  console.log("Same automatic count · errors with one prompt ranked by gap or sampled uniformly");
-  console.table(table.budget.map(({ failures: _, ...summary }) => summary));
+  console.log("Same count · first prompt ranked by minimum gap or sampled uniformly");
+  console.log("meanLogErrors: retrospective check ranking by mean token log probability");
+  const alternate = meanLog[name as TableId]!;
+  console.table(
+    table.budget.map(({ failures: _, ...summary }, i) => ({
+      ...summary,
+      meanLogErrors: alternate[i].rankedErrors,
+    })),
+  );
 }
 if (extra.decisions) {
   console.log("Experience · 368 correlated calculations, eight underlying works");

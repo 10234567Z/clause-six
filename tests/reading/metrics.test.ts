@@ -91,4 +91,26 @@ test("matching the queue skips unusable readings, breaks ties stably and include
   assert.equal(comparison[3].rankedAccuracy, null);
   assert.equal(equalBudget(rows.slice(0, 1))[0].randomErrors, 0);
   assert.equal(rows[0].id, "empty");
+
+  // The alternative ranking averages emitted tokens, ignoring the second
+  // prompt. A sum would incorrectly demote the longer "last" response.
+  Object.assign(rows.at(-1)!.reads[0], {
+    tokens: 3,
+    margins: [0.5, 1.2, 1.1],
+    logprobs: [-0.5, -0.7, -0.6],
+  });
+  rows.at(-1)!.reads[1].logprobs = [-8];
+  const alternate = equalBudget(rows, "meanLogprob");
+  assert.deepEqual(alternate[0].failures, ["first"]);
+  assert.deepEqual(alternate[2].failures, []);
+  assert.deepEqual(
+    alternate.map(({ gate, accepted, errors, randomErrors }) => [gate, accepted, errors, randomErrors]),
+    comparison.map(({ gate, accepted, errors, randomErrors }) => [
+      gate,
+      accepted,
+      errors,
+      randomErrors,
+    ]),
+  );
+  assert.deepEqual(equalBudget(rows), comparison);
 });

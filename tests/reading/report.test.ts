@@ -238,6 +238,34 @@ test("the shared report reproduces the entire first stress sweep and decision st
   assert.equal(retrospective.randomChecks, 150.5);
 });
 
+test("mean log probability closes two one-error gaps without changing the planned report", () => {
+  const { data, meanLog, tables } = replay(["stress", "holdout", "chart", "filing", "public"]);
+  assert.equal(
+    sha(serialize(data)),
+    "01c3591673894c024acff00c2f9e6b7512bb92a7c56acca71e10109bceae91d5",
+  );
+  for (const id of ["rupees", "holdout", "chart", "millions", "years", "fact", "number"] as const) {
+    const alternate = meanLog[id]!;
+    const planned = tables[id]!.budget;
+    for (const [i, r] of planned.entries())
+      assert.deepEqual(
+        [alternate[i].gate, alternate[i].accepted, alternate[i].errors, alternate[i].randomErrors],
+        [r.gate, r.accepted, r.errors, r.randomErrors],
+      );
+  }
+  assert.deepEqual(meanLog.rupees![0].failures, []);
+  assert.deepEqual(meanLog.holdout![0].failures, ["holdout-05"]);
+  assert.equal(meanLog.chart![0].rankedErrors, 7);
+  assert.deepEqual(
+    meanLog.fact!.map((s) => s.rankedErrors),
+    [10, 0, 0, 0, 0, 0],
+  );
+  assert.deepEqual(
+    meanLog.number!.map((s) => s.rankedErrors),
+    [3, 1, 0, 0, 0, 0],
+  );
+});
+
 test("the first work alone explains 196 of the checks avoided in ascending ID order", () => {
   const groups = Map.groupBy(trials("evidence", "stress"), (t) => t.label.variant);
   assert.equal(groups.size, 4);

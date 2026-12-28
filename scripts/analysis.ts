@@ -75,6 +75,9 @@ export function analyze(root: string, scopes: readonly Subset[]) {
   )
     throw Error("Select one or more distinct evaluation scopes: " + subsets.join(", "));
   const tables: Partial<Record<TableId, Summary>> = {};
+  // Recompute this post-hoc comparison on replay. Keep it out of the frozen
+  // scores, the field rules and the selection of any threshold.
+  const meanLog: Partial<Record<TableId, ReturnType<typeof equalBudget>>> = {};
   const extra: {
     pairs?: ReturnType<typeof factPairs>;
     claims?: ReturnType<typeof claimOrder>;
@@ -91,6 +94,7 @@ export function analyze(root: string, scopes: readonly Subset[]) {
   function add(name: TableId, rows: FieldTrial[]) {
     const table = summarize(rows);
     tables[name] = table;
+    meanLog[name] = equalBudget(rows, "meanLogprob");
     data[name] = table.scores;
     data[name + "Budget"] = table.budget;
     data[name + "ById"] = table.examples;
@@ -153,7 +157,7 @@ export function analyze(root: string, scopes: readonly Subset[]) {
     add("dateAcross", across);
     record("dateChanges", changes);
   }
-  return { data, tables, extra };
+  return { data, tables, extra, meanLog };
 }
 
 export const serialize = (data: Record<string, unknown>) => JSON.stringify(data, null, 2) + "\n";
