@@ -66,8 +66,9 @@ def check_repeat(first, repeat):
 
 
 def main():
+    # Some archive extractors discard executable permission bits.
     with TemporaryDirectory() as tmp, subprocess.Popen(
-        [Path(__file__).resolve().with_name("run.sh")],
+        ["sh", Path(__file__).resolve().with_name("run.sh")],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
     ) as proc:
         room = ("ROOM NUMBER", "482", "What is the room number? Answer with the value only.")
@@ -84,6 +85,9 @@ def main():
             check_reply(reply, request, value, i in (1, 2))
             results.append(reply)
         check_repeat(results[0], results[2])
+        proc.stdin.close()
+        if proc.wait() != 0:
+            raise SystemExit("Reader exited unsuccessfully")
 
 
 if __name__ == "__main__":

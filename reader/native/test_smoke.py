@@ -1,8 +1,11 @@
 """Offline checks for smoke.py; no Pillow or model needed."""
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import smoke
 
@@ -48,6 +51,26 @@ class SmokeTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Non-finite"):
             smoke.check_repeat(dict(self.reply, token_margins=[1e308, 0.]),
                                dict(repeat, token_margins=[-1e308, 0.]))
+
+    def test_extracted_worker_needs_only_read_access(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = root / "run.sh"
+            replies = [
+                dict(self.reply, id=str(i), text=text, prefix_cached=i in (1, 2))
+                for i, text in enumerate(["482", "482", "482", "LIME"])
+            ]
+            script.write_text("".join(f"read -r q || exit 3\necho '{json.dumps(row)}'\n"
+                                      for row in replies))
+            script.chmod(0o600)
+            with patch.object(smoke, "__file__", str(root / "smoke.py")), \
+                    patch.object(smoke, "card"), redirect_stdout(io.StringIO()) as output, \
+                    redirect_stderr(io.StringIO()):
+                smoke.main()
+                self.assertEqual([json.loads(line) for line in output.getvalue().splitlines()], replies)
+                script.write_text(script.read_text() + "exit 1\n")
+                with self.assertRaisesRegex(SystemExit, "exited unsuccessfully"):
+                    smoke.main()
 
 
 if __name__ == "__main__":
