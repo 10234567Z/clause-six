@@ -2,4 +2,4 @@
 :HL["/clause-six/_next/static/css/7f6f72432e141411.css","style"]
 :HL["/clause-six/works.svg","image",{"fetchPriority":"high"}]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"tZIqo4sjwjBd5MghqAtpT","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"qhO6X93H0Cx1EP0DNR_AB","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
