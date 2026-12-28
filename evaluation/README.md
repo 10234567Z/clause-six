@@ -123,8 +123,10 @@ again and writes `predictions.jsonl` separately from the spot file.
 A spot check reads the image twice with the specified
 prompts and a fresh visual prefix. It writes `<scope>/spot-ID.jsonl` and
 compares raw text, automatic answer, status and reason with the published
-pair. A difference gives a nonzero exit. It does not compare wall time,
-prefix reuse or floating-point scores. CPU instructions, BLAS and thread
+pair. A difference gives a nonzero exit. When text and token counts match,
+it also prints the largest change in token gaps, if any tokens were emitted.
+Wall time, prefix reuse and numerical differences alone do not determine
+the verdict. CPU instructions, BLAS and thread
 count can affect FP32 rounding and change a greedy choice, especially at
 small gaps. A spot check fails on a changed answer even when the reference
 score would be the same. No labels go into inference.
@@ -160,6 +162,33 @@ scoring separately. Keep the run directory and any captured stdout and
 stderr private. Logs can include local paths, field IDs, predictions and
 reference comparisons. Set `umask 077` in the calling shell **before**
 redirecting output; the driver’s own umask takes effect after redirection.
+
+### Record a fresh spot check
+
+From a clean Git checkout, keep these logs private alongside the run named in `stdout`:
+
+```sh
+(
+  set -eu
+  umask 077
+  log=$(mktemp -d "$HOME/spot.XXXXXXXX")
+  printf 'Private logs: %s\n' "$log"
+  { date -u; git rev-parse HEAD; uname -srm; getconf GNU_LIBC_VERSION; node -v; } >"$log/host"
+  rc=0
+  PATRAM_THREADS=6 npm run evaluate -- --spot work-02-stress stress \
+    >"$log/stdout" 2>"$log/stderr" || rc=$?
+  printf '%s\n' "$rc" >"$log/status"
+  grep -F '"event":"reader_environment"' "$log/stderr" || :
+  exit "$rc"
+)
+```
+
+Zero means the spot comparison passed. For nonzero status, check both logs
+for a mismatch or an execution failure. Expect one [worker record](../reader/README-native.md#protocol)
+after initialization; early failures may produce none. Compare CPU, configured
+threads, Python and package versions and helper digest (`null` means unknown).
+This record describes only this invocation. It cannot establish the environment
+of earlier archived answers.
 
 ### Check already prepared inputs offline
 
