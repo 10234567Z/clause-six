@@ -37,8 +37,8 @@ function metadata(udta) {
   const title = boxes(tags["©nam"], "data").data;
   check(
     title.readBigUInt64BE() === 0x100000000n &&
-      title.subarray(8).equals(Buffer.from("Clause Six in practice · Narration: 11.ai")),
-    "unexpected film title or missing narration credit",
+      title.subarray(8).equals(Buffer.from("Clause Six · Demo")),
+    "unexpected film title",
   );
   const { data } = boxes(tags["©too"], "data");
   check(

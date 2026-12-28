@@ -66,10 +66,7 @@ function film(ticks = 12345, streams = [true, false], fast = true) {
   const ftyp = box("ftyp", text("isom"), u32(512), text("isomiso2avc1mp41"));
   const mvhd = box("mvhd", zeros(12), u32(1000), u32(ticks), zeros(80));
   const encoder = box("©too", box("data", u32(1), zeros(4), text("Lavf61.1.100")));
-  const title = box(
-    "©nam",
-    box("data", u32(1), zeros(4), Buffer.from("Clause Six in practice · Narration: 11.ai")),
-  );
+  const title = box("©nam", box("data", u32(1), zeros(4), Buffer.from("Clause Six · Demo")));
   const meta = box(
     "meta",
     zeros(4),
@@ -111,7 +108,7 @@ test("reject metadata, external references, incorrect coding and broken fields",
   for (const [key, offset, replacement] of [
     ["©too", 0, "©nam"],
     ["©nam", 0, "©cmt"],
-    ["11.ai", 0, "other"],
+    ["Demo", 0, "Test"],
     ["udta", 0, "free"],
     ["Lavf", 0, "/home/"],
     ["VideoHandler", 0, "C:\\work\\"],
