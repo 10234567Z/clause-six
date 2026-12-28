@@ -118,3 +118,12 @@ would lower the three-work minimum by a factor of ten. We use the checked
 Run `node scripts/check-sources.ts` to reproduce the status of every field
 from the published trace. This case illustrates the process. It is a
 selected example outside the evaluation sample.
+
+In a [second offline run](../../evidence/recheck/README.md), the native
+reader returned the same raw answers for all fourteen fields, including
+the disagreement on the January threshold. To compare the two traces
+without any model or PDF downloads:
+
+```sh
+node scripts/check-sources.ts --compare evidence/recheck/records
+```

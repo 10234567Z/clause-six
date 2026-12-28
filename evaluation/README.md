@@ -201,7 +201,13 @@ count can affect FP32 rounding and change a greedy choice, especially at
 small gaps. A spot check fails on a changed answer even when the reference
 score would be the same. No labels go into inference.
 
-**Observed repeatability.** With a clean installation of the locked runtime
+### Observed repeatability
+
+The [full public case repeat](../evidence/recheck/README.md) reproduced
+all 28 raw answers, including the missing zero. Both runs used the same
+machine and the same seven crops. Neither contributes to the benchmark.
+
+With a clean installation of the locked runtime
 and reconstructed inputs, we reran `work-02-stress` offline on the same CPU.
 The [new trace](../evidence/recheck/spot-work-02-stress.jsonl) and
 [original](../evidence/stress/predictions.jsonl#L8) have the same image and
@@ -216,6 +222,8 @@ Check that comparison offline, including the verdict at every threshold:
 ```sh
 node --test --test-name-pattern='independent spot run' tests/reading/report.test.ts
 ```
+
+### How the driver runs
 
 [The driver](../scripts/evaluate.sh) installs hash-pinned wheels, builds
 `affine.so` and prints a fresh private run directory. It reconstructs and

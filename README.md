@@ -88,7 +88,9 @@ node scripts/check-report.ts evidence/browser/november.json
 node scripts/check-report.ts evidence/browser/january.json
 ```
 
-Replay verifies the six [archived response files](evidence/SHA256SUMS) and recomputes scores from labels. For a single set use, for example, `npm run replay -- evidence dates`. The 576 responses on 288 image–question pairs took 29,559.751 model seconds (about 8 h 13 min) on a Ryzen 7 2700X with six threads. This excludes setup, scoring and reviewer time. The [Goa run note](evaluation/dates/README.md#run-provenance) explains a duplicate launch blocked after scoring. On Linux, `(cd evidence && sha256sum -c SHA256SUMS)` checks every file in the manifest, including the browser reports and independent repeat.
+Replay verifies the six [archived response files](evidence/SHA256SUMS) and recomputes scores from labels. For a single set use, for example, `npm run replay -- evidence dates`. The 576 responses on 288 image–question pairs took 29,559.751 model seconds (about 8 h 13 min) on a Ryzen 7 2700X with six threads. This excludes setup, scoring and reviewer time. The [Goa run note](evaluation/dates/README.md#run-provenance) explains a duplicate launch blocked after scoring.
+
+**Did the missing zero recur?** Yes. A [fresh offline run](evidence/recheck/README.md) on the same CPU repeated every case answer, including that error. Compare all 28 answers with `node scripts/check-sources.ts --compare evidence/recheck/records`. On Linux, `(cd evidence && sha256sum -c SHA256SUMS)` checks every file in the manifest, including the separate repeats and browser reports. The [v1.0.0 archives](https://github.com/10234567Z/clause-six/releases/tag/v1.0.0) contain the original case run; use this checkout for the additional comparison.
 
 To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader, plus space for temporary builds, datasets and run directories. Check RAM and free disk space separately; `--check` measures neither.
 
