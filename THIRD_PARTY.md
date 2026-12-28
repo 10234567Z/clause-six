@@ -15,7 +15,8 @@ when updating dependencies.
 
 - Next.js, React, React DOM, Scheduler and styled-jsx use MIT terms. The
   notices include Next’s bundled React runtime, webpack, browser shims,
-  Web Vitals and SWC helpers. Lucide includes ISC icons and MIT-licensed
+  Web Vitals and SWC helpers. The Buffer shim bundles base64-js (MIT)
+  and ieee754 (BSD-3-Clause). Lucide includes ISC icons and MIT-licensed
   Feather derivatives. The reader worker and document fingerprint fallback
   use hash-wasm (MIT); the notices include the separate permission statement
   for its SHA-256 implementation.

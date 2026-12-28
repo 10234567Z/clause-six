@@ -93,8 +93,14 @@ for (const entry of readdirSync(out, { recursive: true, withFileTypes: true })) 
     if (file.endsWith(".js") && wasmModules(text).some((module) => module !== sha256)) {
       errors.add(`Review additional embedded Wasm and its notices in ${file}`);
     }
-    if (file === "licenses/notices.txt" && !text.includes("Copyright 2017 Google Inc.")) {
-      errors.add("Missing the PDF.js Brotli decoder notice");
+    if (file === "licenses/notices.txt") {
+      for (const [component, credit] of [
+        ["PDF.js Brotli decoder", "Copyright 2017 Google Inc."],
+        ["base64-js", "Copyright (c) 2014 Jameson Little"],
+        ["ieee754", "Copyright 2008 Fair Oaks Labs, Inc."],
+      ]) {
+        if (!text.includes(credit)) errors.add(`Missing the ${component} notice`);
+      }
     }
     if (
       /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|(?:github_pat_|gh[pousr]_|hf_)[\w-]{30,}|AKIA[A-Z0-9]{16}/.test(
