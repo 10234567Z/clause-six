@@ -109,9 +109,9 @@ npm run evaluate -- --prepare-only records
 Replace the example path with the printed **New evaluation directory**:
 
 ```sh
-run='/absolute/path/to/eval.XXXXXXXX'
-python3 -B reader/native/fetch.py
-npm run evaluate -- --prepared "$run" --spot january-three records
+run='/absolute/path/to/eval.XXXXXXXX' &&
+python3 -B reader/native/fetch.py &&
+npm run evaluate -- --prepared "$run" --spot january-three records &&
 npm run evaluate -- --prepared "$run" records
 ```
 
@@ -169,7 +169,7 @@ timings; compare answers and metrics separately from elapsed time.
 ## Prepare once and run offline
 
 ```sh
-npm run evaluate -- --prepare-only
+npm run evaluate -- --prepare-only &&
 python3 -B reader/native/fetch.py
 ```
 

@@ -13,18 +13,19 @@ Use a private directory outside the repository. The extraction script checks
 the SHA-256 of the **whole** original PDF before rendering any page.
 
 ```sh
-sh reader/native/setup.sh --evaluation
-export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
-run=$(mktemp -d)
-python3 -Bs scripts/sources.py --out "$run/records"
-cmp evaluation/records/inputs.jsonl "$run/records/inputs.jsonl"
-node scripts/spot.ts "$run" records
-python3 -B reader/native/fetch.py
-node scripts/read-sources.ts "$run/records"
+sh reader/native/setup.sh --evaluation &&
+export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}" &&
+run=$(mktemp -d) &&
+python3 -Bs scripts/sources.py --out "$run/records" &&
+cmp evaluation/records/inputs.jsonl "$run/records/inputs.jsonl" &&
+node scripts/spot.ts "$run" records &&
+python3 -B reader/native/fetch.py &&
+node scripts/read-sources.ts "$run/records" &&
 node scripts/check-sources.ts "$run/records"
 ```
 
-If the issuer changes a link, pass `--supplied /path/to/originals` to
+The `&&` chain stops before inference if a source, prompt or checkpoint
+fails verification. If the issuer changes a link, pass `--supplied /path/to/originals` to
 `sources.py` with the matching `molvan.pdf`, `november.pdf` and `january.pdf`.
 The [source register](../../src/records/sources.json) contains the issuer links,
 reference numbers, page numbers, crop coordinates and hashes. Keep the

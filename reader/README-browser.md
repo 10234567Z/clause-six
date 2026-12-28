@@ -123,18 +123,22 @@ Wasm files. `npm run assets` bundles `read.js` and regenerates notices and
 PDF assets. `npm run dev` and `npm run build` also run this step.
 
 For a real Chromium read, use the [native setup prerequisites](README-native.md)
-on Linux to prepare the private source crops and default model cache:
+on Linux to prepare the private source crops and default model cache.
+Playwright also needs the browser’s system libraries. On supported Linux
+distributions missing those libraries, `npx playwright install --with-deps chromium`
+installs both the browser and its dependencies. This requires administrative
+access for system packages. Use it in place of the browser-only install below.
 
 ```sh
-npx playwright install chromium
-sh reader/native/setup.sh --evaluation
-umask 077
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six
-mkdir -p "$cache"
-records=$(mktemp -d "$cache/records.XXXXXXXX")
-PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}" python3 -Bs scripts/sources.py --out "$records"
-python3 -B reader/native/fetch.py
-python3 -B reader/native/fetch.py --offline
+npx playwright install chromium &&
+sh reader/native/setup.sh --evaluation &&
+umask 077 &&
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six &&
+mkdir -p "$cache" &&
+records=$(mktemp -d "$cache/records.XXXXXXXX") &&
+PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}" python3 -Bs scripts/sources.py --out "$records" &&
+python3 -B reader/native/fetch.py &&
+python3 -B reader/native/fetch.py --offline &&
 node scripts/browser-smoke.ts "$records"
 ```
 
@@ -176,12 +180,13 @@ runs no model inference.
 ### Verify the actual desk
 
 From the repository root with Node.js ≥24.14.0, install dependencies and
-Playwright Chromium, build the Pages export and leave the server running:
+Playwright Chromium (see [Linux dependencies](#rebuild-and-verify)), build
+the Pages export and leave the server running:
 
 ```sh
-npm ci
-npx playwright install chromium
-npm run build:pages
+npm ci &&
+npx playwright install chromium &&
+npm run build:pages &&
 npm run serve:pages
 ```
 

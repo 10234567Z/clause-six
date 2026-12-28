@@ -8,15 +8,16 @@ temporary builds and, for evaluation, in the cache for datasets and runs.
 free disk space or RAM. The pinned Zig wheel supplies the compiler and C headers.
 
 ```sh
-sh reader/native/setup.sh --check
-sh reader/native/setup.sh
-python3 -B reader/native/fetch.py
+sh reader/native/setup.sh --check &&
+sh reader/native/setup.sh &&
+python3 -B reader/native/fetch.py &&
 sh reader/native/run.sh <<'EOF'
 {"id":"q1","image":"/absolute/path.png","prompt":"What is the event code? Answer with the value only.","max_tokens":8}
 EOF
 ```
 
-Replace the path with an actual local image. `setup.sh` installs hash-pinned
+Replace the path with an actual local image. Keep the `&&` operators: a
+failed setup or model verification must stop the launch. `setup.sh` installs hash-pinned
 wheels and builds the AVX2 helper in `~/.cache/clause-six/reader` without
 system installs. To override this path for setup and runtime, set `PATRAM_DEPS`
 to a single absolute private path without a colon, outside the checkout.
