@@ -90,6 +90,16 @@ count can affect FP32 rounding and change a greedy choice, especially at
 small gaps. A spot check fails on a changed answer even when the reference
 score would be the same. No labels go into inference.
 
+**Observed repeatability.** With a clean installation of the locked runtime
+and reconstructed inputs, we reran `work-02-stress` offline on the same CPU.
+The [new trace](../evidence/recheck/spot-work-02-stress.jsonl) and
+[original](../evidence/stress/predictions.jsonl#L8) have the same image and
+prompt hashes, answers (`24998741` and `24,98,741`), token counts and review
+decision. The largest absolute difference across the eight token gaps was
+about 0.00000137. The second run is a separate check; only the original
+contributes to the scores. A repeat on one host cannot establish equivalence
+across machines.
+
 [The driver](../scripts/evaluate.sh) installs hash-pinned wheels and builds
 `affine.so` for a new run, then prints a fresh private run directory. It
 verifies or fetches the Patram 1.5 7B 4-bit checkpoint, then prepares the

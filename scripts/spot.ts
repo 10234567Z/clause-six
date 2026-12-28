@@ -50,6 +50,17 @@ for (const name of selected) {
   const fresh = describe(row),
     published = describe(previous);
   console.table({ fresh, published });
+  if (
+    row.reads.every(
+      (r, i) => r.text === previous.reads[i].text && r.tokens === previous.reads[i].tokens,
+    )
+  ) {
+    const diffs = row.reads.flatMap((r, i) =>
+      r.margins.map((gap, j) => Math.abs(gap - previous.reads[i].margins[j])),
+    );
+    if (diffs.length)
+      console.log(`Largest token gap change across ${diffs.length} tokens: ${Math.max(...diffs)}`);
+  }
   console.log("Fresh trace:", dest);
   if (JSON.stringify(fresh) !== JSON.stringify(published)) {
     console.error(

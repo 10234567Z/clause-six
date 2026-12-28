@@ -2,9 +2,38 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { replay, serialize } from "../../scripts/analysis.ts";
-import { sha } from "../../scripts/infer.ts";
+import { lines, sha, type RecordRow } from "../../scripts/infer.ts";
 import { assess } from "../../src/reading/protocol.ts";
-import { publishedRows } from "../../scripts/traces.ts";
+import { inputsFor, publishedRows, trace } from "../../scripts/traces.ts";
+
+test("the independent spot run has the same answers despite small changes in token gaps", () => {
+  const path = "recheck/spot-work-02-stress.jsonl";
+  const bytes = readFileSync(`evidence/${path}`);
+  assert.ok(
+    readFileSync("evidence/SHA256SUMS", "utf8")
+      .split("\n")
+      .includes(`${sha(bytes)}  ${path}`),
+  );
+  const rows = lines<RecordRow>(bytes.toString());
+  assert.equal(rows.length, 1);
+  const fresh = rows[0];
+  const original = publishedRows("stress")[7];
+  assert.equal(original.id, "work-02-stress");
+  trace(fresh, inputsFor("evaluation", "stress")[7]);
+  const changes = fresh.reads.flatMap((r, i) => {
+    assert.equal(r.text, original.reads[i].text);
+    assert.equal(r.tokens, original.reads[i].tokens);
+    return r.margins.map((gap, j) => Math.abs(gap - original.reads[i].margins[j]));
+  });
+  assert.equal(changes.length, 8);
+  assert.equal(Math.max(...changes).toPrecision(3), "0.00000137");
+  for (const gate of ["direct", 0, 1, 2, 3, 4, 5] as const) {
+    assert.deepEqual(
+      assess(fresh.task, fresh.reads, gate),
+      assess(original.task, original.reads, gate),
+    );
+  }
+});
 
 test("an altered token log probability fails the archived trace fingerprint", () => {
   const rows = publishedRows("stress");
