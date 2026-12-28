@@ -32,6 +32,13 @@ use different works, so comparisons are unpaired and can reflect content
 differences. These simulated defects do not establish field performance.
 Keep the set out of training, tuning and example selection.
 
+**Retrospective numerical shortcut.** Assuming perfect transcription, [the checker](check.py)
+sorts the four amounts without headings and picks the sole middle amount ending
+in a nonzero digit. On 30 visible records it gets 29 correct, zero wrong and
+zero ties. Neither middle amount qualifies on `holdout-14`: both end in zero.
+There is no evidence Patram used this shortcut. A future independent study
+should vary the gross amount’s rank and balance final digits across fields.
+
 ## Reproduction
 
 From the repository root on Linux with Pillow 13.0.0, FreeType 2.14.3 and

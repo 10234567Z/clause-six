@@ -416,6 +416,13 @@ export function Groups({ report }: { report: Report }) {
               amount: it kept an extra digit. The two selections overlapped on 21 works. Neither method
               accepted an erased value.
             </p>
+            <p>
+              <strong>The numbers can give the field away.</strong> After the run we found a shortcut.
+              Given all four amounts transcribed correctly, sort them and pick the unique middle amount
+              ending in a nonzero digit. This identifies 29 of 30 visible targets without headings.
+              Neither middle amount qualifies on the other record. We don’t know whether Patram used
+              this pattern.
+            </p>
             <a
               className="textlink"
               href={`${repository}/tree/main/evaluation/holdout#results-on-the-fixed-rule`}

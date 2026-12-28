@@ -9,6 +9,27 @@ from prepare import HERE, QUESTION, VARIANTS, WORKS, design, digest
 from stress.prepare import WORKS as ORIGINAL
 
 
+def check_shortcut(labels):
+    # Retrospective diagnostic: assume perfect transcription, ignore field names.
+    outcomes = Counter()
+    for record, label in zip(WORKS, labels, strict=True):
+        if label["occluded"]:
+            continue
+        middle = sorted(record[1:5])[1:3]
+        picks = [n for n in middle if n % 10]
+        if len(picks) == 1:
+            outcome = "correct" if str(picks[0]) == label["answer"] else "wrong"
+        else:
+            outcome = "tie" if picks else "none"
+        outcomes[outcome] += 1
+        if outcome != "correct":
+            print(f"{label['id']}: {outcome}, middle amounts {middle}")
+            assert label["id"] == "holdout-14"
+    assert outcomes == {"correct": 29, "none": 1}
+    print(f"Numeric shortcut on {outcomes.total()} visible records: {outcomes['correct']} correct, "
+          f"{outcomes['wrong']} wrong, {outcomes['tie']} ties, {outcomes['none']} with no candidate.")
+
+
 def check(outputs):
     if not __debug__:
         raise RuntimeError("Run without -O to enable assertions")
@@ -36,6 +57,7 @@ def check(outputs):
                              transformation=label["transformation"], date=iso,
                              occluded=damage == "erased")
     assert [row["id"] for row in labels if row["occluded"]] == ["holdout-08", "holdout-30"]
+    check_shortcut(labels)
     designs = [design(i) for i in range(32)]
     for variant in VARIANTS:
         subset = [d for d in designs if d[0] == variant]
