@@ -125,6 +125,9 @@ export type Draft = {
   independent: boolean;
   confirmedSources: string[];
 };
+/** Only reports with explicit exclusions require the second format.
+ * Version 1 still validated and enumerated readings on excluded works. */
+export type ReportFormat = "clause-six/1" | "clause-six/2";
 export const manual = (text: string): Cell => ({
   text,
   ...(text ? { origin: { kind: "manual" } } : {}),
@@ -238,6 +241,24 @@ export function reviseWork(w: Work, patch: Partial<Work>, reference?: string): W
   return next;
 }
 
+/** Typed edits and linked selections must invalidate the same confirmations.
+ * A change confined to a work that stays excluded leaves the active set intact. */
+export function updateWork(
+  draft: Draft,
+  key: number,
+  patch: Partial<Pick<Work, "count" | "gross" | "completion" | "reference" | "open">>,
+  reference?: string,
+): Draft {
+  const current = draft.works.find((w) => w.key === key);
+  if (!current) throw Error("Choose an existing work record");
+  const next = reviseWork(current, patch, reference);
+  return {
+    ...draft,
+    independent: draft.independent && current.count === "no" && next.count === "no",
+    works: draft.works.map((w) => (w === current ? next : w)),
+  };
+}
+
 export function insert(
   draft: Draft,
   key: Target,
@@ -252,22 +273,12 @@ export function insert(
       rules: { ...draft.rules, [key]: cell },
       omitted: draft.omitted.filter((k) => k !== key),
     };
-  if (!draft.works.some((w) => w.key === workKey)) throw Error("Choose an existing work record");
-  return {
-    ...draft,
-    independent: false,
-    works: draft.works.map((w) => {
-      if (w.key !== workKey) return w;
-      return reviseWork(
-        w,
-        {
-          [key]: cell,
-          ...(key === "gross" ? { open: cell.origin?.kind === "open" } : {}),
-        },
-        reference,
-      );
-    }),
-  };
+  return updateWork(
+    draft,
+    workKey,
+    key === "gross" ? { gross: cell, open: cell.origin?.kind === "open" } : { completion: cell },
+    reference,
+  );
 }
 
 /** Convert an explicitly selected million-rupee column without floating-point rounding. */
@@ -419,10 +430,11 @@ export function publicWorkNote(
     ? `Hypothetical changes to Molvan: ${edits.join(", ")}. The filing supports only fields still labelled as sourced from it.`
     : `Molvan Approach Road · Krishna Buildspace draft prospectus, PDF p. 238, row 4. ${amount ? "The reported value is used for comparison only." : "Only the completion year is linked."}`;
 }
-export function needsIndependence(d: Draft) {
+export function needsIndependence(d: Draft, format: ReportFormat = "clause-six/2") {
+  const works = format === "clause-six/1" ? d.works : d.works.filter((w) => w.count !== "no");
   return (
-    d.works.length > 1 ||
-    d.works.some(
+    works.length > 1 ||
+    works.some(
       (w) =>
         (!w.open && w.gross.text.includes(";")) ||
         w.completion.text.includes(";") ||
@@ -430,8 +442,13 @@ export function needsIndependence(d: Draft) {
     )
   );
 }
-export function decide(draft: Draft, observations: readonly Observation[] = []): Answer {
+export function decide(
+  draft: Draft,
+  observations: readonly Observation[] = [],
+  format: ReportFormat = "clause-six/2",
+): Answer {
   const { rules, works, convention } = draft;
+  const excludedIds: string[] = [];
   const distinctAmount = amountSelections();
   const log = new Map(observations.map((o) => [o.id, o]));
   if (log.size !== observations.length)
@@ -444,6 +461,12 @@ export function decide(draft: Draft, observations: readonly Observation[] = []):
     for (const key of ["gross", "completion"] as const) {
       const problem = linkProblem(w[key], key, log);
       if (problem) return decline(`Work ${i + 1} ${key}: ${problem}`);
+    }
+    // Retain and verify every link for audit. Only works which could count
+    // reserve their amount pixels or require readings and reviewer checks.
+    if (w.count === "no" && format === "clause-six/2") {
+      excludedIds.push(`Work ${i + 1}`);
+      continue;
     }
     const origin = w.gross.origin;
     // Historical basis survives for audit, even when a reviewer replaces
@@ -462,7 +485,7 @@ export function decide(draft: Draft, observations: readonly Observation[] = []):
         `Work ${i + 1}: this amount selection overlaps one already linked to another work. Select separate rows without shared pixels or remove the duplicate.`,
       );
   }
-  const unconfirmed = sourceChecks(draft, observations).find((check) => !check.approved);
+  const unconfirmed = sourceChecks(draft, observations, format).find((check) => !check.approved);
   if (unconfirmed) return decline(unconfirmed.reason);
   const asOf = dateFromText(rules.deadline.text);
   if (!asOf) return decline("Enter the bid submission date, including its four-digit year.");
@@ -487,6 +510,7 @@ export function decide(draft: Draft, observations: readonly Observation[] = []):
   const projects: Project[] = [];
   for (const [index, w] of works.entries()) {
     const id = `Work ${index + 1}`;
+    if (excludedIds.includes(id)) continue;
     const document = w.reference.trim();
     if (!document) return decline(`${id}: add the work name or document reference.`);
     const gross = many(w.gross.text).map(rupees);
@@ -504,7 +528,7 @@ export function decide(draft: Draft, observations: readonly Observation[] = []):
       qualifies: w.count === "unclear" ? [true, false] : [w.count === "yes"],
     });
   }
-  if (needsIndependence(draft) && !draft.independent)
+  if (needsIndependence(draft, format) && !draft.independent)
     return decline("Confirm that the works are distinct and any readings can vary independently.");
   const input: DecisionInput = {
     tender: {
@@ -515,6 +539,7 @@ export function decide(draft: Draft, observations: readonly Observation[] = []):
       ...(convention === "both" ? {} : { partialYears: convention }),
     },
     projects,
+    ...(excludedIds.length ? { excludedIds } : {}),
   };
   return { input, result: evaluate(input) };
 }

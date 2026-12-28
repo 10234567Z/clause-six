@@ -11,8 +11,8 @@ import {
   manual,
   needsIndependence,
   omitOption,
-  reviseWork,
   tenderRules,
+  updateWork,
   type Cell,
   type Draft,
   type Work,
@@ -156,12 +156,8 @@ export function Criteria({ draft, change, checks, pending }: Props) {
       />
     );
   }
-  function update(w: Work, patch: Partial<Work>) {
-    change({
-      ...draft,
-      independent: false,
-      works: works.map((v) => (v.key === w.key ? reviseWork(v, patch) : v)),
-    });
+  function update(w: Work, patch: Parameters<typeof updateWork>[2]) {
+    change(updateWork(draft, w.key, patch));
   }
   function add() {
     const key = draft.nextWorkKey;
@@ -278,7 +274,11 @@ export function Criteria({ draft, change, checks, pending }: Props) {
                       )
                     )
                       return;
-                    change({ ...draft, works: works.filter((v) => v !== w), independent: false });
+                    change({
+                      ...draft,
+                      works: works.filter((v) => v !== w),
+                      independent: draft.independent && w.count === "no",
+                    });
                   }}
                 >
                   <Trash2 size={15} /> Remove
@@ -341,7 +341,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
               Amount unreadable · test every positive value
               <WorkNumber number={i + 1} />
             </label>
-            {w.open && (
+            {w.open && w.count !== "no" && (
               <p>
                 The desk tests all positive whole rupees, including amounts above the highest minimum.
               </p>
@@ -360,6 +360,11 @@ export function Criteria({ draft, change, checks, pending }: Props) {
                 <option value="unclear">Unclear · test both ways</option>
                 <option value="no">No · exclude it</option>
               </select>
+              {w.count === "no" && (
+                <p className={s.hint}>
+                  Kept in the report. Its fields are optional and do not affect the value test.
+                </p>
+              )}
             </div>
           </div>
         ))}
@@ -386,8 +391,8 @@ export function Criteria({ draft, change, checks, pending }: Props) {
               checked={draft.independent}
               onChange={(e) => change({ ...draft, independent: e.target.checked })}
             />
-            I’ve checked that each work is distinct and all listed possibilities are complete and
-            independent.
+            I’ve checked that each work is distinct among those that could count, and all listed
+            possibilities for those works are complete and independent.
           </label>
         )}
       </section>

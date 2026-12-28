@@ -8,6 +8,7 @@ import {
   publicWorkNote,
   type Draft,
   type Field,
+  type ReportFormat,
   type Target,
 } from "./draft.ts";
 import { repository, revision } from "../../reader/browser/weights.ts";
@@ -100,19 +101,20 @@ export function packet(
   observations: Observation[],
   now: string,
   recorded: PublicReading[] = [],
+  format: ReportFormat = draft.works.some((w) => w.count === "no") ? "clause-six/2" : "clause-six/1",
 ) {
-  const { input, result } = decide(draft, observations);
+  const { input, result } = decide(draft, observations, format);
   const { documents, comparisons, publicComparisons } = publicSources(draft, observations);
   const published = Object.fromEntries([...documents].map((key) => [key, sources[key]]));
   return {
-    format: "clause-six/1",
+    format,
     createdAt: now,
     scope:
       "Conditional amount test only. Verify scope, gross value, dates, identity, similarity and certification separately.",
     precision:
       "Whole rupees. Simple annual uplift. Unspecified partial years: test completed anniversaries and anniversary-day proration.",
     partialYearRule: partialYearRule(draft),
-    precisionChecks: precisionChecks(draft, observations, { input, result }),
+    precisionChecks: precisionChecks(draft, observations, { input, result }, format),
     assumptions:
       "Count distinct qualifying works as entered. An open amount spans all positive integer rupees. A year includes every calendar day. When completionYearOnly is set, witness dates are examples. Bands in witnesses use their lower endpoint as a representative.",
     statuses:
@@ -147,7 +149,7 @@ export function packet(
     publicComparisons,
     draft,
     fieldSources: fieldSources(draft, observations),
-    sourceChecks: sourceChecks(draft, observations),
+    sourceChecks: sourceChecks(draft, observations, format),
     input,
     result,
     observations: observations.map(({ field, source, id, timestamp, run, applications }) => {

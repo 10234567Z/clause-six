@@ -40,6 +40,9 @@ export interface Project {
 export interface DecisionInput {
   tender: Tender;
   projects: readonly Project[];
+  /** Explicitly excluded works need no readings. A blank list of projects
+   * is conclusive only if at least one exclusion has been recorded. */
+  excludedIds?: readonly string[];
 }
 
 export interface Valuation {

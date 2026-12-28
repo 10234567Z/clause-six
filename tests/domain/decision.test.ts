@@ -30,6 +30,30 @@ function work(id: string, amount: number, changes: Partial<Project> = {}): Proje
 const first = work("A", 4000000);
 const second = work("B", 3300000);
 const example = { tender, projects: [first, second] };
+test("only explicit exclusions justify an empty working set, with no invented valuations", () => {
+  const empty = { tender, projects: [] };
+  const excluded = evaluate({ ...empty, excludedIds: ["B"] });
+  const proof = invariant(excluded, false);
+  assert.deepEqual(proof.valuations, []);
+  assert(proof.alternatives.every((a) => a.matchingIds.length === 0));
+  assert.deepEqual(evaluate({ ...example, excludedIds: ["C"] }), evaluate(example));
+  const ids = Array.from({ length: LIMITS.projects }, (_, i) => `Work ${i}`);
+  assert.deepEqual(evaluate({ ...empty, excludedIds: ids }), excluded);
+  for (const input of [
+    empty,
+    { ...empty, excludedIds: [] },
+    { ...empty, excludedIds: ["B", "b"] },
+    { ...empty, excludedIds: [" "] },
+    { ...empty, excludedIds: ["C", ...ids] },
+    { ...example, excludedIds: ["Ａ"] },
+    { ...example, excludedIds: ids.slice(1) },
+    { ...empty, excludedIds: Array(3) },
+    { ...empty, excludedIds: ["B"], tender: { ...tender, alternatives: [] } },
+  ]) {
+    assert.equal(evaluate(input).status, "abstain");
+  }
+});
+
 function run(projects: Project[], rule: Partial<Tender> = {}) {
   return evaluate({ projects, tender: { ...tender, ...rule } });
 }

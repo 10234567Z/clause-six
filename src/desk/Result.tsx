@@ -217,6 +217,7 @@ export function Result({
 }) {
   const review = result.status === "review";
   const valid = result.status !== "abstain";
+  const excluded = Object.keys(links).filter((id) => links[id].inclusion === "no");
   const openAmounts =
     valid &&
     (review ? [result.pass, result.fail] : result.proof).some((w) => w.valuations.some((v) => v.band));
@@ -278,6 +279,7 @@ export function Result({
               <strong>{partialYears.note}</strong>
             </p>
           )}
+          {excluded.length > 0 && <p>Excluded from the value test: {excluded.join(", ")}.</p>}
         </div>
         {!empty && download && (
           <div className={s.controls}>

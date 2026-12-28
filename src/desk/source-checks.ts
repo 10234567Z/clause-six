@@ -1,6 +1,6 @@
 import records from "../records/sources.json" with { type: "json" };
 import { molvanFields } from "./selections.ts";
-import type { Cell, Draft, Origin, Target } from "./draft.ts";
+import type { Cell, Draft, Origin, ReportFormat, Target } from "./draft.ts";
 import type { Observation } from "./evidence.ts";
 
 type Document = { name: string; page: number; sha256: string };
@@ -56,7 +56,11 @@ function areaFor(origin: Origin, field: Target, log: Log) {
 /** Explicitly reconcile different selections in a notice or work.
  * A name can change and unrelated files can share one.
  * Each approval is bound to the actual links in this review session. */
-export function sourceChecks(draft: Draft, observations: readonly Observation[]): SourceCheck[] {
+export function sourceChecks(
+  draft: Draft,
+  observations: readonly Observation[],
+  format: ReportFormat = "clause-six/2",
+): SourceCheck[] {
   const log = new Map(observations.map((row) => [row.id, row]));
   const checks: SourceCheck[] = [];
   function check(
@@ -121,7 +125,8 @@ export function sourceChecks(draft: Draft, observations: readonly Observation[])
     });
   }
   check(draft.rules, null);
-  for (const [i, { key, reference, gross, completion }] of draft.works.entries()) {
+  for (const [i, { key, reference, gross, completion, count }] of draft.works.entries()) {
+    if (count === "no" && format === "clause-six/2") continue;
     check({ gross, completion }, key, i + 1, reference);
   }
   return checks;
@@ -137,8 +142,12 @@ export function confirmSources(draft: Draft, check: SourceCheck, approved: boole
 
 /** Drop obsolete approvals even when an edit removes the last mixed link.
  * Returning to a former combination must require a fresh confirmation. */
-export function reconcile(draft: Draft, observations: readonly Observation[]): Draft {
+export function reconcile(
+  draft: Draft,
+  observations: readonly Observation[],
+  format?: ReportFormat,
+): Draft {
   if (!draft.confirmedSources.length) return draft;
-  const active = sourceChecks(draft, observations).filter((c) => c.approved);
+  const active = sourceChecks(draft, observations, format).filter((c) => c.approved);
   return { ...draft, confirmedSources: active.map((c) => c.id) };
 }

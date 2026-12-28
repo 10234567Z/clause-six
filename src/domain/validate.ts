@@ -34,14 +34,14 @@ function record(value: unknown, required: string[], optional: string[], path: st
   }
 }
 
-function list<T>(values: readonly T[], limit: number, path: string): readonly T[] {
+function list<T>(values: readonly T[], limit: number, path: string, minimum = 1): readonly T[] {
   requireValid(
     Array.isArray(values) &&
-      values.length > 0 &&
+      values.length >= minimum &&
       values.length <= limit &&
       Object.getPrototypeOf(values) === Array.prototype &&
       Reflect.ownKeys(values).length === values.length + 1,
-    `Expected 1–${limit} readings or entries at ${path}`,
+    `Expected ${minimum}–${limit} readings or entries at ${path}`,
   );
   for (let i = 0; i < values.length; i++) {
     requireValid(
@@ -115,7 +115,7 @@ function completions(raw: DecisionInput["projects"][number]["completionDates"]) 
 }
 
 export function validate(input: DecisionInput) {
-  record(input, ["tender", "projects"], [], "input");
+  record(input, ["tender", "projects"], ["excludedIds"], "input");
   const { tender, projects } = input;
   record(
     tender,
@@ -153,7 +153,11 @@ export function validate(input: DecisionInput) {
     "alternative count",
   );
 
-  const works = list(projects, LIMITS.projects, "projects")
+  const excluded =
+    input.excludedIds === undefined
+      ? []
+      : list(input.excludedIds, LIMITS.projects, "excludedIds").map((id) => label(id, "work ID"));
+  const works = list(projects, LIMITS.projects - excluded.length, "projects", excluded.length ? 0 : 1)
     .map((p, i) => {
       record(
         p,
@@ -189,10 +193,7 @@ export function validate(input: DecisionInput) {
     })
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   const canonical = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s+/g, " ");
-  unique(
-    works.map((w) => canonical(w.id)),
-    "work ID",
-  );
+  unique([...works.map((w) => w.id), ...excluded].map(canonical), "work ID");
   unique(
     works.map((w) => canonical(w.document)),
     "document reference",

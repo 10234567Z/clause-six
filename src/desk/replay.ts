@@ -145,15 +145,25 @@ function rebuild(text: string, readings: PublicReading[]) {
   const saved: Report = JSON.parse(text);
   const { draft, createdAt, observations } = saved;
   const bad = "Invalid desk inputs or source links.";
-  check(saved.format === "clause-six/1" && time(createdAt), "Unsupported report.");
+  const { format } = saved;
+  check(
+    (format === "clause-six/1" || format === "clause-six/2") && time(createdAt),
+    "Unsupported report.",
+  );
   const { works, nextWorkKey } = draft;
   check(integer(nextWorkKey), bad);
   check(Array.isArray(observations), bad);
   const log = new Map<number, Observation>();
+  // Starting a new reading or changing the selection closes the previous
+  // one. An unapplied reading does not supersede a link. Use source order
+  // and stable work keys, never filenames, wall-clock times or row numbers.
+  const latest = new Map<string, number>();
   let previous: Observation["run"];
   for (const [i, entry] of observations.entries()) {
     const row = observation(entry, i, nextWorkKey, previous);
     log.set(row.id, row);
+    const application = row.applications?.at(-1);
+    if (application) latest.set(`${application.workKey}:${application.target}`, row.id);
     if (row.run) previous = row.run;
   }
   const rows = Array.from(log.values());
@@ -180,6 +190,7 @@ function rebuild(text: string, readings: PublicReading[]) {
       check(only(origin, "kind record") && recordIds.includes(origin.record), bad);
     else {
       check(only(origin, "kind ref") && integer(origin.ref), bad);
+      check(latest.get(`${workKey}:${target}`) === origin.ref, bad);
       const last = log.get(origin.ref)?.applications?.at(-1);
       check(
         last && last.target === target && last.workKey === workKey && last.method === origin.kind,
@@ -211,8 +222,13 @@ function rebuild(text: string, readings: PublicReading[]) {
       }
     }
   }
-  check(Array.isArray(draft.confirmedSources) && same(draft, reconcile(draft, rows)), bad);
-  const result = packet(draft, rows, createdAt, readings);
+  if (format === "clause-six/2")
+    check(
+      works.some((w) => w.count === "no"),
+      bad,
+    );
+  check(Array.isArray(draft.confirmedSources) && same(draft, reconcile(draft, rows, format)), bad);
+  const result = packet(draft, rows, createdAt, readings, format);
   // Insist on the original download format. In particular a second JSON
   // property with the same name must not silently hide the first.
   check(

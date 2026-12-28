@@ -185,6 +185,7 @@ function Field({ name, cell, note }: { name: Target; cell: Cell; note?: string }
 
 function Inputs({ report }: { report: Report }) {
   const { draft, sourceChecks, publicComparisons } = report;
+  const confirmWorks = needsIndependence(draft, report.format);
   return (
     <section className={s.panel} aria-labelledby="input-heading">
       <h2 id="input-heading">Inputs and sources</h2>
@@ -229,9 +230,10 @@ function Inputs({ report }: { report: Report }) {
             ))}
         </div>
       ))}
-      {(needsIndependence(draft) || sourceChecks.length > 0) && <h3>Reviewer confirmations</h3>}
-      {needsIndependence(draft) && (
+      {(confirmWorks || sourceChecks.length > 0) && <h3>Reviewer confirmations</h3>}
+      {confirmWorks && (
         <p>
+          {report.format === "clause-six/2" && "For works that could count: "}
           Each work is distinct and the listed possibilities are complete and independent:{" "}
           {draft.independent ? "confirmed" : "unconfirmed"}.
         </p>

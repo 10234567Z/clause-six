@@ -253,6 +253,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
                   {works.map((w, i) => (
                     <option key={w.key} value={w.key}>
                       Work {i + 1}
+                      {w.count === "no" && " · excluded"}
                       {w.reference ? ` · ${w.reference}` : ""}
                     </option>
                   ))}
@@ -262,6 +263,11 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
           </div>
           {missingWork && (
             <p role="alert">That work was removed. Choose a work before linking this field.</p>
+          )}
+          {isWork(target) && works[workIndex]?.count === "no" && (
+            <p>
+              Work {workIndex + 1} is excluded. New links will be saved without changing the value test.
+            </p>
           )}
           {!crop.citation && options && (
             <p>

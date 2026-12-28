@@ -57,6 +57,84 @@ async function loadReport(page: Page, file: Awaited<ReturnType<typeof downloadRe
   return result;
 }
 
+test("exclude an unfinished work, replay the remaining decision and restore all checks", async ({
+  page,
+}) => {
+  await page.goto("review/?file=november");
+  const result = page.locator("#result");
+  await page.getByRole("button", { name: "Add another work" }).click();
+  await expect(result).toContainText("Work 2: add the work name");
+  const count = page.locator("#work-1-count");
+  await count.selectOption("no");
+  await expect(result).toContainText("Work 2: add the work name");
+  await page.locator("#work-2-count").selectOption("no");
+  await expect(result).toContainText("All works excluded");
+  await expect(result).not.toContainText("Printed precision");
+  await count.selectOption("yes");
+  await expect(result).toContainText("Check the completion date");
+  await expect(result).toContainText("Excluded from the value test: Work 2");
+  await expect(page.getByRole("checkbox", { name: /each work is distinct/ })).toHaveCount(0);
+  const file = await downloadReport(page);
+  const saved = JSON.parse(file.buffer.toString());
+  expect(saved.input.excludedIds).toEqual(["Work 2"]);
+  expect(saved.result.interpretations).toBe(730);
+  const checked = await openChecker(page);
+  const replay = await loadReport(checked.page, file);
+  await expect(replay).toContainText("Excluded from the value test: Work 2");
+  await expect(replay).toContainText("730 combinations");
+  await checked.page.close();
+  expect(checked.requests).toEqual([]);
+  await page.locator("#work-2-count").selectOption("unclear");
+  await expect(result).toContainText("Work 2: add the work name");
+  await expect(page.getByRole("checkbox", { name: /each work is distinct/ })).toBeVisible();
+});
+
+test("editing and removing an excluded work leaves confirmed active readings alone", async ({
+  page,
+}) => {
+  await page.goto("review/?file=january");
+  await page.getByRole("button", { name: "Add another work" }).click();
+  await page.locator("#work-1-count").selectOption("unclear");
+  const include = page.locator("#work-2-count");
+  await include.selectOption("no");
+  const confirm = page.getByRole("checkbox", { name: /each work is distinct/ });
+  await confirm.check();
+  const result = page.locator("#result");
+  await expect(result).toHaveAttribute("data-status", "review");
+  await page.locator("#ref-2").fill("Excluded contract");
+  await page.locator("#work-2-completion").fill("2041");
+  await expect(confirm).toBeChecked();
+  const pixels = await page.evaluate(() => document.createElement("canvas").toDataURL().split(",")[1]);
+  await page.locator('input[accept*="pdf"]').setInputFiles({
+    name: "work.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(pixels, "base64"),
+  });
+  await page.getByRole("group", { name: "Page 1 crop editor" }).press("Enter");
+  await page.getByLabel("Apply to").selectOption("2");
+  await expect(page.getByText("Work 2 is excluded.", { exact: false })).toBeVisible();
+  await page.getByRole("textbox", { name: /Transcribe this selection/ }).fill("12345");
+  await page.getByRole("button", { name: /Link ₹12,345/ }).click();
+  await expect(confirm).toBeChecked();
+  await expect(result).toHaveAttribute("data-status", "review");
+  const file = await downloadReport(page);
+  const checked = await openChecker(page);
+  const replay = await loadReport(checked.page, file);
+  await expect(replay).toHaveAttribute("data-status", "review");
+  await expect(checked.page.locator("#observation-1")).toContainText("Excluded contract");
+  await checked.page.close();
+  expect(checked.requests).toEqual([]);
+  await include.selectOption("yes");
+  await expect(confirm).not.toBeChecked();
+  await expect(result).toHaveAttribute("data-status", "abstain");
+  await include.selectOption("no");
+  await confirm.check();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Remove work 2" }).click();
+  await expect(confirm).toBeChecked();
+  await expect(result).toHaveAttribute("data-status", "review");
+});
+
 test("an early edit or file choice cannot be overwritten as the page starts", async ({ page }) => {
   for (const [path, loading] of [
     ["review/?file=january", "Opening the review in this tab…"],

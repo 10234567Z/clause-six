@@ -5,6 +5,37 @@ import { packet, type Observation } from "../../src/desk/evidence.ts";
 import { confirmSources, reconcile, sourceChecks } from "../../src/desk/source-checks.ts";
 import sources from "../../src/records/sources.json" with { type: "json" };
 
+test("a new link on an excluded work keeps the confirmation for active readings", () => {
+  const d = openDraft("january", true);
+  d.works[0].count = "unclear";
+  d.works.push({ ...emptyWork(d.nextWorkKey++), count: "no" });
+  d.independent = true;
+  const log: Observation[] = [
+    {
+      id: 1,
+      field: "gross",
+      timestamp: "2026-12-28T01:30:00.000Z",
+      source: {
+        name: "test.png",
+        sha256: "1".repeat(64),
+        page: 1,
+        pageSize: [100, 60],
+        rotation: 0,
+        box: [0, 0, 100, 60],
+        width: 100,
+        height: 60,
+      },
+    },
+  ];
+  const link = { text: "5000000", origin: { kind: "verified" as const, ref: 1 } };
+  const before = decide(d, log);
+  assert.equal(before.result.status, "review");
+  const linked = insert(d, "gross", 2, link, "test.png · p. 1");
+  assert.equal(linked.independent, true);
+  assert.deepEqual(decide(linked, log), before);
+  assert.equal(insert(linked, "gross", 1, link).independent, false);
+});
+
 test("the filing preset cannot be counted again through its PDF shortcut", () => {
   let d = insert(openDraft("november", true), "completion", 1, manual("10-12-2022"));
   const first = decide(d).result;
@@ -151,6 +182,14 @@ test("approvals are specific to the documents, pages and links that are being co
   assert.equal(check.documents.length, 2);
   draft = confirmSources(draft, check, true);
   assert.equal(decide(draft, log).result.status, "accept");
+  const excluded = reconcile({ ...draft, works: [reviseWork(draft.works[0], { count: "no" })] }, log);
+  assert.deepEqual(excluded.confirmedSources, []);
+  assert.deepEqual(sourceChecks(excluded, log), []);
+  const { result } = decide(excluded, log);
+  assert(result.status === "accept" && !result.meets);
+  const restored = { ...excluded, works: draft.works };
+  assert.equal(decide(restored, log).result.status, "abstain");
+  assert.equal(sourceChecks(restored, log)[0].approved, false);
   const renamed = { ...draft, works: [reviseWork(draft.works[0], { reference: "Contract 2" })] };
   assert.equal(decide(renamed, log).result.status, "abstain");
   const altered = insert(draft, "gross", 1, link(1, "4500000"));
