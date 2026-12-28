@@ -90,6 +90,8 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000/). Run `npm run typecheck` and `npm test` for local checks. To verify the static export under `/clause-six/`, run `npm run build:pages`, then `npm run check:pages` and `npm run serve:pages`.
 
+With the export running, use `npm run check:live -- --base http://127.0.0.1:4173/clause-six/` to compare every served file with `out/`. Omit `--base` to check the public site from the exact build that was deployed. For a release receipt, pass `--manifest FILE` with a JSON `sha256` object mapping each staged path to its lowercase digest. The empty `.nojekyll` marker is checked in the receipt only. The verifier never fetches paths supplied by a receipt.
+
 | Directory                                                               | Contents                                                  |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- |
 | [src/app](src/app/) · [src/desk](src/desk/)                             | Next.js pages, document selection, source log and reports |

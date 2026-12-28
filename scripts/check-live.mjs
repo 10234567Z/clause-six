@@ -1,8 +1,10 @@
 // Verify the exact out/ used for deployment. Discover links locally only:
 // never crawl the remote response, external citations or model downloads.
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createReadStream, existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { extname, join } from "node:path";
+import { parseArgs } from "node:util";
 
 const out = join(import.meta.dirname, "../out");
 const pages = new URL("https://10234567z.github.io/clause-six/");
@@ -12,6 +14,9 @@ if (hasFilm) routes.push("demo/");
 const film = "film/clause-six.mp4";
 const required = [
   ...routes.map((route) => `${route}index.html`),
+  "404.html",
+  "404/index.html",
+  "_not-found/index.html",
   ...(hasFilm ? [film, "film/clause-six.vtt", "film/poster.webp", "clause-six.pdf"] : []),
   "mark.svg",
   "works.svg",
@@ -48,11 +53,11 @@ const types = {
   ".gz": ["application/gzip", "application/x-gzip", "application/octet-stream"],
 };
 
-function destination(args) {
-  if (!args.length) return pages;
-  const usage = "Usage: node scripts/check-live.mjs [--base http://127.0.0.1:4173/clause-six/]";
-  if (args.length !== 2 || args[0] !== "--base" || !URL.canParse(args[1])) throw Error(usage);
-  const base = new URL(args[1]);
+function destination(url) {
+  if (url === undefined) return pages;
+  const usage = "Usage: node scripts/check-live.mjs [--base LOOPBACK_URL] [--manifest FILE]";
+  if (!URL.canParse(url)) throw Error(usage);
+  const base = new URL(url);
   if (base.href === pages.href) return pages;
   if (
     !["http:", "https:"].includes(base.protocol) ||
@@ -77,9 +82,17 @@ function manifest() {
   const chunk = /^_next\/static\/(?:[\w-]+\/)*[\w.-]+\.(?:js|css|woff2)$/;
   const resource =
     /^pdf\/(?:cmaps|iccs|standard_fonts|wasm)\/(?:LICENSE(?:_\w+)?|[\w.-]+\.(?:bcmap|icc|pfb|ttf|wasm|js))$/;
-  const navigation = /^(?:(?:case|review|report|evaluation|demo)\/)?(?:index|__next\.[\w.-]+)\.txt$/;
-  for (const file of readdirSync(out, { recursive: true })) {
+  const navigation =
+    /^(?:(?:case|review|report|evaluation|demo|404|_not-found)\/)?(?:index|__next\.[\w.-]+)\.txt$/;
+  if (!lstatSync(out).isDirectory()) throw Error("Expected a Pages export directory");
+  for (const entry of readdirSync(out, { recursive: true, withFileTypes: true })) {
+    if (entry.isDirectory()) continue;
+    if (!entry.isFile()) throw Error("Non-regular entry in out/");
+    const path = join(entry.parentPath, entry.name);
+    const file = path.slice(out.length + 1);
+    if (file === ".nojekyll" && !lstatSync(path).size) continue;
     if (chunk.test(file) || resource.test(file) || navigation.test(file)) files.add(file);
+    if (!files.has(file)) errors.push("Unexpected file in out/; run npm run check:pages");
   }
   // Set iteration also visits newly discovered stylesheets and their font URLs.
   for (const file of files) {
@@ -117,7 +130,27 @@ function manifest() {
   return [...files];
 }
 
-async function compare(base, file, seek = false) {
+// The release receipt is optional. Its keys never supply paths to open or
+// fetch. Compare the whole allowlisted set before sending any HTTP request.
+async function staged(files, path) {
+  if (path === undefined) return;
+  const { sha256 } = JSON.parse(readFileSync(path, "utf8"));
+  if (
+    !sha256 ||
+    Object.keys(sha256).length !== files.length + 1 ||
+    sha256[".nojekyll"] !== createHash("sha256").digest("hex") ||
+    !files.every((file) => /^[a-f0-9]{64}$/.test(sha256[file]))
+  )
+    throw Error("Staged file list differs from the Pages export");
+  for (const file of files) {
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(join(out, file))) hash.update(chunk);
+    if (hash.digest("hex") !== sha256[file]) throw Error(`Staged bytes differ from out/${file}`);
+  }
+  return sha256;
+}
+
+async function compare(base, file, expectedHash, seek = false) {
   const local = await open(join(out, file));
   const controller = new AbortController();
   try {
@@ -138,6 +171,7 @@ async function compare(base, file, seek = false) {
       throw Error(`Expected Content-Range: bytes ${start}-${end}/${size}`);
     }
     // Compare decoded bytes as they arrive, including one full pass over the film.
+    const digest = expectedHash && !seek ? createHash("sha256") : null;
     let offset = start;
     for await (const chunk of response.body) {
       if (offset + chunk.length > end + 1) throw Error("Response longer than expected");
@@ -146,9 +180,11 @@ async function compare(base, file, seek = false) {
       if (bytesRead !== chunk.length || !buffer.equals(chunk)) {
         throw Error(`Bytes differ from out/${file} in block starting at ${offset}`);
       }
+      digest?.update(chunk);
       offset += chunk.length;
     }
     if (offset !== end + 1) throw Error(`Short response: expected ${end - start + 1} bytes`);
+    if (digest && digest.digest("hex") !== expectedHash) throw Error("Staged SHA-256 differs");
   } finally {
     controller.abort();
     await local.close();
@@ -156,8 +192,14 @@ async function compare(base, file, seek = false) {
 }
 
 async function check() {
-  const base = destination(process.argv.slice(2));
+  const { values, tokens } = parseArgs({
+    options: { base: { type: "string" }, manifest: { type: "string" } },
+    tokens: true,
+  });
+  if (Object.keys(values).length !== tokens.length) throw Error("Supply each option once");
+  const base = destination(values.base);
   const files = manifest();
+  const hashes = await staged(files, values.manifest);
   const count = files.length;
   const errors = [];
   async function worker() {
@@ -165,10 +207,10 @@ async function check() {
       const file = files.shift();
       let seek = false;
       try {
-        await compare(base, file);
+        await compare(base, file, hashes?.[file]);
         if (file === film) {
           seek = true;
-          await compare(base, file, true);
+          await compare(base, file, hashes?.[file], true);
         }
       } catch (error) {
         const reason = error.cause?.code ?? error.message;
@@ -179,7 +221,7 @@ async function check() {
   await Promise.all(Array.from({ length: 4 }, worker));
   if (errors.length) throw Error(`Published release differs from out/:\n${errors.join("\n")}`);
   console.log(
-    `Verified ${routes.length} routes, ${count - routes.length} assets${hasFilm ? " and film seeking" : ""}.`,
+    `Verified ${routes.length} routes, ${count - routes.length} assets${hasFilm ? " and film seeking" : ""}.${hashes ? ` ${count} staged SHA-256 checks passed.` : ""}`,
   );
 }
 

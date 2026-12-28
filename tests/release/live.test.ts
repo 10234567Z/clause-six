@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -18,9 +19,21 @@ test("live release verification stays inside the local export", async (t) => {
     <a href="/clause-six/review/?file=january#content">Review</a>
     <script src="/clause-six/_next/static/chunks/app.js?probe=hidden"></script>
     <link href="/clause-six/_next/static/css/app.css" rel="stylesheet">`;
-  for (const route of ["", "case/", "review/", "report/", "evaluation/", "demo/"]) {
+  for (const route of [
+    "",
+    "case/",
+    "review/",
+    "report/",
+    "evaluation/",
+    "demo/",
+    "404/",
+    "_not-found/",
+  ]) {
     files.set(`${route}index.html`, html);
   }
+  files.set("404.html", html);
+  files.set("_not-found/index.txt", "missing");
+  files.set("_not-found/__next._not-found.__PAGE__.txt", "navigation");
   files.set("_next/static/chunks/app.js", "script");
   files.set("_next/static/chunks/deferred.js", "lazy");
   files.set("review/__next.review.__PAGE__.txt", "navigation");
@@ -90,6 +103,7 @@ test("live release verification stays inside the local export", async (t) => {
     res.setHeader("Content-Type", types[extname(file)]);
     if (broken) {
       if (file === "case/index.html") return res.writeHead(302, { Location: "/hidden" }).end();
+      if (file === "404.html" || file === "_not-found/index.txt") return res.end("bad");
       if (file === "cpu/simd.wasm") res.setHeader("Content-Type", "text/html");
       if (file.endsWith(".bcmap")) return res.end("x");
       if (file.endsWith("/deferred.js")) return res.writeHead(404).end();
@@ -107,8 +121,8 @@ test("live release verification stays inside the local export", async (t) => {
   const address = server.address();
   assert(address && typeof address === "object");
   const args = [script, "--base", `http://127.0.0.1:${address.port}/clause-six/`];
-  async function run(code: number) {
-    const child = spawn(process.execPath, args, { timeout: 10_000 });
+  async function run(code: number, extra: string[] = []) {
+    const child = spawn(process.execPath, [...args, ...extra], { timeout: 10_000 });
     let output = "";
     child.stderr.on("data", (chunk) => (output += chunk));
     const [status] = await once(child, "close");
@@ -117,9 +131,38 @@ test("live release verification stays inside the local export", async (t) => {
   }
   await run(0);
   assert.equal(requests.length, files.size + 1);
+  const receipt = join(root, "receipt.json");
+  const options = ["--manifest", receipt];
+  const sha = (data: string) => createHash("sha256").update(data).digest("hex");
+  const sha256 = Object.fromEntries([...files].map(([file, data]) => [file, sha(data)]));
+  sha256[".nojekyll"] = sha("");
+  await writeFile(receipt, JSON.stringify({ sha256 }));
+  await writeFile(join(root, "out/.nojekyll"), "");
+  requests.length = 0;
+  await run(0, options);
+  assert.equal(requests.length, files.size + 1);
+  assert.doesNotMatch(requests.join(" "), /nojekyll/);
+  requests.length = 0;
+  for (const change of [
+    { "../private/hidden": sha("") },
+    { ".nojekyll": sha("changed") },
+    { "404/index.html": undefined },
+  ]) {
+    await writeFile(receipt, JSON.stringify({ sha256: { ...sha256, ...change } }));
+    assert.match(await run(1, options), /Staged file list differs/);
+  }
+  sha256[film] = sha("wrong");
+  await writeFile(receipt, JSON.stringify({ sha256 }));
+  assert.match(await run(1, options), /Staged bytes differ from out\/film/);
+  await writeFile(join(root, "out/private.txt"), "unused");
+  assert.match(await run(1), /Unexpected file in out/);
+  await rm(join(root, "out/private.txt"));
+  assert.deepEqual(requests, []);
   broken = true;
   const errors = await run(1);
   assert.match(errors, /case\/index.html: HTTP 302/);
+  assert.match(errors, /404.html: Bytes differ/);
+  assert.match(errors, /_not-found\/index.txt: Bytes differ/);
   assert.match(errors, /simd.wasm: Wrong Content-Type/);
   assert.match(errors, /78-EUC-H.bcmap: Bytes differ/);
   assert.match(errors, /deferred.js: HTTP 404/);
