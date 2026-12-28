@@ -74,7 +74,9 @@ function requestTotals(batches: ReadonlyMap<Subset, Trial[]>) {
       if (first.prefixCached) reused++;
     }
   }
-  return { pairs, reused, firstMs, secondMs, totalMs: firstMs + secondMs };
+  const totalMs = firstMs + secondMs;
+  if (!Number.isSafeInteger(totalMs)) throw Error("Unsafe total model time in milliseconds");
+  return { pairs, reused, firstMs, secondMs, totalMs };
 }
 
 function byCondition(items: Trial[]) {
@@ -125,6 +127,7 @@ export function analyze(root: string, scopes: readonly Subset[]) {
     data[key] = value;
   }
   const batches = new Map(scopes.map((name) => [name, trials(root, name)]));
+  const requests = requestTotals(batches);
   const items = batches.get("public");
   if (items) {
     const facts = items.filter((i) => i.task === "fact");
@@ -180,7 +183,7 @@ export function analyze(root: string, scopes: readonly Subset[]) {
     add("dateAcross", across);
     record("dateChanges", changes);
   }
-  return { data, tables, extra, meanLog, fields, requests: requestTotals(batches) };
+  return { data, tables, extra, meanLog, fields, requests };
 }
 
 export const serialize = (data: Record<string, unknown>) => JSON.stringify(data, null, 2) + "\n";

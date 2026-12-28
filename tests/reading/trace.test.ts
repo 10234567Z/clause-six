@@ -29,11 +29,17 @@ test("trace validation binds the exact prompt, token count, truncation and per-t
   const expected = inputs[0];
   const row: RecordRow = fixtures(false)[0];
   trace(row, expected);
+  row.reads[0].seconds = 1.001;
+  trace(row, expected);
   assert.throws(() => trace({ ...row, promptHash: inputs[1].sha256 }, expected));
   assert.throws(() => trace({ ...row, id: inputs[1].id }, expected));
   assert.throws(() => trace(row, expected, expected.sha256));
   for (const change of [
     { tokens: 0 },
+    { seconds: -0.001 },
+    { seconds: 0.00049 },
+    { seconds: 1e306 },
+    { seconds: Number.MAX_SAFE_INTEGER },
     { logprobs: [NaN] },
     { logprobs: [0.01] },
     { logprobs: [0] }, // A gap of 3 cannot give probability 1.

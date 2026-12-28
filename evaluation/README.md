@@ -308,11 +308,13 @@ The command exits nonzero for incomplete or invalid inputs or a difference in:
 - the set of answers kept at each matched budget, even if both rankings
   still have the same number of errors as before;
 - untimed scores or reported failure lists, including the retrospective
-  ranking and the downstream decision study.
+  ranking and the downstream decision study. For ranked errors this includes
+  their order, even if the selected set stays the same.
 
 Check stderr for the field ID and prompt, affected rules or changed result
 groups. Timings and maximum absolute changes in token gaps and log probabilities
-are reported separately. Numeric drift alone does not fail the comparison.
+are reported separately. Valid numeric drift that preserves all the results
+above passes. Times must match the native reader’s millisecond precision.
 The model time counts each recorded request once, including prefix reuse,
 and excludes preparation, worker startup, scoring and reviewer time.
 

@@ -71,6 +71,9 @@ export function trace(row: RecordRow, expected: ReturnType<typeof bind>, previou
   // The task fixes both token budgets, regardless of the text of the question.
   const budgets = prompts(task as Task, "Check").map((q) => q.max_tokens);
   for (const [view, v] of row.reads.entries()) {
+    // The native reader writes seconds rounded to three decimal places. Round
+    // the product first: 1.001 * 1000 need not be an integer in binary64.
+    const milliseconds = Math.round(v.seconds * 1000);
     if (
       !Number.isInteger(v.tokens) ||
       v.tokens < 0 ||
@@ -79,8 +82,9 @@ export function trace(row: RecordRow, expected: ReturnType<typeof bind>, previou
       !Array.isArray(v.logprobs) ||
       v.tokens !== v.margins.length ||
       v.tokens !== v.logprobs.length ||
-      !Number.isFinite(v.seconds) ||
-      v.seconds < 0 ||
+      !Number.isSafeInteger(milliseconds) ||
+      milliseconds < 0 ||
+      v.seconds !== milliseconds / 1000 ||
       v.margin !== (v.tokens ? Math.min(...v.margins) : null) ||
       typeof v.text !== "string" ||
       (v.tokens === 0 && v.text !== "") ||

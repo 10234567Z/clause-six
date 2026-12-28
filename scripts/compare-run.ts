@@ -18,7 +18,7 @@ function metrics(report: Report): Record<string, unknown> {
   return Object.fromEntries([...aggregate, ...mean, ["claims", report.extra.claims]]);
 }
 
-function differences(archive: Report, run: Report) {
+export function differences(archive: Report, run: Report) {
   const answers: string[] = [];
   const verdicts: string[] = [];
   const selections: string[] = [];
@@ -57,7 +57,8 @@ function differences(archive: Report, run: Report) {
       }
     }
     // A ranked baseline can replace one correct selection with another.
-    // Ignore changes in order that don't affect who is sent to review.
+    // Check membership here. The published ranked failure lists below also
+    // preserve the order in which incorrect answers appeared in the ranking.
     for (const method of ["minimumGap", "meanLogprob"] as const) {
       const left = rankFirstAnswers(recorded, method).map((row) => row.id);
       const right = rankFirstAnswers(fresh, method).map((row) => row.id);
@@ -83,10 +84,11 @@ function compare(dir: string, scopes: readonly Subset[]) {
   const root = privateDirectory(dir);
   for (const scope of scopes) {
     const file = (folder: string) =>
-      statSync(join(folder, scope, "predictions.jsonl"), { bigint: true });
+      statSync(join(folder, scope, "predictions.jsonl"), { bigint: true, throwIfNoEntry: false });
     const a = file("evidence");
     const b = file(root);
-    if (!b.isFile() || (a.dev === b.dev && a.ino === b.ino))
+    if (!a?.isFile()) throw Error(`Missing archive: evidence/${scope}/predictions.jsonl`);
+    if (!b?.isFile() || (a.dev === b.dev && a.ino === b.ino))
       throw Error(`Supply separate ${scope} predictions from a completed run.`);
   }
   const archive = replay(scopes);

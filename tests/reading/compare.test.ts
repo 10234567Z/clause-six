@@ -13,7 +13,10 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
-import { publishedRows } from "../../scripts/traces.ts";
+import { replay } from "../../scripts/analysis.ts";
+import { differences } from "../../scripts/compare-run.ts";
+import { equalBudget } from "../../scripts/scoring.ts";
+import { publishedRows, trace } from "../../scripts/traces.ts";
 
 const check = (...args: string[]) =>
   spawnSync(process.execPath, ["scripts/compare-run.ts", ...args], { encoding: "utf8" });
@@ -98,6 +101,31 @@ test("the same number of minimum-gap errors can conceal a different failed work"
   assert.doesNotMatch(changed.stderr, /Decision changed|Response changed|meanLogprob/);
 });
 
+test("a ranked failure list must preserve the order of errors even at fixed membership", () => {
+  // The ChartQA input manifest contains benchmark questions and stays outside Git.
+  const baseline = replay(["chart"]);
+  const run = replay(["chart"]);
+  const fields = run.fields.get("chart")!;
+  const i = fields.findIndex((r) => r.id === "chart-1661");
+  const row = publishedRows("chart")[i];
+  row.reads[0].logprobs[0] = -0.6749714806168978;
+  trace(row, publishedRows("chart")[i]);
+  fields[i].reads = row.reads;
+  run.meanLog.chart = equalBudget(fields, "meanLogprob");
+  const { answers, verdicts, selections, changed } = differences(baseline, run);
+  assert.deepEqual(changed, ["chartMeanLog"]);
+  assert.deepEqual([answers, verdicts, selections], [[], [], []]);
+});
+
+test("reject unsafe totals, including a sum of valid integer millisecond counts", (t) => {
+  const { rows, run } = setup(t, "filing");
+  rows[0].reads[0].seconds = 5e12;
+  rows[0].reads[1].seconds = 5e12;
+  const bad = run();
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /Unsafe total model time/);
+});
+
 test("a different set of correctly ranked fields changes the manual queue", (t) => {
   const { rows, run } = setup(t, "filing");
   const answer = rows.find((r) => r.id === "filing-21-value")!.reads[0];
@@ -112,6 +140,7 @@ test("comparison requires a complete, separate scored run with valid inputs and 
   const { root, file, rows, run } = setup(t, "filing");
   for (const args of [[], [root, "records"], [root, "filing", "holdout"]])
     assert.equal(check(...args).status, 2);
+  assert.match(check(root, "filing").stderr, /Supply separate filing predictions/);
   symlinkSync(resolve("evidence/filing/predictions.jsonl"), file);
   assert.match(check(root, "filing").stderr, /Supply separate filing predictions/);
   rmSync(file);

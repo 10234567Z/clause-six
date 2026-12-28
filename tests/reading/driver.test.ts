@@ -82,7 +82,7 @@ test("public case comparison checks both answers and verdicts independently of t
   assert.notEqual(run("--compare", "./evidence/records").status, 0);
   const drift = compare(([row]) => {
     const read = row.reads[0];
-    read.seconds += 3;
+    read.seconds = Number((read.seconds + 3).toFixed(3));
     read.margin = read.margins[0] += 0.00001;
     read.logprobs[0] -= 0.00001;
   });
