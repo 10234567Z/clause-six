@@ -288,6 +288,7 @@
 .source {
   font-size: 0.94rem;
   padding-bottom: 12px;
+  overflow-wrap: anywhere;
 }
 .answers {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -314,12 +315,15 @@
   font: 500 0.96rem/1.5 var(--mono);
   white-space: pre-wrap;
 }
+.links,
 .verdict {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
   gap: 10px 18px;
+}
+.verdict {
+  justify-content: space-between;
   margin-top: 16px;
 }
 .verdict p {

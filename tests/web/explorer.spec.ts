@@ -66,6 +66,80 @@ async function stress(page: Page) {
   return explorer;
 }
 
+test("answer links restore the exact field and rule on load, hash changes and back", async ({
+  page,
+}) => {
+  await page.goto("evaluation/#answer/holdout/0/holdout-02");
+  const explorer = page.getByRole("region", { name: "Field explorer" });
+  const link = explorer.getByRole("link", { name: "Link to this answer" });
+  const field = explorer.getByLabel("Field ID");
+  await expect(link).toHaveAttribute("href", "#answer/holdout/0/holdout-02");
+  await expect(explorer.getByRole("heading", { name: "Raw answers" })).toBeInViewport();
+  await expect(explorer.getByRole("heading", { name: "Raw answers" })).toBeFocused();
+  await expect(explorer.getByText(/holdout-02 · Rupees · new works/)).toBeVisible();
+  await expect(explorer.getByRole("radio", { name: "Agreement" })).toBeChecked();
+  await expect(explorer.locator("code")).toHaveText([
+    '"3472456"',
+    '"₹ 34,72,456"',
+    "3472156",
+    "3472456",
+  ]);
+  const length = await page.evaluate(() => history.length);
+  await explorer.getByLabel("Field set").selectOption("rupees");
+  await explorer.getByRole("radio", { name: "Direct" }).check();
+  await explorer.getByLabel("Show fields").selectOption({ label: "All fields (32)" });
+  await field.selectOption({ label: "work-02-stress" });
+  await expect(link).toHaveAttribute("href", "#answer/rupees/direct/work-02-stress");
+  expect(await page.evaluate(() => history.length)).toBe(length);
+  await link.click();
+  await expect(page).toHaveURL(/#answer\/rupees\/direct\/work-02-stress$/);
+
+  for (let gap = 1; gap <= 5; gap++) {
+    await page.evaluate((gap) => {
+      location.hash = `answer/rupees/${gap}/work-01-clean`;
+    }, gap);
+    await expect(explorer.getByRole("radio", { name: `Gap ≥ ${gap}` })).toBeChecked();
+    await expect(field.locator("option:checked")).toHaveText("work-01-clean");
+    await expect(explorer.getByText(`Gap ≥ ${gap} · review`)).toBeVisible();
+    await page.goBack();
+    await expect(explorer.getByText("Direct · accept")).toBeVisible();
+    await expect(field.locator("option:checked")).toHaveText("work-02-stress");
+    await expect(explorer.locator("code").last()).toHaveText("24998741");
+  }
+  await page.goBack();
+  await expect(link).toHaveAttribute("href", "#answer/holdout/0/holdout-02");
+  await explorer.getByRole("radio", { name: "Direct" }).check();
+  await page.getByRole("button", { name: "Rupees · new works" }).click();
+  await expect(explorer.getByRole("radio", { name: "Agreement" })).toBeChecked();
+  await expect(explorer.getByLabel("Field set")).toBeFocused();
+});
+
+test("unrelated and invalid fragments leave the selected answer intact", async ({ page }) => {
+  await page.goto("evaluation/#answer/rupees/2/work-01-clean");
+  const explorer = page.getByRole("region", { name: "Field explorer" });
+  const link = explorer.getByRole("link", { name: "Link to this answer" });
+  await expect(link).toHaveAttribute("href", "#answer/rupees/2/work-01-clean");
+  for (const hash of [
+    "answer/missing/0/holdout-02",
+    "answer/holdout/6/holdout-02",
+    "answer/holdout/0/work-01-clean",
+    "answer/holdout/0/holdout-02/extra",
+    "answer/holdout/0/%ZZ",
+    "explore",
+  ]) {
+    await page.evaluate(
+      (hash) =>
+        new Promise<void>((resolve) => {
+          window.addEventListener("hashchange", () => resolve(), { once: true });
+          location.hash = hash;
+        }),
+      hash,
+    );
+    await expect(link).toHaveAttribute("href", "#answer/rupees/2/work-01-clean");
+  }
+  await expect(explorer.getByLabel("Field set")).toBeInViewport();
+});
+
 test("the paired table comparison shows label order and the untested class", async ({ page }) => {
   await page.goto("evaluation/");
   const groups = page.locator("#samples");

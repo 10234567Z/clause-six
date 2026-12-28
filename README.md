@@ -44,13 +44,13 @@ These [Linux CPU results](evidence/scores.json) count **accepted answers / total
 | [TableVQA-Bench integers](evaluation/public/README.md) |    18/20 (9) |         12/20 (3) |        3/20 (0) |
 | [ChartQA integers](evaluation/chart/README.md)         |    25/28 (8) |         22/28 (7) |        6/28 (0) |
 
-The development run used eight fictional works four ways. It informed the [rule for amounts and years](evaluation/FOLLOWUP.md). At 26 accepted amounts, agreement made zero errors; ranking first answers by minimum token gap made one.
+The development run used eight fictional works four ways. It informed the [rule for amounts and years](evaluation/FOLLOWUP.md). At 26 accepted amounts, agreement made zero errors; ranking first answers by minimum token gap made one. Inspect a [handwritten overwrite](https://10234567z.github.io/clause-six/evaluation/#answer/rupees/0/work-02-stress) and an [erased value](https://10234567z.github.io/clause-six/evaluation/#answer/rupees/0/work-05-stress).
 
-On **32 new works**, the fixed agreement rule got **23/24 accepted amounts right (95.8%)** and sent eight to a person (25%: seven reviews, one abstention). On [a stamped value](evidence/holdout/predictions.jsonl#L2), both prompts read ₹34,72,456 instead of ₹34,72,156. Ranking one prompt at 24 accepts also made one error, [on a different work](evidence/holdout/predictions.jsonl#L5).
+On **32 new works**, the first prompt got **25/30 accepted amounts right (83.3%)**, with 2/32 manual (6.25%). The fixed agreement rule got **23/24 right (95.8%)** and sent eight to a person (25%: seven reviews, one abstention). On [a stamped value](https://10234567z.github.io/clause-six/evaluation/#answer/holdout/0/holdout-02), both prompts read ₹34,72,456 instead of ₹34,72,156. Ranking one prompt at 24 accepts also made one error, [on a different work](https://10234567z.github.io/clause-six/evaluation/#answer/holdout/0/holdout-05). The [first responses](evidence/holdout/predictions.jsonl#L2-L5) include every token gap.
 
 On all **22 other completed projects** in the Krishna Buildspace filing, the first prompt got both the printed amount and year right on every row. Agreement preserved all 22 pairs and added 718.440 model seconds. The supplied crops show just two cells and their headings, all from one layout. The test excludes Molvan and does not measure finding a row.
 
-On table claims, agreement made **14 errors versus 10** for the same ranking at 46 accepted. On ChartQA, the stricter rule and single-prompt ranking each made zero errors at six accepts. These [comparisons](evaluation/MATCHED.md) match manual counts; agreement needs a second prompt.
+On table claims, agreement made **14 errors versus 10** for the same ranking at 46 accepted. The stricter rule caught [a shared error](https://10234567z.github.io/clause-six/evaluation/#answer/fact/2/fact-000) but sent 50 of 52 claims to a person. On ChartQA, the stricter rule and single-prompt ranking each made zero errors at six accepts. These [comparisons](evaluation/MATCHED.md) match manual counts; agreement needs a second prompt.
 
 The [14 public case fields](evaluation/records/README.md) are separate from scoring. The [exported desk](evidence/browser/README.md) read the original filing with local model files in Chromium. Both prompts returned `3.98` and `2022` for their respective fields. Reading both fields took **23 min 30 s** after setup. [Replay the browser run](https://10234567z.github.io/clause-six/report/#browser-run) to inspect the two proposals and recalculate either decision without loading the model.
 
@@ -78,7 +78,7 @@ Replay verifies [archived responses](evidence/SHA256SUMS) and recomputes scores 
 npm run evaluate -- --check                       # host checks only, no downloads
 ```
 
-Choose **one** inference command. Even a spot check needs the full checkpoint and preparation of the selected set. The [evaluation guide](evaluation/README.md) explains how to verify images without inference, reuse inputs and run offline.
+Choose **one** inference command. The driver checks the selected inputs before fetching the checkpoint. Even a spot check needs the full model and preparation of the selected set, including all three case PDFs for `records`. The [evaluation guide](evaluation/README.md) explains how to verify images without inference, reuse inputs and run offline.
 
 ```sh
 npm run evaluate -- --spot january-three records   # compare with the archived missing zero

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { Summary, TableId } from "../../../scripts/analysis";
 import { assess } from "@/reading/protocol";
@@ -18,6 +18,11 @@ export type FieldSet = Summary & {
 
 type Score = FieldSet["scores"][number];
 type Gate = Score["gate"];
+type Selection = { set: FieldSet; gate: Gate; linkedIndex?: number; visit: number };
+
+function answerId(set: FieldSet, gate: Gate, field: string) {
+  return `answer/${set.id}/${gate}/${encodeURIComponent(field)}`;
+}
 
 const segments = [
   ["Correct", s.correct],
@@ -27,10 +32,37 @@ const segments = [
 ];
 
 export function FieldExplorer({ sets }: { sets: FieldSet[] }) {
-  const [id, setId] = useState<string>(sets[0]?.id);
+  const [{ set, gate, linkedIndex, visit }, choose] = useState<Selection>(() => ({
+    set: sets[0],
+    gate: sets[0].examples[0].gate,
+    visit: 0,
+  }));
   const select = useRef<HTMLSelectElement>(null);
-  const set = sets.find((item) => item.id === id);
-  if (!set?.examples.length) throw Error("Missing field results");
+  useEffect(() => {
+    function openAnswer() {
+      const hash = window.location.hash;
+      const [prefix, id, rule] = hash.split("/");
+      if (prefix !== "#answer") return;
+      const set = sets.find((item) => item.id === id);
+      const score = set?.scores.find((row) => String(row.gate) === rule);
+      if (!set || !score) return;
+      const linkedIndex = set.examples.findIndex(
+        (item) => `#${answerId(set, score.gate, item.id)}` === hash,
+      );
+      if (linkedIndex < 0) return;
+      // A return visit must reset the queue even if the set and gate are unchanged.
+      choose(({ visit }) => ({ set, gate: score.gate, linkedIndex, visit: visit + 1 }));
+    }
+    openAnswer();
+    window.addEventListener("hashchange", openAnswer);
+    return () => window.removeEventListener("hashchange", openAnswer);
+  }, [sets]);
+
+  function chooseSet(next: FieldSet) {
+    // The overview always advertises the default rule, even when revisiting
+    // the same task after inspecting another threshold.
+    choose({ set: next, gate: next.examples[0].gate, visit: visit + 1 });
+  }
   return (
     <>
       {sets.length > 1 && (
@@ -62,7 +94,7 @@ export function FieldExplorer({ sets }: { sets: FieldSet[] }) {
                         <button
                           type="button"
                           onClick={() => {
-                            setId(item.id);
+                            chooseSet(item);
                             select.current?.focus({ preventScroll: true });
                             document.getElementById("explore")?.scrollIntoView({ block: "start" });
                           }}
@@ -97,7 +129,11 @@ export function FieldExplorer({ sets }: { sets: FieldSet[] }) {
         <div className={s.header}>
           <label>
             Field set
-            <select ref={select} value={id} onChange={(event) => setId(event.target.value)}>
+            <select
+              ref={select}
+              value={set.id}
+              onChange={(event) => chooseSet(sets[event.target.selectedIndex])}
+            >
               {sets.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.title}
@@ -119,7 +155,14 @@ export function FieldExplorer({ sets }: { sets: FieldSet[] }) {
             </a>
           </p>
         </div>
-        <Comparison key={id} set={set} />
+        <Comparison
+          key={set.id}
+          set={set}
+          gate={gate}
+          select={(gate) => choose({ set, gate, visit })}
+          linkedIndex={linkedIndex}
+          visit={visit}
+        />
       </section>
     </>
   );
@@ -212,9 +255,14 @@ function Tradeoff({ set, active }: { set: FieldSet; active: Score }) {
   );
 }
 
-function Comparison({ set }: { set: FieldSet }) {
+function Comparison({
+  set,
+  gate,
+  select,
+  linkedIndex,
+  visit,
+}: Selection & { select: (gate: Gate) => void }) {
   const group = useId();
-  const [gate, select] = useState<Gate>(set.examples[0].gate);
   const score = set.scores.find((row) => row.gate === gate)!;
   const across = set.id === "dateAcross";
   return (
@@ -318,7 +366,7 @@ function Comparison({ set }: { set: FieldSet }) {
         </span>
         <span>Model time · {prettySeconds(score.seconds)}</span>
       </p>
-      <Examples key={gate} set={set} score={score} />
+      <Examples key={`${gate}/${visit}`} set={set} score={score} linkedIndex={linkedIndex} />
     </>
   );
 }
@@ -332,7 +380,7 @@ const feedback = {
   direct: "Using the first reading alone.",
 };
 
-function Examples({ set, score }: { set: FieldSet; score: Score }) {
+function Examples({ set, score, linkedIndex }: { set: FieldSet; score: Score; linkedIndex?: number }) {
   const across = set.id === "dateAcross";
   const examples = set.examples.map((item, i) => {
     const { task, erased, details } = set.traces[i];
@@ -362,16 +410,24 @@ function Examples({ set, score }: { set: FieldSet; score: Score }) {
     },
     { name: "All fields", rows: examples },
   ];
-  const [filter, setFilter] = useState(groups.findIndex((group) => group.rows.length));
-  const [index, setIndex] = useState(0);
+  const [filter, setFilter] = useState(
+    linkedIndex === undefined ? groups.findIndex((group) => group.rows.length) : groups.length - 1,
+  );
+  const [index, setIndex] = useState(linkedIndex ?? 0);
+  const inspector = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (linkedIndex === undefined) return;
+    inspector.current?.querySelector("h3")?.focus({ preventScroll: true });
+    inspector.current?.scrollIntoView({ block: "start" });
+  }, [linkedIndex]);
   const rows = groups[filter].rows;
   const row = rows[index];
   const item = row?.item;
   const labels = across ? ["Context crop", "Detail crop"] : ["First prompt", "Second prompt"];
   return (
-    <div className={s.inspector}>
+    <div className={s.inspector} ref={inspector} id={item && answerId(set, score.gate, item.id)}>
       <div className={s.controls}>
-        <h3>Raw answers</h3>
+        <h3 tabIndex={-1}>Raw answers</h3>
         <label>
           <span className="sr">Show fields</span>
           <select
@@ -405,7 +461,7 @@ function Examples({ set, score }: { set: FieldSet; score: Score }) {
         {item ? (
           <>
             <p className={s.source}>
-              <strong>{item.id}</strong>
+              <strong>{item.id}</strong> · {set.title}
               {item.source && ` · ${item.source}`}
               {rankFailures.has(item.id) && <b className={s.negative}> · Rank error</b>}
             </p>
@@ -450,14 +506,19 @@ function Examples({ set, score }: { set: FieldSet; score: Score }) {
                 {feedback[row.active.reason]}{" "}
                 {row.erased && "Erased digits: any automatic value is unsupported."}
               </p>
-              <a
-                className="textlink"
-                href={`${repository}/blob/main/evidence/${catalog[set.id].study}/predictions.jsonl${row.anchor}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Token scores <ArrowUpRight size={14} />
-              </a>
+              <div className={s.links}>
+                <a className="textlink" href={`#${answerId(set, score.gate, item.id)}`}>
+                  Link to this answer
+                </a>
+                <a
+                  className="textlink"
+                  href={`${repository}/blob/main/evidence/${catalog[set.id].study}/predictions.jsonl${row.anchor}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Token scores <ArrowUpRight size={14} />
+                </a>
+              </div>
             </div>
           </>
         ) : (
