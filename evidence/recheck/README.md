@@ -39,7 +39,7 @@ The first command checks raw answers, truncation and desk decisions. The test
 also checks the [file digest](../SHA256SUMS), token counts, every rule and
 the numerical differences above. For new inference use the
 [case reproduction steps](../../evaluation/records/README.md#reproduce-the-inputs).
-The [v1.1.0 archives](https://github.com/10234567Z/clause-six/releases/tag/v1.1.0)
+The [v1.1.1 archives](https://github.com/10234567Z/clause-six/releases/tag/v1.1.1)
 include both the original case run and this repeat.
 
 ## Handwritten amount
