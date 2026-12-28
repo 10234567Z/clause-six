@@ -127,13 +127,12 @@ test("prepared and benchmark runs reject changed table and chart prompts before 
   }
 });
 
-test("prompt-only pins match frozen questions and available first responses", () => {
+test("prompt-only pins match the frozen questions and all archived first responses", () => {
   for (const name of Object.keys(promptDigests) as (keyof typeof promptDigests)[]) {
     const digest = (rows: { id: string; promptHash: string }[]) =>
       sha(JSON.stringify(rows.map(({ id, promptHash }) => [id, promptHash])));
     assert.equal(digest(inputsFor("evaluation", name)), promptDigests[name]);
-    if (name !== "dates" || existsSync("evidence/dates/predictions.jsonl"))
-      assert.equal(digest(publishedRows(name)), promptDigests[name]);
+    assert.equal(digest(publishedRows(name)), promptDigests[name]);
   }
 });
 

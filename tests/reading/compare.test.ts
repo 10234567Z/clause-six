@@ -21,7 +21,7 @@ import { publishedRows, trace } from "../../scripts/traces.ts";
 const check = (...args: string[]) =>
   spawnSync(process.execPath, ["scripts/compare-run.ts", ...args], { encoding: "utf8" });
 
-function setup(t: TestContext, name: "filing" | "holdout") {
+function setup(t: TestContext, name: "filing" | "holdout" | "dates") {
   const root = mkdtempSync(join(tmpdir(), "clause-six-compare-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dir = join(root, name);
@@ -77,6 +77,23 @@ test("a change at just one cutoff fails even if totals for all rules stay equal"
   assert.match(changed.stderr, /Decision changed: filing-01-value \(rules: 5\)/);
   assert.match(changed.stderr, /Decision changed: filing-18-value \(rules: 5\)/);
   assert.doesNotMatch(changed.stderr, /Response changed|Scores or failure/);
+});
+
+test("dateAcross decisions can swap while both crops' decisions and all totals stay equal", (t) => {
+  const { rows, run } = setup(t, "dates");
+  // Both detail prompt pairs already fail rule 1. Only the across-crop pairs
+  // use these first answers with a matching, confident context answer.
+  const [six, eleven] = ["06", "11"].map(
+    (key) => rows.find((r) => r.id === `goa-${key}-detail`)!.reads[0],
+  );
+  six.margin = six.margins[0] = 1.01;
+  eleven.margin = eleven.margins[0] = 0.99;
+  const changed = run();
+  assert.equal(changed.status, 1);
+  assert.deepEqual(changed.stderr.trim().split("\n"), [
+    "Decision changed: goa-06 (rules: 1)",
+    "Decision changed: goa-11 (rules: 1)",
+  ]);
 });
 
 test("changed matched-budget errors fail even when every prompt decision is unchanged", (t) => {

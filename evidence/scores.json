@@ -7790,5 +7790,3275 @@
       "failures": [],
       "seconds": 2708.126
     }
+  ],
+  "dateContext": [
+    {
+      "gate": "direct",
+      "total": 40,
+      "accepted": 40,
+      "wrong": 1,
+      "unsupported": 0,
+      "errors": 1,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 0.975,
+      "accuracy": 0.975,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [
+        "goa-30-context"
+      ],
+      "seconds": 5114.974
+    },
+    {
+      "gate": 0,
+      "total": 40,
+      "accepted": 37,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 3,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.925,
+      "reviewShare": 0.075,
+      "manualShare": 0.075,
+      "failures": [],
+      "seconds": 6022.549
+    },
+    {
+      "gate": 1,
+      "total": 40,
+      "accepted": 31,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 9,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.775,
+      "reviewShare": 0.225,
+      "manualShare": 0.225,
+      "failures": [],
+      "seconds": 6022.549
+    },
+    {
+      "gate": 2,
+      "total": 40,
+      "accepted": 23,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 17,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.575,
+      "reviewShare": 0.425,
+      "manualShare": 0.425,
+      "failures": [],
+      "seconds": 6022.549
+    },
+    {
+      "gate": 3,
+      "total": 40,
+      "accepted": 5,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 35,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.125,
+      "reviewShare": 0.875,
+      "manualShare": 0.875,
+      "failures": [],
+      "seconds": 6022.549
+    },
+    {
+      "gate": 4,
+      "total": 40,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 40,
+      "abstain": 0,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 1,
+      "manualShare": 1,
+      "failures": [],
+      "seconds": 6022.549
+    },
+    {
+      "gate": 5,
+      "total": 40,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 40,
+      "abstain": 0,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 1,
+      "manualShare": 1,
+      "failures": [],
+      "seconds": 6022.549
+    }
+  ],
+  "dateContextBudget": [
+    {
+      "gate": 0,
+      "accepted": 37,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.925,
+      "failures": []
+    },
+    {
+      "gate": 1,
+      "accepted": 31,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.775,
+      "failures": []
+    },
+    {
+      "gate": 2,
+      "accepted": 23,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.575,
+      "failures": []
+    },
+    {
+      "gate": 3,
+      "accepted": 5,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.125,
+      "failures": []
+    },
+    {
+      "gate": 4,
+      "accepted": 0,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": null,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 5,
+      "accepted": 0,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": null,
+      "randomErrors": 0,
+      "failures": []
+    }
+  ],
+  "dateContextById": [
+    {
+      "id": "goa-01-context",
+      "gate": 2,
+      "source": "PDF p. 1",
+      "expected": "2023-12-08",
+      "raw": [
+        "08-12-2023",
+        "08/12/2023"
+      ],
+      "margins": [
+        0.6024699211120605,
+        1.5148335695266724
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-12-08"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-02-context",
+      "gate": 2,
+      "source": "PDF p. 2",
+      "expected": "2024-11-23",
+      "raw": [
+        "23-11-2024",
+        "23.11.2024"
+      ],
+      "margins": [
+        3.364638090133667,
+        2.8076754808425903
+      ],
+      "status": "accept",
+      "answer": "2024-11-23",
+      "values": [
+        "2024-11-23"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-03-context",
+      "gate": 2,
+      "source": "PDF p. 3",
+      "expected": "2024-11-12",
+      "raw": [
+        "12-11-2024",
+        "12.11.2024"
+      ],
+      "margins": [
+        3.197897434234619,
+        3.2287604212760925
+      ],
+      "status": "accept",
+      "answer": "2024-11-12",
+      "values": [
+        "2024-11-12"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-04-context",
+      "gate": 2,
+      "source": "PDF p. 4",
+      "expected": "2025-02-10",
+      "raw": [
+        "10-02-2025",
+        "10.02.2025"
+      ],
+      "margins": [
+        2.505092144012451,
+        1.8394982814788818
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2025-02-10"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-05-context",
+      "gate": 2,
+      "source": "PDF p. 5",
+      "expected": "2024-06-28",
+      "raw": [
+        "28-06-2024",
+        "28.06.2024"
+      ],
+      "margins": [
+        3.4009177684783936,
+        2.792065739631653
+      ],
+      "status": "accept",
+      "answer": "2024-06-28",
+      "values": [
+        "2024-06-28"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-06-context",
+      "gate": 2,
+      "source": "PDF p. 6",
+      "expected": "2024-12-13",
+      "raw": [
+        "13-12-2024",
+        "13.12.2024"
+      ],
+      "margins": [
+        1.1640058159828186,
+        1.229408860206604
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-12-13"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-07-context",
+      "gate": 2,
+      "source": "PDF p. 7",
+      "expected": "2025-06-06",
+      "raw": [
+        "06-06-2025",
+        "06.06.2025"
+      ],
+      "margins": [
+        2.636491358280182,
+        2.518752932548523
+      ],
+      "status": "accept",
+      "answer": "2025-06-06",
+      "values": [
+        "2025-06-06"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-08-context",
+      "gate": 2,
+      "source": "PDF p. 8",
+      "expected": "2024-10-16",
+      "raw": [
+        "16-10-2024",
+        "16.10.2024"
+      ],
+      "margins": [
+        0.5917456150054932,
+        1.559277057647705
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-10-16"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-09-context",
+      "gate": 2,
+      "source": "PDF p. 9",
+      "expected": "2025-02-15",
+      "raw": [
+        "15-02-2025",
+        "15/02/2025"
+      ],
+      "margins": [
+        4.7036309242248535,
+        3.084637999534607
+      ],
+      "status": "accept",
+      "answer": "2025-02-15",
+      "values": [
+        "2025-02-15"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-11-context",
+      "gate": 2,
+      "source": "PDF p. 11",
+      "expected": "2024-04-30",
+      "raw": [
+        "30-04-2024",
+        "30/04/2024"
+      ],
+      "margins": [
+        2.0468688011169434,
+        4.744451463222504
+      ],
+      "status": "accept",
+      "answer": "2024-04-30",
+      "values": [
+        "2024-04-30"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-12-context",
+      "gate": 2,
+      "source": "PDF p. 12",
+      "expected": "2024-09-16",
+      "raw": [
+        "16-09-2024",
+        "16-09-2024"
+      ],
+      "margins": [
+        4.67604660987854,
+        2.790125846862793
+      ],
+      "status": "accept",
+      "answer": "2024-09-16",
+      "values": [
+        "2024-09-16"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-13-context",
+      "gate": 2,
+      "source": "PDF p. 13",
+      "expected": "2023-07-17",
+      "raw": [
+        "17-07-2023",
+        "17.07.2023"
+      ],
+      "margins": [
+        3.1888649463653564,
+        3.394434094429016
+      ],
+      "status": "accept",
+      "answer": "2023-07-17",
+      "values": [
+        "2023-07-17"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-14-context",
+      "gate": 2,
+      "source": "PDF p. 14",
+      "expected": "2023-05-25",
+      "raw": [
+        "25-05-2023",
+        "25/05/2023"
+      ],
+      "margins": [
+        1.6705362796783447,
+        3.441265285015106
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-05-25"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-15-context",
+      "gate": 2,
+      "source": "PDF p. 15",
+      "expected": "2024-01-23",
+      "raw": [
+        "23-01-2024",
+        "23/01/2024"
+      ],
+      "margins": [
+        2.3518879413604736,
+        3.919948935508728
+      ],
+      "status": "accept",
+      "answer": "2024-01-23",
+      "values": [
+        "2024-01-23"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-16-context",
+      "gate": 2,
+      "source": "PDF p. 16",
+      "expected": "2023-10-20",
+      "raw": [
+        "20-10-2023",
+        "20/10/2023"
+      ],
+      "margins": [
+        2.6249639987945557,
+        2.0205196142196655
+      ],
+      "status": "accept",
+      "answer": "2023-10-20",
+      "values": [
+        "2023-10-20"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-17-context",
+      "gate": 2,
+      "source": "PDF p. 17",
+      "expected": "2023-11-02",
+      "raw": [
+        "02-11-2023",
+        "02/11/2023"
+      ],
+      "margins": [
+        3.0550522804260254,
+        2.9114750623703003
+      ],
+      "status": "accept",
+      "answer": "2023-11-02",
+      "values": [
+        "2023-11-02"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-18-context",
+      "gate": 2,
+      "source": "PDF p. 18",
+      "expected": "2023-09-01",
+      "raw": [
+        "01-09-2023",
+        "01/09/2023"
+      ],
+      "margins": [
+        2.028109312057495,
+        3.8778107166290283
+      ],
+      "status": "accept",
+      "answer": "2023-09-01",
+      "values": [
+        "2023-09-01"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-19-context",
+      "gate": 2,
+      "source": "PDF p. 19",
+      "expected": "2023-12-14",
+      "raw": [
+        "14-12-2023",
+        "14/12/2023"
+      ],
+      "margins": [
+        2.0727219581604004,
+        2.832601010799408
+      ],
+      "status": "accept",
+      "answer": "2023-12-14",
+      "values": [
+        "2023-12-14"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-20-context",
+      "gate": 2,
+      "source": "PDF p. 20",
+      "expected": "2023-05-20",
+      "raw": [
+        "20-05-2023",
+        "2005/2023"
+      ],
+      "margins": [
+        0.3424006700515747,
+        0.9214832782745361
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2023-05-20"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-21-context",
+      "gate": 2,
+      "source": "PDF p. 21",
+      "expected": "2023-06-30",
+      "raw": [
+        "30-06-2023",
+        "30/06/2023"
+      ],
+      "margins": [
+        2.687933921813965,
+        3.157185196876526
+      ],
+      "status": "accept",
+      "answer": "2023-06-30",
+      "values": [
+        "2023-06-30"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-22-context",
+      "gate": 2,
+      "source": "PDF p. 22",
+      "expected": "2024-09-28",
+      "raw": [
+        "28-09-2024",
+        "28/09/2024"
+      ],
+      "margins": [
+        1.219641387462616,
+        1.3948575258255005
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-09-28"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-23-context",
+      "gate": 2,
+      "source": "PDF p. 23",
+      "expected": "2023-12-05",
+      "raw": [
+        "05-12-2023",
+        "05/12/2023"
+      ],
+      "margins": [
+        3.156672477722168,
+        3.0256877541542053
+      ],
+      "status": "accept",
+      "answer": "2023-12-05",
+      "values": [
+        "2023-12-05"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-24-context",
+      "gate": 2,
+      "source": "PDF p. 24",
+      "expected": "2023-12-20",
+      "raw": [
+        "20-12-2023",
+        "20/12/2023"
+      ],
+      "margins": [
+        2.315303325653076,
+        2.4623470306396484
+      ],
+      "status": "accept",
+      "answer": "2023-12-20",
+      "values": [
+        "2023-12-20"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-25-context",
+      "gate": 2,
+      "source": "PDF p. 25",
+      "expected": "2025-03-20",
+      "raw": [
+        "20-03-2025",
+        "2003/2025"
+      ],
+      "margins": [
+        0.3842437267303467,
+        1.874457597732544
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2025-03-20"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-26-context",
+      "gate": 2,
+      "source": "PDF p. 26",
+      "expected": "2024-06-23",
+      "raw": [
+        "23-06-2024",
+        "23/06/2024"
+      ],
+      "margins": [
+        1.4779658317565918,
+        3.795391321182251
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-06-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-27-context",
+      "gate": 2,
+      "source": "PDF p. 27",
+      "expected": "2024-01-03",
+      "raw": [
+        "03-01-2024",
+        "03/01/2024"
+      ],
+      "margins": [
+        3.0940756797790527,
+        4.322589129209518
+      ],
+      "status": "accept",
+      "answer": "2024-01-03",
+      "values": [
+        "2024-01-03"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-28-context",
+      "gate": 2,
+      "source": "PDF p. 28",
+      "expected": "2024-09-23",
+      "raw": [
+        "23-09-2024",
+        "23/09/2024"
+      ],
+      "margins": [
+        0.5331002473831177,
+        3.4890944361686707
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-09-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-29-context",
+      "gate": 2,
+      "source": "PDF p. 29",
+      "expected": "2024-08-29",
+      "raw": [
+        "29-08-2024",
+        "29/08/2024"
+      ],
+      "margins": [
+        2.165621280670166,
+        3.643721878528595
+      ],
+      "status": "accept",
+      "answer": "2024-08-29",
+      "values": [
+        "2024-08-29"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-30-context",
+      "gate": 2,
+      "source": "PDF p. 30",
+      "expected": "2024-05-20",
+      "raw": [
+        "25-07-2024",
+        "2005/2024"
+      ],
+      "margins": [
+        0.07139521837234497,
+        1.1443825960159302
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2024-07-25"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-31-context",
+      "gate": 2,
+      "source": "PDF p. 31",
+      "expected": "2024-08-29",
+      "raw": [
+        "29-08-2024",
+        "29/08/2024"
+      ],
+      "margins": [
+        2.494974374771118,
+        3.88193279504776
+      ],
+      "status": "accept",
+      "answer": "2024-08-29",
+      "values": [
+        "2024-08-29"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-32-context",
+      "gate": 2,
+      "source": "PDF p. 32",
+      "expected": "2025-02-10",
+      "raw": [
+        "10-02-2025",
+        "10/02/2025"
+      ],
+      "margins": [
+        2.9499104022979736,
+        2.3439337611198425
+      ],
+      "status": "accept",
+      "answer": "2025-02-10",
+      "values": [
+        "2025-02-10"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-33-context",
+      "gate": 2,
+      "source": "PDF p. 33",
+      "expected": "2024-09-06",
+      "raw": [
+        "06/09/2024",
+        "06/09/2024"
+      ],
+      "margins": [
+        0.10137665271759033,
+        1.8525959849357605
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-09-06"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-34-context",
+      "gate": 2,
+      "source": "PDF p. 34",
+      "expected": "2023-05-03",
+      "raw": [
+        "03-05-2023",
+        "03/05/2023"
+      ],
+      "margins": [
+        2.370282769203186,
+        1.366915225982666
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-05-03"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-35-context",
+      "gate": 2,
+      "source": "PDF p. 35",
+      "expected": "2024-11-08",
+      "raw": [
+        "08-11-2024",
+        "08/11/2024"
+      ],
+      "margins": [
+        3.0295186042785645,
+        2.870007574558258
+      ],
+      "status": "accept",
+      "answer": "2024-11-08",
+      "values": [
+        "2024-11-08"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-36-context",
+      "gate": 2,
+      "source": "PDF p. 36",
+      "expected": "2024-11-07",
+      "raw": [
+        "07-11-2024",
+        "07/11/2024"
+      ],
+      "margins": [
+        3.5874313712120056,
+        0.399829626083374
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-11-07"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-37-context",
+      "gate": 2,
+      "source": "PDF p. 37",
+      "expected": "2024-10-07",
+      "raw": [
+        "07-10-2024",
+        "07/10/2024"
+      ],
+      "margins": [
+        2.677050828933716,
+        0.7136286497116089
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-10-07"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-38-context",
+      "gate": 2,
+      "source": "PDF p. 38",
+      "expected": "2024-02-02",
+      "raw": [
+        "02-02-2024",
+        "02/02/2024"
+      ],
+      "margins": [
+        2.787252902984619,
+        2.173499286174774
+      ],
+      "status": "accept",
+      "answer": "2024-02-02",
+      "values": [
+        "2024-02-02"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-39-context",
+      "gate": 2,
+      "source": "PDF p. 39",
+      "expected": "2024-05-02",
+      "raw": [
+        "02-05-2024",
+        "02/05/2024"
+      ],
+      "margins": [
+        2.1609405279159546,
+        1.671642780303955
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-05-02"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-40-context",
+      "gate": 2,
+      "source": "PDF p. 40",
+      "expected": "2024-12-16",
+      "raw": [
+        "16-12-2024",
+        "16/12/2024"
+      ],
+      "margins": [
+        2.668172836303711,
+        4.017489790916443
+      ],
+      "status": "accept",
+      "answer": "2024-12-16",
+      "values": [
+        "2024-12-16"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-41-context",
+      "gate": 2,
+      "source": "PDF p. 41",
+      "expected": "2025-01-10",
+      "raw": [
+        "10-01-2025",
+        "10/01/2025"
+      ],
+      "margins": [
+        1.820807933807373,
+        2.5507988929748535
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2025-01-10"
+      ],
+      "wrong": false,
+      "unsupported": false
+    }
+  ],
+  "dateDetail": [
+    {
+      "gate": "direct",
+      "total": 40,
+      "accepted": 36,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 4,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.9,
+      "reviewShare": 0,
+      "manualShare": 0.1,
+      "failures": [],
+      "seconds": 6326.732
+    },
+    {
+      "gate": 0,
+      "total": 40,
+      "accepted": 33,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 3,
+      "abstain": 4,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.825,
+      "reviewShare": 0.075,
+      "manualShare": 0.175,
+      "failures": [],
+      "seconds": 7135.081
+    },
+    {
+      "gate": 1,
+      "total": 40,
+      "accepted": 29,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 7,
+      "abstain": 4,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.725,
+      "reviewShare": 0.175,
+      "manualShare": 0.275,
+      "failures": [],
+      "seconds": 7135.081
+    },
+    {
+      "gate": 2,
+      "total": 40,
+      "accepted": 16,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 20,
+      "abstain": 4,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.4,
+      "reviewShare": 0.5,
+      "manualShare": 0.6,
+      "failures": [],
+      "seconds": 7135.081
+    },
+    {
+      "gate": 3,
+      "total": 40,
+      "accepted": 3,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 33,
+      "abstain": 4,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.075,
+      "reviewShare": 0.825,
+      "manualShare": 0.925,
+      "failures": [],
+      "seconds": 7135.081
+    },
+    {
+      "gate": 4,
+      "total": 40,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 36,
+      "abstain": 4,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 0.9,
+      "manualShare": 1,
+      "failures": [],
+      "seconds": 7135.081
+    },
+    {
+      "gate": 5,
+      "total": 40,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 36,
+      "abstain": 4,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 0.9,
+      "manualShare": 1,
+      "failures": [],
+      "seconds": 7135.081
+    }
+  ],
+  "dateDetailBudget": [
+    {
+      "gate": 0,
+      "accepted": 33,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 1,
+      "accepted": 29,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 2,
+      "accepted": 16,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 3,
+      "accepted": 3,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 4,
+      "accepted": 0,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": null,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 5,
+      "accepted": 0,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": null,
+      "randomErrors": 0,
+      "failures": []
+    }
+  ],
+  "dateDetailById": [
+    {
+      "id": "goa-01-detail",
+      "gate": 2,
+      "source": "PDF p. 1",
+      "expected": "2023-12-08",
+      "raw": [
+        "unknown",
+        "unknown"
+      ],
+      "margins": [
+        0.14911150932312012,
+        0.7856985330581665
+      ],
+      "status": "abstain",
+      "reason": "unreadable",
+      "answer": null,
+      "values": [],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-02-detail",
+      "gate": 2,
+      "source": "PDF p. 2",
+      "expected": "2024-11-23",
+      "raw": [
+        "23-11-2024",
+        "23.11.2024"
+      ],
+      "margins": [
+        1.8697099685668945,
+        1.9558977484703064
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-11-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-03-detail",
+      "gate": 2,
+      "source": "PDF p. 3",
+      "expected": "2024-11-12",
+      "raw": [
+        "unknown",
+        "unknown"
+      ],
+      "margins": [
+        0.27002671360969543,
+        0.8184248208999634
+      ],
+      "status": "abstain",
+      "reason": "unreadable",
+      "answer": null,
+      "values": [],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-04-detail",
+      "gate": 2,
+      "source": "PDF p. 4",
+      "expected": "2025-02-10",
+      "raw": [
+        "unknown",
+        "unknown"
+      ],
+      "margins": [
+        1.7021991610527039,
+        2.806624174118042
+      ],
+      "status": "abstain",
+      "reason": "unreadable",
+      "answer": null,
+      "values": [],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-05-detail",
+      "gate": 2,
+      "source": "PDF p. 5",
+      "expected": "2024-06-28",
+      "raw": [
+        "28-06-2024",
+        "28.06.2024"
+      ],
+      "margins": [
+        2.6554031372070312,
+        2.8484655618667603
+      ],
+      "status": "accept",
+      "answer": "2024-06-28",
+      "values": [
+        "2024-06-28"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-06-detail",
+      "gate": 2,
+      "source": "PDF p. 6",
+      "expected": "2024-12-13",
+      "raw": [
+        "13-12-2024",
+        "13.12.2024"
+      ],
+      "margins": [
+        0.8689136505126953,
+        0.3109440803527832
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-12-13"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-07-detail",
+      "gate": 2,
+      "source": "PDF p. 7",
+      "expected": "2025-06-06",
+      "raw": [
+        "06-06-2025",
+        "06.06.2025"
+      ],
+      "margins": [
+        0.8405304551124573,
+        0.321199893951416
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2025-06-06"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-08-detail",
+      "gate": 2,
+      "source": "PDF p. 8",
+      "expected": "2024-10-16",
+      "raw": [
+        "16-10-2024",
+        "unknown"
+      ],
+      "margins": [
+        0.6927742958068848,
+        0.26890039443969727
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2024-10-16"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-09-detail",
+      "gate": 2,
+      "source": "PDF p. 9",
+      "expected": "2025-02-15",
+      "raw": [
+        "15-02-2025",
+        "15/02/2025"
+      ],
+      "margins": [
+        0.29237306118011475,
+        1.0331363677978516
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2025-02-15"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-11-detail",
+      "gate": 2,
+      "source": "PDF p. 11",
+      "expected": "2024-04-30",
+      "raw": [
+        "30-04-2024",
+        "06/08/2023"
+      ],
+      "margins": [
+        1.1166484951972961,
+        0.027602016925811768
+      ],
+      "status": "review",
+      "reason": "disagree",
+      "answer": null,
+      "values": [
+        "2024-04-30",
+        "2023-08-06"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-12-detail",
+      "gate": 2,
+      "source": "PDF p. 12",
+      "expected": "2024-09-16",
+      "raw": [
+        "16-09-2024",
+        "16-09-2024"
+      ],
+      "margins": [
+        4.178346335887909,
+        3.0853463411331177
+      ],
+      "status": "accept",
+      "answer": "2024-09-16",
+      "values": [
+        "2024-09-16"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-13-detail",
+      "gate": 2,
+      "source": "PDF p. 13",
+      "expected": "2023-07-17",
+      "raw": [
+        "17-07-2023",
+        "17.07.2023"
+      ],
+      "margins": [
+        1.4615702629089355,
+        2.440639853477478
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-07-17"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-14-detail",
+      "gate": 2,
+      "source": "PDF p. 14",
+      "expected": "2023-05-25",
+      "raw": [
+        "25-05-2023",
+        "25/05/2023"
+      ],
+      "margins": [
+        1.6975374221801758,
+        2.415143609046936
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-05-25"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-15-detail",
+      "gate": 2,
+      "source": "PDF p. 15",
+      "expected": "2024-01-23",
+      "raw": [
+        "23-01-2024",
+        "23/01/2024"
+      ],
+      "margins": [
+        1.5265061855316162,
+        4.223092436790466
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-01-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-16-detail",
+      "gate": 2,
+      "source": "PDF p. 16",
+      "expected": "2023-10-20",
+      "raw": [
+        "20-10-2023",
+        "20/10/2023"
+      ],
+      "margins": [
+        2.5745720863342285,
+        3.4552505016326904
+      ],
+      "status": "accept",
+      "answer": "2023-10-20",
+      "values": [
+        "2023-10-20"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-17-detail",
+      "gate": 2,
+      "source": "PDF p. 17",
+      "expected": "2023-11-02",
+      "raw": [
+        "02-11-2023",
+        "02/11/2023"
+      ],
+      "margins": [
+        2.027081251144409,
+        2.6521215438842773
+      ],
+      "status": "accept",
+      "answer": "2023-11-02",
+      "values": [
+        "2023-11-02"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-18-detail",
+      "gate": 2,
+      "source": "PDF p. 18",
+      "expected": "2023-09-01",
+      "raw": [
+        "01-09-2023",
+        "01/09/2023"
+      ],
+      "margins": [
+        3.023792803287506,
+        3.6177890300750732
+      ],
+      "status": "accept",
+      "answer": "2023-09-01",
+      "values": [
+        "2023-09-01"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-19-detail",
+      "gate": 2,
+      "source": "PDF p. 19",
+      "expected": "2023-12-14",
+      "raw": [
+        "14-12-2023",
+        "14/12/2023"
+      ],
+      "margins": [
+        3.217923402786255,
+        3.5258986949920654
+      ],
+      "status": "accept",
+      "answer": "2023-12-14",
+      "values": [
+        "2023-12-14"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-20-detail",
+      "gate": 2,
+      "source": "PDF p. 20",
+      "expected": "2023-05-20",
+      "raw": [
+        "20-05-2023",
+        "20/05/2023"
+      ],
+      "margins": [
+        2.5071442127227783,
+        2.8350911736488342
+      ],
+      "status": "accept",
+      "answer": "2023-05-20",
+      "values": [
+        "2023-05-20"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-21-detail",
+      "gate": 2,
+      "source": "PDF p. 21",
+      "expected": "2023-06-30",
+      "raw": [
+        "30-06-2023",
+        "30/06/2023"
+      ],
+      "margins": [
+        2.352491170167923,
+        3.3870357275009155
+      ],
+      "status": "accept",
+      "answer": "2023-06-30",
+      "values": [
+        "2023-06-30"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-22-detail",
+      "gate": 2,
+      "source": "PDF p. 22",
+      "expected": "2024-09-28",
+      "raw": [
+        "28-09-2024",
+        "28/09/2024"
+      ],
+      "margins": [
+        1.9208526611328125,
+        3.7699501514434814
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-09-28"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-23-detail",
+      "gate": 2,
+      "source": "PDF p. 23",
+      "expected": "2023-12-05",
+      "raw": [
+        "05-12-2023",
+        "05/12/2023"
+      ],
+      "margins": [
+        1.2319164276123047,
+        3.162453353404999
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-12-05"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-24-detail",
+      "gate": 2,
+      "source": "PDF p. 24",
+      "expected": "2023-12-20",
+      "raw": [
+        "20-12-2023",
+        "20/12/2023"
+      ],
+      "margins": [
+        2.9335663318634033,
+        3.933528184890747
+      ],
+      "status": "accept",
+      "answer": "2023-12-20",
+      "values": [
+        "2023-12-20"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-25-detail",
+      "gate": 2,
+      "source": "PDF p. 25",
+      "expected": "2025-03-20",
+      "raw": [
+        "unknown",
+        "unknown"
+      ],
+      "margins": [
+        0.03765833377838135,
+        1.396587610244751
+      ],
+      "status": "abstain",
+      "reason": "unreadable",
+      "answer": null,
+      "values": [],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-26-detail",
+      "gate": 2,
+      "source": "PDF p. 26",
+      "expected": "2024-06-23",
+      "raw": [
+        "23-06-2024",
+        "unknown"
+      ],
+      "margins": [
+        0.7248626947402954,
+        0.5449714064598083
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2024-06-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-27-detail",
+      "gate": 2,
+      "source": "PDF p. 27",
+      "expected": "2024-01-03",
+      "raw": [
+        "03-01-2024",
+        "03/01/2024"
+      ],
+      "margins": [
+        1.9130791425704956,
+        2.931796669960022
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-01-03"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-28-detail",
+      "gate": 2,
+      "source": "PDF p. 28",
+      "expected": "2024-09-23",
+      "raw": [
+        "23-09-2024",
+        "23/09/2024"
+      ],
+      "margins": [
+        1.5635755062103271,
+        4.589133977890015
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-09-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-29-detail",
+      "gate": 2,
+      "source": "PDF p. 29",
+      "expected": "2024-08-29",
+      "raw": [
+        "29-08-2024",
+        "29/08/2024"
+      ],
+      "margins": [
+        2.5458991527557373,
+        4.284757345914841
+      ],
+      "status": "accept",
+      "answer": "2024-08-29",
+      "values": [
+        "2024-08-29"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-30-detail",
+      "gate": 2,
+      "source": "PDF p. 30",
+      "expected": "2024-05-20",
+      "raw": [
+        "20-05-2024",
+        "20/05/2024"
+      ],
+      "margins": [
+        1.8921535015106201,
+        1.7916532754898071
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-05-20"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-31-detail",
+      "gate": 2,
+      "source": "PDF p. 31",
+      "expected": "2024-08-29",
+      "raw": [
+        "29-08-2024",
+        "29/08/2024"
+      ],
+      "margins": [
+        1.6788212656974792,
+        0.7224071025848389
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-08-29"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-32-detail",
+      "gate": 2,
+      "source": "PDF p. 32",
+      "expected": "2025-02-10",
+      "raw": [
+        "10-02-2025",
+        "10/02/2025"
+      ],
+      "margins": [
+        2.3462882041931152,
+        4.52151358127594
+      ],
+      "status": "accept",
+      "answer": "2025-02-10",
+      "values": [
+        "2025-02-10"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-33-detail",
+      "gate": 2,
+      "source": "PDF p. 33",
+      "expected": "2024-09-06",
+      "raw": [
+        "06-09-2024",
+        "06/09/2024"
+      ],
+      "margins": [
+        2.5783329010009766,
+        3.0174833238124847
+      ],
+      "status": "accept",
+      "answer": "2024-09-06",
+      "values": [
+        "2024-09-06"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-34-detail",
+      "gate": 2,
+      "source": "PDF p. 34",
+      "expected": "2023-05-03",
+      "raw": [
+        "03-05-2023",
+        "03/05/2023"
+      ],
+      "margins": [
+        1.721465528011322,
+        1.3328953385353088
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-05-03"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-35-detail",
+      "gate": 2,
+      "source": "PDF p. 35",
+      "expected": "2024-11-08",
+      "raw": [
+        "08-11-2024",
+        "08/11/2024"
+      ],
+      "margins": [
+        3.2092368602752686,
+        2.7662834525108337
+      ],
+      "status": "accept",
+      "answer": "2024-11-08",
+      "values": [
+        "2024-11-08"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-36-detail",
+      "gate": 2,
+      "source": "PDF p. 36",
+      "expected": "2024-11-07",
+      "raw": [
+        "07-11-2024",
+        "07/11/2024"
+      ],
+      "margins": [
+        1.3293508887290955,
+        2.2604914903640747
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-11-07"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-37-detail",
+      "gate": 2,
+      "source": "PDF p. 37",
+      "expected": "2024-10-07",
+      "raw": [
+        "07-10-2024",
+        "07/10/2024"
+      ],
+      "margins": [
+        2.6640124320983887,
+        1.5298810601234436
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-10-07"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-38-detail",
+      "gate": 2,
+      "source": "PDF p. 38",
+      "expected": "2024-02-02",
+      "raw": [
+        "02-02-2024",
+        "02/02/2024"
+      ],
+      "margins": [
+        2.5785221457481384,
+        2.730344668030739
+      ],
+      "status": "accept",
+      "answer": "2024-02-02",
+      "values": [
+        "2024-02-02"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-39-detail",
+      "gate": 2,
+      "source": "PDF p. 39",
+      "expected": "2024-05-02",
+      "raw": [
+        "02-05-2024",
+        "02/05/2024"
+      ],
+      "margins": [
+        2.7895838022232056,
+        3.382279396057129
+      ],
+      "status": "accept",
+      "answer": "2024-05-02",
+      "values": [
+        "2024-05-02"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-40-detail",
+      "gate": 2,
+      "source": "PDF p. 40",
+      "expected": "2024-12-16",
+      "raw": [
+        "16-12-2024",
+        "16/12/2024"
+      ],
+      "margins": [
+        2.4262640476226807,
+        3.3544716835021973
+      ],
+      "status": "accept",
+      "answer": "2024-12-16",
+      "values": [
+        "2024-12-16"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-41-detail",
+      "gate": 2,
+      "source": "PDF p. 41",
+      "expected": "2025-01-10",
+      "raw": [
+        "10-01-2025",
+        "10/01/2025"
+      ],
+      "margins": [
+        1.8927744626998901,
+        3.6961782574653625
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2025-01-10"
+      ],
+      "wrong": false,
+      "unsupported": false
+    }
+  ],
+  "dateAcross": [
+    {
+      "gate": "direct",
+      "total": 40,
+      "accepted": 40,
+      "wrong": 1,
+      "unsupported": 0,
+      "errors": 1,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 0.975,
+      "accuracy": 0.975,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [
+        "goa-30"
+      ],
+      "seconds": 5114.974
+    },
+    {
+      "gate": 0,
+      "total": 40,
+      "accepted": 35,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 5,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.875,
+      "reviewShare": 0.125,
+      "manualShare": 0.125,
+      "failures": [],
+      "seconds": 11441.706
+    },
+    {
+      "gate": 1,
+      "total": 40,
+      "accepted": 27,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 13,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.675,
+      "reviewShare": 0.325,
+      "manualShare": 0.325,
+      "failures": [],
+      "seconds": 11441.706
+    },
+    {
+      "gate": 2,
+      "total": 40,
+      "accepted": 15,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 25,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.375,
+      "reviewShare": 0.625,
+      "manualShare": 0.625,
+      "failures": [],
+      "seconds": 11441.706
+    },
+    {
+      "gate": 3,
+      "total": 40,
+      "accepted": 2,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 38,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.05,
+      "reviewShare": 0.95,
+      "manualShare": 0.95,
+      "failures": [],
+      "seconds": 11441.706
+    },
+    {
+      "gate": 4,
+      "total": 40,
+      "accepted": 1,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 39,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.025,
+      "reviewShare": 0.975,
+      "manualShare": 0.975,
+      "failures": [],
+      "seconds": 11441.706
+    },
+    {
+      "gate": 5,
+      "total": 40,
+      "accepted": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 40,
+      "abstain": 0,
+      "numericalAccuracy": null,
+      "accuracy": null,
+      "coverage": 0,
+      "reviewShare": 1,
+      "manualShare": 1,
+      "failures": [],
+      "seconds": 11441.706
+    }
+  ],
+  "dateAcrossBudget": [
+    {
+      "gate": 0,
+      "accepted": 35,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.875,
+      "failures": []
+    },
+    {
+      "gate": 1,
+      "accepted": 27,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.675,
+      "failures": []
+    },
+    {
+      "gate": 2,
+      "accepted": 15,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.375,
+      "failures": []
+    },
+    {
+      "gate": 3,
+      "accepted": 2,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.05,
+      "failures": []
+    },
+    {
+      "gate": 4,
+      "accepted": 1,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0.025,
+      "failures": []
+    },
+    {
+      "gate": 5,
+      "accepted": 0,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": null,
+      "randomErrors": 0,
+      "failures": []
+    }
+  ],
+  "dateAcrossById": [
+    {
+      "id": "goa-01",
+      "gate": 2,
+      "source": "PDF p. 1",
+      "expected": "2023-12-08",
+      "raw": [
+        "08-12-2023",
+        "unknown"
+      ],
+      "margins": [
+        0.6024699211120605,
+        0.14911150932312012
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2023-12-08"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-02",
+      "gate": 2,
+      "source": "PDF p. 2",
+      "expected": "2024-11-23",
+      "raw": [
+        "23-11-2024",
+        "23-11-2024"
+      ],
+      "margins": [
+        3.364638090133667,
+        1.8697099685668945
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-11-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-03",
+      "gate": 2,
+      "source": "PDF p. 3",
+      "expected": "2024-11-12",
+      "raw": [
+        "12-11-2024",
+        "unknown"
+      ],
+      "margins": [
+        3.197897434234619,
+        0.27002671360969543
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2024-11-12"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-04",
+      "gate": 2,
+      "source": "PDF p. 4",
+      "expected": "2025-02-10",
+      "raw": [
+        "10-02-2025",
+        "unknown"
+      ],
+      "margins": [
+        2.505092144012451,
+        1.7021991610527039
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2025-02-10"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-05",
+      "gate": 2,
+      "source": "PDF p. 5",
+      "expected": "2024-06-28",
+      "raw": [
+        "28-06-2024",
+        "28-06-2024"
+      ],
+      "margins": [
+        3.4009177684783936,
+        2.6554031372070312
+      ],
+      "status": "accept",
+      "answer": "2024-06-28",
+      "values": [
+        "2024-06-28"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-06",
+      "gate": 2,
+      "source": "PDF p. 6",
+      "expected": "2024-12-13",
+      "raw": [
+        "13-12-2024",
+        "13-12-2024"
+      ],
+      "margins": [
+        1.1640058159828186,
+        0.8689136505126953
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-12-13"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-07",
+      "gate": 2,
+      "source": "PDF p. 7",
+      "expected": "2025-06-06",
+      "raw": [
+        "06-06-2025",
+        "06-06-2025"
+      ],
+      "margins": [
+        2.636491358280182,
+        0.8405304551124573
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2025-06-06"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-08",
+      "gate": 2,
+      "source": "PDF p. 8",
+      "expected": "2024-10-16",
+      "raw": [
+        "16-10-2024",
+        "16-10-2024"
+      ],
+      "margins": [
+        0.5917456150054932,
+        0.6927742958068848
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-10-16"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-09",
+      "gate": 2,
+      "source": "PDF p. 9",
+      "expected": "2025-02-15",
+      "raw": [
+        "15-02-2025",
+        "15-02-2025"
+      ],
+      "margins": [
+        4.7036309242248535,
+        0.29237306118011475
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2025-02-15"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-11",
+      "gate": 2,
+      "source": "PDF p. 11",
+      "expected": "2024-04-30",
+      "raw": [
+        "30-04-2024",
+        "30-04-2024"
+      ],
+      "margins": [
+        2.0468688011169434,
+        1.1166484951972961
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-04-30"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-12",
+      "gate": 2,
+      "source": "PDF p. 12",
+      "expected": "2024-09-16",
+      "raw": [
+        "16-09-2024",
+        "16-09-2024"
+      ],
+      "margins": [
+        4.67604660987854,
+        4.178346335887909
+      ],
+      "status": "accept",
+      "answer": "2024-09-16",
+      "values": [
+        "2024-09-16"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-13",
+      "gate": 2,
+      "source": "PDF p. 13",
+      "expected": "2023-07-17",
+      "raw": [
+        "17-07-2023",
+        "17-07-2023"
+      ],
+      "margins": [
+        3.1888649463653564,
+        1.4615702629089355
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-07-17"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-14",
+      "gate": 2,
+      "source": "PDF p. 14",
+      "expected": "2023-05-25",
+      "raw": [
+        "25-05-2023",
+        "25-05-2023"
+      ],
+      "margins": [
+        1.6705362796783447,
+        1.6975374221801758
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-05-25"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-15",
+      "gate": 2,
+      "source": "PDF p. 15",
+      "expected": "2024-01-23",
+      "raw": [
+        "23-01-2024",
+        "23-01-2024"
+      ],
+      "margins": [
+        2.3518879413604736,
+        1.5265061855316162
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-01-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-16",
+      "gate": 2,
+      "source": "PDF p. 16",
+      "expected": "2023-10-20",
+      "raw": [
+        "20-10-2023",
+        "20-10-2023"
+      ],
+      "margins": [
+        2.6249639987945557,
+        2.5745720863342285
+      ],
+      "status": "accept",
+      "answer": "2023-10-20",
+      "values": [
+        "2023-10-20"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-17",
+      "gate": 2,
+      "source": "PDF p. 17",
+      "expected": "2023-11-02",
+      "raw": [
+        "02-11-2023",
+        "02-11-2023"
+      ],
+      "margins": [
+        3.0550522804260254,
+        2.027081251144409
+      ],
+      "status": "accept",
+      "answer": "2023-11-02",
+      "values": [
+        "2023-11-02"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-18",
+      "gate": 2,
+      "source": "PDF p. 18",
+      "expected": "2023-09-01",
+      "raw": [
+        "01-09-2023",
+        "01-09-2023"
+      ],
+      "margins": [
+        2.028109312057495,
+        3.023792803287506
+      ],
+      "status": "accept",
+      "answer": "2023-09-01",
+      "values": [
+        "2023-09-01"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-19",
+      "gate": 2,
+      "source": "PDF p. 19",
+      "expected": "2023-12-14",
+      "raw": [
+        "14-12-2023",
+        "14-12-2023"
+      ],
+      "margins": [
+        2.0727219581604004,
+        3.217923402786255
+      ],
+      "status": "accept",
+      "answer": "2023-12-14",
+      "values": [
+        "2023-12-14"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-20",
+      "gate": 2,
+      "source": "PDF p. 20",
+      "expected": "2023-05-20",
+      "raw": [
+        "20-05-2023",
+        "20-05-2023"
+      ],
+      "margins": [
+        0.3424006700515747,
+        2.5071442127227783
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-05-20"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-21",
+      "gate": 2,
+      "source": "PDF p. 21",
+      "expected": "2023-06-30",
+      "raw": [
+        "30-06-2023",
+        "30-06-2023"
+      ],
+      "margins": [
+        2.687933921813965,
+        2.352491170167923
+      ],
+      "status": "accept",
+      "answer": "2023-06-30",
+      "values": [
+        "2023-06-30"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-22",
+      "gate": 2,
+      "source": "PDF p. 22",
+      "expected": "2024-09-28",
+      "raw": [
+        "28-09-2024",
+        "28-09-2024"
+      ],
+      "margins": [
+        1.219641387462616,
+        1.9208526611328125
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-09-28"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-23",
+      "gate": 2,
+      "source": "PDF p. 23",
+      "expected": "2023-12-05",
+      "raw": [
+        "05-12-2023",
+        "05-12-2023"
+      ],
+      "margins": [
+        3.156672477722168,
+        1.2319164276123047
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-12-05"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-24",
+      "gate": 2,
+      "source": "PDF p. 24",
+      "expected": "2023-12-20",
+      "raw": [
+        "20-12-2023",
+        "20-12-2023"
+      ],
+      "margins": [
+        2.315303325653076,
+        2.9335663318634033
+      ],
+      "status": "accept",
+      "answer": "2023-12-20",
+      "values": [
+        "2023-12-20"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-25",
+      "gate": 2,
+      "source": "PDF p. 25",
+      "expected": "2025-03-20",
+      "raw": [
+        "20-03-2025",
+        "unknown"
+      ],
+      "margins": [
+        0.3842437267303467,
+        0.03765833377838135
+      ],
+      "status": "review",
+      "reason": "incomplete",
+      "answer": null,
+      "values": [
+        "2025-03-20"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-26",
+      "gate": 2,
+      "source": "PDF p. 26",
+      "expected": "2024-06-23",
+      "raw": [
+        "23-06-2024",
+        "23-06-2024"
+      ],
+      "margins": [
+        1.4779658317565918,
+        0.7248626947402954
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-06-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-27",
+      "gate": 2,
+      "source": "PDF p. 27",
+      "expected": "2024-01-03",
+      "raw": [
+        "03-01-2024",
+        "03-01-2024"
+      ],
+      "margins": [
+        3.0940756797790527,
+        1.9130791425704956
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-01-03"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-28",
+      "gate": 2,
+      "source": "PDF p. 28",
+      "expected": "2024-09-23",
+      "raw": [
+        "23-09-2024",
+        "23-09-2024"
+      ],
+      "margins": [
+        0.5331002473831177,
+        1.5635755062103271
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-09-23"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-29",
+      "gate": 2,
+      "source": "PDF p. 29",
+      "expected": "2024-08-29",
+      "raw": [
+        "29-08-2024",
+        "29-08-2024"
+      ],
+      "margins": [
+        2.165621280670166,
+        2.5458991527557373
+      ],
+      "status": "accept",
+      "answer": "2024-08-29",
+      "values": [
+        "2024-08-29"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-30",
+      "gate": 2,
+      "source": "PDF p. 30",
+      "expected": "2024-05-20",
+      "raw": [
+        "25-07-2024",
+        "20-05-2024"
+      ],
+      "margins": [
+        0.07139521837234497,
+        1.8921535015106201
+      ],
+      "status": "review",
+      "reason": "disagree",
+      "answer": null,
+      "values": [
+        "2024-07-25",
+        "2024-05-20"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-31",
+      "gate": 2,
+      "source": "PDF p. 31",
+      "expected": "2024-08-29",
+      "raw": [
+        "29-08-2024",
+        "29-08-2024"
+      ],
+      "margins": [
+        2.494974374771118,
+        1.6788212656974792
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-08-29"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-32",
+      "gate": 2,
+      "source": "PDF p. 32",
+      "expected": "2025-02-10",
+      "raw": [
+        "10-02-2025",
+        "10-02-2025"
+      ],
+      "margins": [
+        2.9499104022979736,
+        2.3462882041931152
+      ],
+      "status": "accept",
+      "answer": "2025-02-10",
+      "values": [
+        "2025-02-10"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-33",
+      "gate": 2,
+      "source": "PDF p. 33",
+      "expected": "2024-09-06",
+      "raw": [
+        "06/09/2024",
+        "06-09-2024"
+      ],
+      "margins": [
+        0.10137665271759033,
+        2.5783329010009766
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-09-06"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-34",
+      "gate": 2,
+      "source": "PDF p. 34",
+      "expected": "2023-05-03",
+      "raw": [
+        "03-05-2023",
+        "03-05-2023"
+      ],
+      "margins": [
+        2.370282769203186,
+        1.721465528011322
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2023-05-03"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-35",
+      "gate": 2,
+      "source": "PDF p. 35",
+      "expected": "2024-11-08",
+      "raw": [
+        "08-11-2024",
+        "08-11-2024"
+      ],
+      "margins": [
+        3.0295186042785645,
+        3.2092368602752686
+      ],
+      "status": "accept",
+      "answer": "2024-11-08",
+      "values": [
+        "2024-11-08"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-36",
+      "gate": 2,
+      "source": "PDF p. 36",
+      "expected": "2024-11-07",
+      "raw": [
+        "07-11-2024",
+        "07-11-2024"
+      ],
+      "margins": [
+        3.5874313712120056,
+        1.3293508887290955
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2024-11-07"
+      ],
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-37",
+      "gate": 2,
+      "source": "PDF p. 37",
+      "expected": "2024-10-07",
+      "raw": [
+        "07-10-2024",
+        "07-10-2024"
+      ],
+      "margins": [
+        2.677050828933716,
+        2.6640124320983887
+      ],
+      "status": "accept",
+      "answer": "2024-10-07",
+      "values": [
+        "2024-10-07"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-38",
+      "gate": 2,
+      "source": "PDF p. 38",
+      "expected": "2024-02-02",
+      "raw": [
+        "02-02-2024",
+        "02-02-2024"
+      ],
+      "margins": [
+        2.787252902984619,
+        2.5785221457481384
+      ],
+      "status": "accept",
+      "answer": "2024-02-02",
+      "values": [
+        "2024-02-02"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-39",
+      "gate": 2,
+      "source": "PDF p. 39",
+      "expected": "2024-05-02",
+      "raw": [
+        "02-05-2024",
+        "02-05-2024"
+      ],
+      "margins": [
+        2.1609405279159546,
+        2.7895838022232056
+      ],
+      "status": "accept",
+      "answer": "2024-05-02",
+      "values": [
+        "2024-05-02"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-40",
+      "gate": 2,
+      "source": "PDF p. 40",
+      "expected": "2024-12-16",
+      "raw": [
+        "16-12-2024",
+        "16-12-2024"
+      ],
+      "margins": [
+        2.668172836303711,
+        2.4262640476226807
+      ],
+      "status": "accept",
+      "answer": "2024-12-16",
+      "values": [
+        "2024-12-16"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "goa-41",
+      "gate": 2,
+      "source": "PDF p. 41",
+      "expected": "2025-01-10",
+      "raw": [
+        "10-01-2025",
+        "10-01-2025"
+      ],
+      "margins": [
+        1.820807933807373,
+        1.8927744626998901
+      ],
+      "status": "review",
+      "reason": "weak",
+      "answer": null,
+      "values": [
+        "2025-01-10"
+      ],
+      "wrong": false,
+      "unsupported": false
+    }
+  ],
+  "dateChanges": [
+    {
+      "gate": "direct",
+      "gained": [
+        "goa-30"
+      ],
+      "lost": [
+        "goa-01",
+        "goa-03",
+        "goa-04",
+        "goa-25"
+      ]
+    },
+    {
+      "gate": 0,
+      "gained": [
+        "goa-20",
+        "goa-30"
+      ],
+      "lost": [
+        "goa-01",
+        "goa-03",
+        "goa-04",
+        "goa-08",
+        "goa-11",
+        "goa-26"
+      ]
+    },
+    {
+      "gate": 1,
+      "gained": [
+        "goa-20",
+        "goa-28",
+        "goa-30",
+        "goa-33",
+        "goa-36",
+        "goa-37"
+      ],
+      "lost": [
+        "goa-03",
+        "goa-04",
+        "goa-06",
+        "goa-07",
+        "goa-09",
+        "goa-11",
+        "goa-26",
+        "goa-31"
+      ]
+    },
+    {
+      "gate": 2,
+      "gained": [
+        "goa-20",
+        "goa-33",
+        "goa-39"
+      ],
+      "lost": [
+        "goa-02",
+        "goa-03",
+        "goa-07",
+        "goa-09",
+        "goa-11",
+        "goa-13",
+        "goa-15",
+        "goa-23",
+        "goa-27",
+        "goa-31"
+      ]
+    },
+    {
+      "gate": 3,
+      "gained": [
+        "goa-12",
+        "goa-18",
+        "goa-19"
+      ],
+      "lost": [
+        "goa-03",
+        "goa-09",
+        "goa-13",
+        "goa-23",
+        "goa-27"
+      ]
+    },
+    {
+      "gate": 4,
+      "gained": [],
+      "lost": []
+    },
+    {
+      "gate": 5,
+      "gained": [],
+      "lost": []
+    }
   ]
 }

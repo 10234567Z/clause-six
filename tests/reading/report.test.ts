@@ -196,6 +196,90 @@ test("filing readings preserve exact printed decimals, paired rows and the first
   );
 });
 
+test("Goa keeps the same 40 dates across views, including the inspection-date error", () => {
+  const { data, tables, extra, requests, meanLog } = replay(["dates"]);
+  assert.equal(
+    sha(readFileSync("evidence/dates/predictions.jsonl")),
+    "5c6c1074f5856da241880b0f1f8c9a076eae0ec00b697c8605804060148e6512",
+  );
+  assert.equal(
+    sha(serialize(data)),
+    "3e9ea1cb86a51e99cffc37039be8769a0d114e1da8022d8017a0f3bc83028916",
+  );
+  assert.deepEqual(requests, {
+    pairs: 80,
+    reused: 0,
+    firstMs: 11441706,
+    secondMs: 1715924,
+    totalMs: 13157630,
+  });
+  const context = tables.dateContext!;
+  const detail = tables.dateDetail!;
+  const across = tables.dateAcross!;
+  assert.deepEqual(context.scores[0].failures, ["goa-30-context"]);
+  assert.deepEqual(detail.scores[0].failures, []);
+  assert.deepEqual(across.scores[0].failures, ["goa-30"]);
+  const rows = [context, detail, across];
+  assert.deepEqual(
+    rows.map((t) => t.scores.map((r) => r.accepted)),
+    [
+      [40, 37, 31, 23, 5, 0, 0],
+      [36, 33, 29, 16, 3, 0, 0],
+      [40, 35, 27, 15, 2, 1, 0],
+    ],
+  );
+  assert.deepEqual(
+    rows.map(({ scores }) => [scores[3].review, scores[3].abstain, scores[3].seconds]),
+    [
+      [17, 0, 6022.549],
+      [20, 4, 7135.081],
+      [25, 0, 11441.706],
+    ],
+  );
+  for (const t of rows) assert.ok(t.budget.every((r) => !r.errors && !r.rankedErrors));
+  for (const scores of Object.values(meanLog)) assert.ok(scores.every((r) => !r.rankedErrors));
+  for (const [i, paired] of across.examples.entries()) {
+    const a = context.examples[i];
+    const b = detail.examples[i];
+    assert.equal(a.id, `${paired.id}-context`);
+    assert.equal(b.id, `${paired.id}-detail`);
+    assert.equal(a.expected, b.expected);
+    assert.equal(a.expected, paired.expected);
+    assert.deepEqual(paired.raw, [a.raw[0], b.raw[0]]);
+  }
+  assert.deepEqual(
+    rows.map((t) => {
+      const { raw, reason, expected } = t.examples.find((e) => e.id.startsWith("goa-30"))!;
+      assert.equal(expected, "2024-05-20");
+      return [raw, reason];
+    }),
+    [
+      [["25-07-2024", "2005/2024"], "incomplete"],
+      [["20-05-2024", "20/05/2024"], "weak"],
+      [["25-07-2024", "20-05-2024"], "disagree"],
+    ],
+  );
+  assert.deepEqual(extra.dateChanges![0].gained, ["goa-30"]);
+  assert.deepEqual(extra.dateChanges![3].gained, ["goa-20", "goa-33", "goa-39"]);
+  assert.equal(extra.dateChanges![3].lost.length, 10);
+});
+
+test("complete replay counts 576 responses once, before the extra comparison across crops", () => {
+  const { data, requests, tables } = replay();
+  assert.equal(Object.keys(tables).length, 10);
+  assert.deepEqual(requests, {
+    pairs: 288,
+    reused: 48,
+    firstMs: 24495160,
+    secondMs: 5064591,
+    totalMs: 29559751,
+  });
+  assert.equal(
+    sha(serialize(data)),
+    "47cd274688dabc7854f9cf1bb5b1f3eab67ffa6cde890d9c7f6e1a5f950ef875",
+  );
+});
+
 test("the shared report reproduces the entire first stress sweep and decision study", () => {
   const { data, tables, extra } = replay(["stress"]);
   assert.equal(
