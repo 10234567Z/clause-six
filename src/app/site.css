@@ -326,6 +326,9 @@ input[type="range"] {
   min-height: 40px;
   position: relative;
 }
+.end nav a {
+  min-height: 36px;
+}
 .mast nav a:hover,
 .end nav a:hover {
   color: var(--orange);
@@ -375,7 +378,16 @@ input[type="range"] {
 .end-fine a {
   white-space: nowrap;
 }
-@media (max-width: 880px) {
+@media (max-width: 1080px) {
+  .mast nav,
+  .end nav {
+    gap: 16px;
+  }
+  .mast nav .repo-link {
+    padding-left: 16px;
+  }
+}
+@media (max-width: 990px) {
   .mast-inner {
     min-height: 68px;
   }
@@ -428,10 +440,27 @@ input[type="range"] {
   }
   .end nav {
     flex-wrap: wrap;
-    gap: 15px 25px;
+    gap: 7px 25px;
   }
   .end-fine {
     margin-top: 20px;
+  }
+  @media (scripting: none) {
+    .menu {
+      display: none;
+    }
+    .mast-inner {
+      flex-direction: column;
+      align-items: flex-start;
+      padding-block: 16px;
+      gap: 12px;
+    }
+    .mast nav {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 16px;
+    }
   }
 }
 @media (max-width: 560px) {

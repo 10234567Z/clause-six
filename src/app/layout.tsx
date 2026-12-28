@@ -36,7 +36,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <div className="wrap">
             <div className="end-top">
               <Brand />
-              <nav aria-label="Footer">
+              <nav aria-label="Footer" id="footer-links" tabIndex={-1}>
+                <SiteLink href="/demo/">Watch demo</SiteLink>
+                <a href={asset("clause-six.pdf")} download="clause-six.pdf">
+                  Brief (PDF)
+                </a>
                 <SiteLink href="/case/#sources">Source documents</SiteLink>
                 <SiteLink href="/evaluation/">Evaluation</SiteLink>
                 <ReviewLink>Review desk</ReviewLink>

@@ -3,7 +3,9 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpenText,
+  CirclePlay,
   FileCheck2,
+  FileText,
   Fingerprint,
   ScanText,
 } from "lucide-react";
@@ -37,6 +39,14 @@ export default function Home() {
             <Link className="textlink" href="/case/">
               <BookOpenText size={20} /> See a real case
             </Link>
+          </div>
+          <div className={s.resources}>
+            <Link href="/demo/" className="textlink" prefetch={false}>
+              <CirclePlay size={20} /> Watch demo
+            </Link>
+            <a className="textlink" href={asset("clause-six.pdf")} download="clause-six.pdf">
+              <FileText size={18} /> Two-page brief (PDF)
+            </a>
           </div>
         </div>
         <div className={s.art}>

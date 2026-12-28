@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import type { Notice } from "../records/case";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, CirclePlay, Menu, X } from "lucide-react";
 import { asset, repository } from "../site";
 
 const nav = [
   ["/case/", "Case study"],
   ["/review/", "Review desk"],
   ["/evaluation/", "Evaluation"],
+  ["/demo/", "Watch demo"],
 ] as const;
 
 function useOnDesk() {
@@ -57,8 +58,10 @@ export function Brand() {
 
 export function Header() {
   const path = usePathname();
+  const [ready, setReady] = useState(false);
   const [open, show] = useState(false);
   const mast = useRef<HTMLElement>(null);
+  useEffect(() => setReady(true), []);
   useEffect(() => {
     if (!open) return;
     // The mobile menu overlays the page. Release it when a keyboard user
@@ -88,15 +91,22 @@ export function Header() {
         <div onClick={() => show(false)}>
           <Brand />
         </div>
-        <button
-          type="button"
-          className="menu"
-          aria-controls="site-navigation"
-          aria-expanded={open}
-          onClick={() => show(!open)}
-        >
-          {open ? <X size={20} /> : <Menu size={20} />} Menu
-        </button>
+        {ready ? (
+          <button
+            type="button"
+            className="menu"
+            aria-controls="site-navigation"
+            aria-expanded={open}
+            onClick={() => show(!open)}
+          >
+            {open ? <X size={20} /> : <Menu size={20} />} Menu
+          </button>
+        ) : (
+          // A plain link also works when scripts are allowed but fail to load.
+          <a className="menu" href="#footer-links">
+            <Menu size={20} /> Menu
+          </a>
+        )}
         <nav id="site-navigation" data-open={open} aria-label="Primary" onClick={() => show(false)}>
           {nav.map(([href, label]) =>
             href === "/review/" ? (
@@ -105,12 +115,17 @@ export function Header() {
               <SiteLink
                 key={href}
                 href={href}
+                className={href === "/demo/" ? "film-link" : undefined}
                 aria-current={path.replace(/\/$/, "") === href.slice(0, -1) ? "page" : undefined}
               >
+                {href === "/demo/" && <CirclePlay size={18} />}
                 {label}
               </SiteLink>
             ),
           )}
+          <a href={asset("clause-six.pdf")} download="clause-six.pdf">
+            Brief (PDF)
+          </a>
           <a className="repo-link" href={repository} target="_blank" rel="noopener noreferrer">
             GitHub <ArrowUpRight size={16} />
           </a>

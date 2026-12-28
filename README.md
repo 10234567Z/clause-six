@@ -2,13 +2,17 @@
 
 **Track 3 · Reviewing completed-work values in Indian public tenders with BharatGen Patram 1.5 7B**
 
-[Clause Six](https://10234567z.github.io/clause-six/) · [Review desk](https://10234567z.github.io/clause-six/review/) · [Case study](https://10234567z.github.io/clause-six/case/) · [Report checker](https://10234567z.github.io/clause-six/report/) · [Evaluation and failures](https://10234567z.github.io/clause-six/evaluation/)
+[Live site](https://10234567z.github.io/clause-six/) · [Watch the demo (2:52)](https://10234567z.github.io/clause-six/demo/) · [Two-page brief](https://10234567z.github.io/clause-six/clause-six.pdf) · [Submission guide](docs/submission.md)
+
+[Review desk](https://10234567z.github.io/clause-six/review/) · [Case study](https://10234567z.github.io/clause-six/case/) · [Report checker](https://10234567z.github.io/clause-six/report/) · [Evaluation and failures](https://10234567z.github.io/clause-six/evaluation/)
 
 Krishna Buildspace reports **₹3.98 million** for Molvan Approach Road and gives only **2022** for completion. Does ₹39,80,000 reach a BARC Tarapur tender’s ₹48 lakh minimum after clause 6 adds 7% simple enhancement per year? For the November 2025 notice, even a single day can change the answer.
 
 One missing zero can change the test itself. Asked twice for the January notice’s minimum per work under the three-work option, Patram returned `240000` and `24,00,000/-`. The first answer was ten times too small. [The recorded pair](evidence/records/predictions.jsonl#L12) went to review. The desk uses the independently checked **₹24,00,000**. This option does not affect Molvan’s one-work test.
 
 ## Try the public case
+
+For a quick check of real model output, [replay the saved browser run](https://10234567z.github.io/clause-six/report/#browser-run). Choose a deadline, then inspect both **Source log** entries and example calculations from the 730 combinations checked. [Film transcript](https://10234567z.github.io/clause-six/demo/#transcript) · [Offline MP4](public/film/clause-six.mp4) · [English captions](public/film/clause-six.vtt)
 
 The presets load checked figures immediately. You can do this without downloading a PDF or model.
 
@@ -134,4 +138,4 @@ With the export running, use `npm run check:live -- --base http://127.0.0.1:4173
 
 ## License and credits
 
-Original Clause Six code is [MIT licensed](LICENSE). Both readers use [marutichintan’s 4-bit quantization](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit) of [BharatGen Patram 1.5 7B](https://huggingface.co/bharatgenai/Patram1.5-7B), © 2026 BharatGen Technology Foundation, Apache 2.0. Clause Six is independent and ships no weights. See [checkpoint provenance](docs/model.md) and [third-party credits and terms](THIRD_PARTY.md) for the model, public records, datasets, fonts and libraries.
+Original Clause Six code is [MIT licensed](LICENSE). Both readers use [marutichintan’s 4-bit quantization](https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit) of [BharatGen Patram 1.5 7B](https://huggingface.co/bharatgenai/Patram1.5-7B), © 2026 BharatGen Technology Foundation, Apache 2.0. Clause Six is independent and ships no weights. See [checkpoint provenance](docs/model.md) and [third-party credits and terms](THIRD_PARTY.md) for the model, public records, datasets, fonts, film and libraries.

@@ -29,6 +29,22 @@
   margin-top: 30px;
   gap: 20px 27px;
 }
+.copy :global(.textlink) {
+  min-height: 36px;
+}
+.resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  width: fit-content;
+  margin-top: 19px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.resources a {
+  min-height: 36px;
+  font-size: 0.95rem;
+}
 .art {
   background: #a9cec0;
   position: relative;
@@ -184,7 +200,7 @@
     padding-inline: 15px;
   }
   .copy :global(.actions) {
-    gap: 18px;
+    gap: 16px;
   }
   .case {
     grid-template-columns: 1fr;
@@ -242,6 +258,9 @@
   }
 }
 @media (max-width: 565px) {
+  .resources {
+    column-gap: 12px;
+  }
   .copy {
     padding-block: 40px 36px;
   }
