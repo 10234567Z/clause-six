@@ -187,18 +187,21 @@ npm run serve:pages
 
 In a second terminal at the repository root, replace `/private/molvan.pdf`
 with the original [prospectus](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf)
-matching the registered SHA-256. `--crop-only` needs no weights. The full
-test requires the four [pinned files](#checkpoint-and-sources) in
-`~/.cache/clause-six-model/`.
+matching the registered SHA-256. Choose **one** command. The explicit local
+URL overrides `BASE`.
 
-`--crop-only` loads page 238, verifies
-the selected area and opens setup. Omit it to run Patram from the four
-local files, inspect the token scores, apply both matching proposals,
-verify reuse and check both notice decisions in the downloaded reports.
+**Crop only:** load page 238, verify the selection and open setup without weights.
 
 ```sh
-node scripts/browser-desk.ts /private/molvan.pdf --crop-only
-node scripts/browser-desk.ts /private/molvan.pdf
+node scripts/browser-desk.ts /private/molvan.pdf http://127.0.0.1:4173/clause-six/ --crop-only
+```
+
+**Full test:** run Patram with the four [pinned files](#checkpoint-and-sources)
+in `~/.cache/clause-six-model/`, inspect the token scores, apply both matching
+proposals, verify reuse and check both notice decisions in the downloaded reports.
+
+```sh
+node scripts/browser-desk.ts /private/molvan.pdf http://127.0.0.1:4173/clause-six/
 ```
 
 The test uses an offline browser context and proxies only static assets

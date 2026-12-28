@@ -68,8 +68,10 @@ as `python3`, `sh`, `curl`, `grep` and GNU coreutils (including `sha256sum`,
 5 GB for the [native reader](../reader/README-native.md) plus space for
 builds, datasets and run directories. Use one worker at a time on an 8 GB
 machine. `PATRAM_THREADS` defaults to 6. Leave `PYTHONOPTIMIZE` and
-`PYTHONSAFEPATH` unset. Check the host and the nearest existing cache
-directories without downloading files or installing packages:
+`PYTHONSAFEPATH` unset. `--check` verifies host prerequisites and access to
+the nearest existing cache directories without downloads or installation.
+It does not measure available RAM or disk space. Check free space on each
+filesystem used for the model, dependencies, temporary builds, datasets and runs.
 
 ```sh
 npm run evaluate -- --check
@@ -224,17 +226,22 @@ of `XDG_CACHE_HOME`.
 - **Tables and charts:** put both original filenames from [sample.json](public/sample.json)
   in `$cache/parquets/` and the pinned [ChartQA test file](chart/prepare.py)
   at `$cache/chartqa/test.parquet`. Missing files trigger downloads.
-- **Issuer records:** set `CLAUSE_SIX_RECORDS` to the directory containing `molvan.pdf`
-  for `filing` and `goa.pdf` for `dates` to bypass issuer downloads. For `records`
-  use `molvan.pdf`, `november.pdf` and `january.pdf`. Whole PDFs must match the
+- **Issuer records:** `export CLAUSE_SIX_RECORDS=/absolute/path/to/pdfs` before
+  running npm. A nonempty value disables issuer downloads for every selected
+  set. Missing files stop preparation. A full run needs both `molvan.pdf`
+  (`filing`) and `goa.pdf` (`dates`). For `records` use `molvan.pdf`,
+  `november.pdf` and `january.pdf`. Run `unset CLAUSE_SIX_RECORDS` to restore
+  downloads. Standalone Python scripts take `--supplied "$CLAUSE_SIX_RECORDS"`
+  explicitly. Whole PDFs must match the
   [case register](../src/records/sources.json) and [certificate bundle](dates/README.md).
 - **Fonts:** put `Lato-Regular.ttf`, `Lato-Bold.ttf`, `Bitter%5Bwght%5D.ttf`
   (literal percent signs) and `Kalam-Bold.ttf` from [the pinned revision](stress/prepare.py)
   in **each** of `$run/stress/` and `$run/holdout/` before preparation.
 
-To reconstruct even the inputs offline, use the installed runtime and cached
-Parquets. Set `FONTS` to the directory containing the four files and
-`CLAUSE_SIX_RECORDS` to the PDF directory with both `molvan.pdf` and `goa.pdf`, then run:
+To reconstruct and verify all six sets offline without inference, use the
+installed evaluation runtime and cached Parquets. Set `FONTS` to the directory
+containing the four fonts and `CLAUSE_SIX_RECORDS` to the directory containing
+both `molvan.pdf` and `goa.pdf`, then run:
 
 ```sh
 set -eu
@@ -261,10 +268,19 @@ for name in stress holdout; do
 done
 python3 -Bs evaluation/filing/prepare.py --out "$run/filing" --supplied "$CLAUSE_SIX_RECORDS"
 python3 -Bs evaluation/dates/prepare.py --out "$run/dates" --supplied "$CLAUSE_SIX_RECORDS"
-npm run evaluate -- --prepared "$run"
+node scripts/spot.ts "$run" all
 ```
 
-If preparing only one set, append its scope after `"$run"` in the last command.
+Without a field ID, `spot.ts` checks the frozen manifests, images and prompts
+without loading weights. For one set, omit unrelated cache checks and
+preparation steps and replace `all` with its scope.
+
+**Optional: run inference and scoring** with the cached model. For one set,
+append its scope after `"$run"`.
+
+```sh
+npm run evaluate -- --prepared "$run"
+```
 
 ## Trace a failure
 

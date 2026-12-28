@@ -2,8 +2,10 @@
 
 From the repository root, on **x86-64 Linux, AVX2 + FMA, CPython 3.14**
 (standard GIL build, glibc ≥2.28), with `curl`, `sha256sum` and about 5 GB
-free on disk. `--check` verifies host prerequisites without a download.
-The pinned Zig wheel supplies the compiler and C headers.
+free for the reader. Allow extra space under the dependency directory for
+temporary builds and, for evaluation, in the cache for datasets and runs.
+`--check` verifies host prerequisites without a download. It does not measure
+free disk space or RAM. The pinned Zig wheel supplies the compiler and C headers.
 
 ```sh
 reader/native/setup.sh --check

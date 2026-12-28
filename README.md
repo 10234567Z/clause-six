@@ -72,10 +72,15 @@ node scripts/check-report.ts evidence/browser/november.json
 node scripts/check-report.ts evidence/browser/january.json
 ```
 
-Replay verifies [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader plus datasets and run directories. Check the host, then choose **one** inference command. Each fresh invocation installs the runtime and prepares its inputs. The [evaluation guide](evaluation/README.md) shows how to reuse a prepared directory and work offline.
+Replay verifies [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader, plus space for temporary builds, datasets and run directories. Check RAM and free disk space separately; `--check` measures neither.
 
 ```sh
 npm run evaluate -- --check                       # host checks only, no downloads
+```
+
+Choose **one** inference command. Even a spot check needs the full checkpoint and preparation of the selected set. The [evaluation guide](evaluation/README.md) explains how to verify images without inference, reuse inputs and run offline.
+
+```sh
 npm run evaluate -- --spot january-three records   # compare with the archived missing zero
 npm run evaluate -- records                       # all 14 public case fields
 npm run evaluate                                  # six scored sets, 576 answers; allow hours

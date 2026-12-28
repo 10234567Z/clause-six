@@ -49,8 +49,9 @@ the wrong kind of answer.
 
 ## Prepare the images
 
-`npm run evaluate` obtains a pinned 69 MB Parquet file, verifies the SHA-256 before
-opening it, and writes the questions and embedded images to private storage.
+`npm run evaluate -- --prepare-only chart` obtains a pinned 69 MB Parquet file,
+verifies its SHA-256 before opening it and writes the questions and embedded
+images to private storage without fetching weights or running inference.
 To prepare separately from the repository root, use a virtual environment
 (tested on Linux with Python 3.14.4):
 

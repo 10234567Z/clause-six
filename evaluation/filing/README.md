@@ -29,8 +29,9 @@ year. The time reported for the year is incremental. Joint times sum both
 fields' requests before rounding: two first prompts per row for Direct,
 all four prompts for the other rules.
 
-`npm run evaluate` reconstructs the views in private storage. To inspect them
-separately after [native setup](../../reader/README-native.md):
+`npm run evaluate -- --prepare-only filing` reconstructs the views in private
+storage without fetching weights or running inference. To prepare them
+manually with the [native runtime](../../reader/README-native.md):
 
 ```sh
 reader/native/setup.sh --evaluation
