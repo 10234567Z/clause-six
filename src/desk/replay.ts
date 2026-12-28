@@ -186,11 +186,15 @@ function rebuild(text: string, readings: PublicReading[]) {
     if (!origin) return check(origin === undefined && !text, bad);
     check(["manual", "published", "patram", "verified", "open"].includes(origin.kind), bad);
     if (origin.kind === "manual") return check(only(origin, "kind"), bad);
-    if (origin.kind === "published")
+    const applied = latest.get(`${workKey}:${target}`);
+    if (origin.kind === "published") {
       check(only(origin, "kind record") && recordIds.includes(origin.record), bad);
-    else {
+      // Choosing a notice can restore its preset terms with the log intact.
+      // Opening a preset work always starts a new review and clears that log.
+      check(workKey === null || applied === undefined, bad);
+    } else {
       check(only(origin, "kind ref") && integer(origin.ref), bad);
-      check(latest.get(`${workKey}:${target}`) === origin.ref, bad);
+      check(applied === origin.ref, bad);
       const last = log.get(origin.ref)?.applications?.at(-1);
       check(
         last && last.target === target && last.workKey === workKey && last.method === origin.kind,

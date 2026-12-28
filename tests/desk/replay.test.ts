@@ -204,6 +204,38 @@ test("only the latest applied selection for a given work and target can be curre
   }
 });
 
+test("an applied reading supersedes a public work field even if the preset would pass", () => {
+  const { row } = manualSelection();
+  const applied = row.applications![0];
+  const session = readFileSync("evidence/browser/january.json", "utf8");
+  const unused = rebuildReport(session, references).rows.map((r) => ({ ...r, applications: [] }));
+  for (const excluded of [false, true]) {
+    const d = openDraft("january", true);
+    if (excluded) d.works.push({ ...emptyWork(d.nextWorkKey++), count: "no" });
+    const untouched = replayReport(text(packet(d, unused, time, references)));
+    assert.deepEqual(untouched.draft.works, d.works);
+    const dated = insert(d, "completion", 1, manual("01-01-2022"));
+    const stale = packet(dated, [row], time, references);
+    assert.equal(stale.format, excluded ? "clause-six/2" : "clause-six/1");
+    assert(stale.result.status === "accept" && stale.result.meets);
+    assert.throws(() => replayReport(text(stale)), /Invalid desk inputs/);
+    const linked = insert(dated, "gross", 1, {
+      text: applied.value!,
+      origin: { kind: "verified", ref: row.id },
+    });
+    const current = replayReport(text(packet(linked, [row], time, references)));
+    assert(current.result.status === "accept" && !current.result.meets);
+    const year: Observation = {
+      ...row,
+      field: "year",
+      applications: [{ ...applied, target: "completion", value: "2023", entered: "2023" }],
+    };
+    assert.throws(() => replayReport(text(packet(d, [year], time, references))), /Invalid desk inputs/);
+    const revised = insert(d, "completion", 1, manual("2023"));
+    assert.equal(replayReport(text(packet(revised, [year], time, references))).sourceChecks.length, 0);
+  }
+});
+
 test("replay rejects a superseded tender link, including a previous use of the same selection", () => {
   const { row } = manualSelection();
   const a = { ...row.applications![0], target: "one" as const, label: "Tender", workKey: null };
@@ -219,6 +251,10 @@ test("replay rejects a superseded tender link, including a previous use of the s
   assert.equal(check(1, b.value, [first]).draft.rules.one.text, b.value);
   assert.throws(() => check(1, b.value, [first, second]), /Invalid desk inputs/);
   assert.equal(check(2, a.value!, [first, second]).draft.rules.one.text, a.value);
+  // Choosing another tender replaces all of the rules without clearing the log.
+  const preset = openDraft("january", true);
+  const switched = replayReport(text(packet(preset, [first, second], time, references)));
+  assert.deepEqual(switched.draft.rules, preset.rules);
 });
 
 test("an incomplete review replays, but broken application history and invalid coordinates fail", () => {

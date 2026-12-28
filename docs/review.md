@@ -104,7 +104,9 @@ The checker needs the site to load. It reads selected files locally, never opens
 
 Reports with explicit exclusions use `clause-six/2`. The draft retains every work. When a calculation is possible, `input.excludedIds` lists the excluded work numbers and `input.projects` contains only works that could count. All other reports use `clause-six/1`. Older version 1 reports that include excluded works still replay with the original validation and combination counts.
 
-In both versions a current source link must point to the last selection applied to that work and field, or to that tender field. The checker uses the order of entries in the log. An unused model reading does not replace an earlier link. Typing directly into the form replaces the link with a manual entry.
+In both versions a numbered link must point to the last selection applied to that work and field, or to that tender field. The checker uses the order of entries in the log. An unused model reading does not replace an earlier link. Typing directly into the form replaces the link with a manual entry.
+
+Switching **Notice** can restore published tender terms while retaining the log. To restore the original published work after replacing its amount or year, choose **Open public file**. This starts a new review and clears the old log. The checker rejects reports that combine a published work value with a logged replacement for that same field.
 
 **A pass establishes internal consistency only.** The report is unsigned. Someone could change inputs and regenerate a consistent report. A file match confirms bytes only. Verify the selected pixels, the transcription, the origin of any model response and the reviewer’s judgment separately.
 
