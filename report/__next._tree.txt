@@ -1,0 +1,8 @@
+:HL["/clause-six/_next/static/css/7a7e3f2c954ac80f.css","style"]
+:HL["/clause-six/_next/static/css/c9ac857d54541dc3.css","style"]
+:HL["/clause-six/_next/static/css/a657ad98aef0dab6.css","style"]
+:HL["/clause-six/_next/static/css/f2d000b625bb9afc.css","style"]
+:HL["/clause-six/_next/static/css/9f539fed540d42bc.css","style"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"report","h":96,"c":"$Q2"}]]
+0:{"b":"ccBHWdbg3Cg0nkh5FC-xh","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
