@@ -65,6 +65,25 @@ to the checker command. Verify the printed figures separately. The only local
 filename in these reviewed exports is `molvan.pdf`. **Keep your own reports
 private.** To repeat this session, follow [Verify the actual desk](../../reader/README-browser.md#verify-the-actual-desk).
 
+## Same PDF, different pixels
+
+We rebuilt the model input for both notices in each of three Playwright
+engines on the same Linux host. Every original file matched. The two
+reconstructions agreed within each engine, but only Chromium reproduced
+the exact image used for the recorded readings.
+
+| Headless engine | SHA-256 of the 378 × 378 RGB bytes (prefix) | Matches saved input |
+| --- | --- | --- |
+| Chromium 161.0.8219.4 | `274d8a5d3a33` | Yes |
+| Firefox 162.0.1 | `ae25a473035d` | No |
+| WebKit 27.2 | `239c386a19db` | No |
+
+The [three JSON lines](renderers.jsonl) preserve the complete hashes read
+from the displayed canvases. [Repeat the comparison](../../docs/citations-test.md#compare-the-same-input-across-browsers)
+using the original PDFs and a trusted local export. This check ran no
+inference. A changed digest says the pixels differ; it says nothing about
+the size of that difference or the answer Patram would give.
+
 ## One crop, two storage paths
 
 Both tests used the fused WebAssembly kernel in headless Chromium

@@ -8,6 +8,7 @@ import { replayReport } from "../../scripts/check-report.ts";
 import { sha } from "../../scripts/infer.ts";
 import { sourceTraces } from "../../scripts/source-traces.ts";
 import { assess } from "../../src/reading/protocol.ts";
+import records from "../../src/records/sources.json" with { type: "json" };
 
 function archive(name: string) {
   const bytes = readFileSync(`evidence/browser/${name}`);
@@ -18,6 +19,30 @@ function archive(name: string) {
   );
   return bytes.toString();
 }
+
+test("the three saved renderer checks distinguish file matches from RGB matches", () => {
+  const rows = archive("renderers.jsonl")
+    .trimEnd()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  const [november, january] = browserReports();
+  assert.deepEqual(
+    rows.map((r) => [r.engine, r.version, r.matches]),
+    [
+      ["chromium", "161.0.8219.4", true],
+      ["firefox", "162.0.1", false],
+      ["webkit", "27.2", false],
+    ],
+  );
+  assert.equal(new Set(rows.map((r) => r.november)).size, 3);
+  for (const row of rows) {
+    assert.equal(row.pdfSha256, records.molvan.sha256);
+    assert.match(row.november, /^[a-f0-9]{64}$/);
+    assert.equal(row.november, row.january);
+    assert.equal(row.matches, row.november === november.rgbSha256);
+    assert.equal(row.matches, row.january === january.rgbSha256);
+  }
+});
 
 function checkReplies(raw: string) {
   const [ready, ...results]: Reply[] = JSON.parse(raw);

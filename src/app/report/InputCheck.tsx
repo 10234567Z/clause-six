@@ -6,6 +6,7 @@ import wasm from "hash-wasm/dist/sha256.umd.min.js";
 import { citedCrop } from "@/desk/cited-crop";
 import { openFile } from "@/desk/pdf";
 import records from "@/records/sources.json";
+import { repository } from "@/site";
 import { resize } from "../../../reader/browser/image";
 import s from "./report.module.css";
 
@@ -74,7 +75,14 @@ function Preview({ file, expected }: { file: File; expected: string }) {
         ) : (
           <>
             <strong>Model input differs.</strong> The PDF matches, but your browser rendered different
-            pixels. Inspect the row and headings in the original.
+            pixels. Inspect the row and headings in the original.{" "}
+            <a
+              href={`${repository}/blob/main/evidence/browser/README.md#same-pdf-different-pixels`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Compare browser results <ArrowUpRight size={14} />
+            </a>
           </>
         )}
       </p>

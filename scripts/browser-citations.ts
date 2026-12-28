@@ -1,9 +1,10 @@
-/** Opt in: node scripts/browser-citations.ts /private/originals [local-export-base] */
-import { chromium, expect, type Page } from "@playwright/test";
+/** Opt in: node scripts/browser-citations.ts /private/originals [local-export-base] [--pixels ENGINE] */
+import { chromium, expect, firefox, webkit, type Page } from "@playwright/test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 import november from "../evidence/browser/november.json" with { type: "json" };
 import { deskValue, isWork, questions, type Field } from "../src/desk/draft.ts";
 import type { packet } from "../src/desk/evidence.ts";
@@ -12,11 +13,20 @@ import records from "../src/records/sources.json" with { type: "json" };
 import { replayReport } from "./check-report.ts";
 
 type Report = ReturnType<typeof packet>;
+const {
+  values: { pixels },
+  positionals,
+} = parseArgs({
+  options: { pixels: { type: "string" } },
+  allowPositionals: true,
+});
 const [directory, url = process.env.BASE || "http://127.0.0.1:4173/clause-six/", ...extra] =
-  process.argv.slice(2);
+  positionals;
+const engines = [chromium, firefox, webkit];
+const target = engines.find((e) => e.name() === (pixels ?? "chromium"));
 assert(
-  directory && !extra.length,
-  "Usage: node scripts/browser-citations.ts /private/originals [local-export-base]",
+  target && directory && !extra.length,
+  "Usage: node scripts/browser-citations.ts /private/originals [local-export-base] [--pixels chromium|firefox|webkit]",
 );
 const base = new URL(url);
 assert(base.protocol === "http:" && ["127.0.0.1", "[::1]", "localhost"].includes(base.hostname));
@@ -98,7 +108,9 @@ async function publicInputs(page: Page) {
   const check = page.locator("#model-input-check");
   const rebuild = check.getByRole("button", { name: "Rebuild Patram input" });
   const canvas = check.locator("canvas");
-  const verified = check.getByRole("status").filter({ hasText: "Model input matches" });
+  const status = check.getByRole("status");
+  const saved = november.observations[0].rgbSha256;
+  const inputs: string[] = [];
   for (const [notice, date] of [
     ["november", "19 Nov 2025"],
     ["january", "31 Jan 2026"],
@@ -107,7 +119,7 @@ async function publicInputs(page: Page) {
     await expect(matches).toHaveText("0 of 2 originals matched");
     await expect(rebuild).toBeDisabled();
     await expect(canvas).toHaveCount(0);
-    await expect(verified).toHaveCount(0);
+    await expect(status).toHaveCount(0);
 
     await files.setInputFiles(pdf(notice));
     await expect(matches).toHaveText("1 of 2 originals matched");
@@ -116,9 +128,9 @@ async function publicInputs(page: Page) {
     await expect(matches).toHaveText("2 of 2 originals matched", { timeout: 30000 });
     await expect(rebuild).toBeEnabled();
     await expect(canvas).toHaveCount(0);
-    await expect(verified).toHaveCount(0);
+    await expect(status).toHaveCount(0);
     await rebuild.click();
-    await expect(verified).toBeVisible({ timeout: 30000 });
+    await expect(status).toContainText(/Model input (matches|differs)/, { timeout: 30000 });
     await expect(matches).toHaveText("2 of 2 originals matched");
     await expect(canvas).toBeVisible();
     await expect(canvas).toHaveJSProperty("width", 378);
@@ -138,14 +150,21 @@ async function publicInputs(page: Page) {
       const hash = await crypto.subtle.digest("SHA-256", rgb);
       return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
     });
-    assert.equal(digest, november.observations[0].rgbSha256, `${notice}: displayed model input`);
+    const same = digest === saved;
+    await expect(status).toContainText(same ? "Model input matches" : "Model input differs");
+    await expect(check.locator("code")).toHaveText(same ? [digest] : [digest, saved]);
+    // In comparison mode, a correctly reported renderer difference is a
+    // measurement. The full Chromium release check still requires exact RGB.
+    if (!pixels) assert.equal(digest, saved, `${notice}: displayed model input`);
+    inputs.push(digest);
   }
+  assert.equal(inputs[0], inputs[1], "The same filing region rendered inconsistently");
+  if (pixels) return inputs;
   console.log("Verified the displayed Patram input against the saved RGB hash for both public runs.");
 
   // Test a file changing between the initial match (sliced reads) and the
   // full recheck. Modify only the test tab's temporary copy, never the file.
   const hide = check.getByRole("button", { name: "Hide input" });
-  const status = check.getByRole("status");
   await page.evaluate(() => {
     const read = File.prototype.arrayBuffer;
     File.prototype.arrayBuffer = async function () {
@@ -187,6 +206,10 @@ async function publicInputs(page: Page) {
   }, records.molvan.regions[0].frame);
   await rebuild.click();
   await expect(status).toContainText("Model input differs", { timeout: 30000 });
+  await expect(status.getByRole("link", { name: "Compare browser results" })).toHaveAttribute(
+    "href",
+    /\/evidence\/browser\/README\.md#same-pdf-different-pixels$/,
+  );
   await expect(matches).toHaveText("2 of 2 originals matched");
   await expect(canvas).toBeVisible();
   const hashes = await check.locator("code").allTextContents();
@@ -399,9 +422,12 @@ async function review(page: Page) {
   }
 }
 
-const browser = await chromium.launch();
+const browser = await target.launch();
 try {
-  const context = await browser.newContext({ offline: true, serviceWorkers: "block" });
+  // Firefox rejects the navigation before Playwright can fulfill an
+  // intercepted request when offline. Keep the same loopback allowlist,
+  // no redirects, no service workers and no WebSockets on all three.
+  const context = await browser.newContext({ offline: target !== firefox, serviceWorkers: "block" });
   const errors: string[] = [];
   context.on("weberror", (e) => errors.push(e.error().message));
   await context.routeWebSocket("**/*", (socket) => {
@@ -432,13 +458,27 @@ try {
     await route.fulfill({ response });
     await response.dispose();
   });
-  const page = await context.newPage();
-  await page.goto(new URL("review/", base).href, { waitUntil: "networkidle" });
-  await review(page);
+  if (!pixels) {
+    const page = await context.newPage();
+    await page.goto(new URL("review/", base).href, { waitUntil: "networkidle" });
+    await review(page);
+  }
   // The desk deliberately protects unconfirmed downloads on navigation.
-  await publicInputs(await context.newPage());
+  const inputs = await publicInputs(await context.newPage());
   await context.unrouteAll({ behavior: "wait" });
   assert.deepEqual(errors, []);
+  if (inputs) {
+    console.log(
+      JSON.stringify({
+        engine: target.name(),
+        version: browser.version(),
+        pdfSha256: records.molvan.sha256,
+        november: inputs[0],
+        january: inputs[1],
+        matches: inputs[0] === november.observations[0].rgbSha256,
+      }),
+    );
+  }
 } finally {
   await browser.close();
 }
