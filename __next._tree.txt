@@ -1,5 +1,5 @@
-:HL["/clause-six/_next/static/css/7a7e3f2c954ac80f.css","style"]
-:HL["/clause-six/_next/static/css/a657ad98aef0dab6.css","style"]
+:HL["/clause-six/_next/static/css/1fdc7a33b8235094.css","style"]
+:HL["/clause-six/_next/static/css/4ace19e9b1d22aa9.css","style"]
 :HL["/clause-six/works.svg","image",{"fetchPriority":"high"}]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"ccBHWdbg3Cg0nkh5FC-xh","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"mDx__xjWazW-rTSqZ0SmY","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

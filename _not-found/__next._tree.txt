@@ -1,4 +1,4 @@
-:HL["/clause-six/_next/static/css/7a7e3f2c954ac80f.css","style"]
+:HL["/clause-six/_next/static/css/1fdc7a33b8235094.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"ccBHWdbg3Cg0nkh5FC-xh","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"mDx__xjWazW-rTSqZ0SmY","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
