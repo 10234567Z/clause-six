@@ -27,9 +27,11 @@ Use **New review → Choose file**. Select a region with its heading in a local 
 
 The [browser worker](reader/README-browser.md) runs on CPU with WebAssembly SIMD over HTTPS or localhost. Select the pinned tokenizer and three shards locally or download 4.56 GB from Hugging Face. Allow at least 5 GB of browser storage for the download.
 
+On **Linux**, [set up the native reader](reader/README-native.md#read-one-tender-field) once, then run `node scripts/read-field.ts gross "$crop"` on a local image of a completed-work value in rupees. This prints one JSON object with the decision, both readings, token scores and image hashes. Use `node scripts/read-field.ts --help` for other fields and units. No benchmark download is needed.
+
 Two prompts read the same 378 × 378 RGB selection. Both answers must parse completely and agree after normalization. Full dates and tender terms also require a minimum gap of 2 between the top two token logits. This threshold is uncalibrated. Both readings can repeat an error. **Check the row, digits and units before choosing Use.** Separate [calculation code](src/domain/) tests the supplied alternatives.
 
-Documents and inference stay in the browser. Downloads contact external hosts. Use only permitted records. **Save report** before leaving the tab; the JSON includes all tender and work entries, filenames, linked transcriptions and unused readings. Keep it private.
+Both readers process documents locally. Downloads contact external hosts. Use only permitted records. **Save report** before leaving the desk; the JSON includes all tender and work entries, filenames, linked transcriptions and unused readings. Keep it private.
 
 Choose **Check saved report** in the desk to open the read-only checker in another tab. Select the original JSON download to recalculate the decision and inspect its sources. You can also choose the original files to compare SHA-256 hashes locally. For a [fully offline check](docs/review.md#replay-a-saved-report-offline), run `node scripts/check-report.ts REPORT.json` from a matching checkout. The report is unsigned. Verify the selected fields and reviewer assumptions against the records.
 

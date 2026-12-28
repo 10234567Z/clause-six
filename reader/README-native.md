@@ -7,17 +7,63 @@ temporary builds and, for evaluation, in the cache for datasets and runs.
 `--check` verifies host prerequisites without a download. It does not measure
 free disk space or RAM. The pinned Zig wheel supplies the compiler and C headers.
 
+## Read one tender field
+
+For the [single-field command](../scripts/read-field.ts), use Node.js ≥24.14.0.
+No npm install, benchmark dataset or browser is needed. Run once with network
+access to install the native runtime and verify the checkpoint:
+
 ```sh
 sh reader/native/setup.sh --check &&
 sh reader/native/setup.sh &&
-python3 -B reader/native/fetch.py &&
-sh reader/native/run.sh <<'EOF'
-{"id":"q1","image":"/absolute/path.png","prompt":"What is the event code? Answer with the value only.","max_tokens":8}
-EOF
+python3 -B reader/native/fetch.py
 ```
 
-Replace the path with an actual local image. Keep the `&&` operators: a
-failed setup or model verification must stop the launch. `setup.sh` installs hash-pinned
+Set `crop` to the path of a local image showing one completed work's gross
+value **in rupees** with the heading and units. Use a permitted, non-sensitive
+record. Never use real Aadhaar, PAN, bank or medical records. Use a regular
+file (no final symlink), an opaque still PNG, JPEG or WebP up to 32 MiB and
+20 million pixels. Export PNGs at 8 bits per channel or less to avoid
+clipping 16-bit grayscale or losing alpha data. Crop first: the reader
+resizes the entire image to one 378 × 378 view. For selecting regions in
+a PDF, use the [desk](../docs/review.md).
+
+```sh
+node scripts/read-field.ts --help
+node scripts/read-field.ts gross "$crop"
+```
+
+The second command runs offline and rechecks the cached model before reading.
+Use `millions` for a printed amount in ₹ million, `year` for a calendar year,
+`completion` for a full completion date and `one`, `two` or `three` for the
+minimum **per work** in the corresponding tender clause. `deadline` asks for
+the last day to submit; `submissionEnd` asks for the date after “to” in a range.
+
+**Output:** one JSON object on stdout, diagnostics on stderr. The two readings
+use the desk's [field questions](../src/desk/draft.ts) and [routing rules](../src/reading/protocol.ts).
+These are examples of the verdict fields from archived readings:
+
+| `field`    | `status`  | `reason`     | `answer` | `deskValue` | Source                                                                |
+| ---------- | --------- | ------------ | -------- | ----------- | --------------------------------------------------------------------- |
+| `millions` | `accept`  | `agree`      | `"3.98"` | `"3980000"` | [Filing](../evidence/records/predictions.jsonl#L1)                    |
+| `three`    | `review`  | `disagree`   | `null`   | `null`      | [January minimum](../evidence/records/predictions.jsonl#L12)          |
+| `gross`    | `abstain` | `unreadable` | `null`   | `null`      | [Erased stress-test amount](../evidence/stress/predictions.jsonl#L20) |
+
+`values` lists parsed alternatives. Check the original even on `accept`.
+`deskValue` converts accepted amounts to whole rupees. The CLI makes no
+comparison to registered PDF references, applies no values and issues no
+tender decision. The [desk](../docs/review.md) handles those steps.
+`imageSha256` covers the supplied file, `rgbSha256` the exact resized RGB
+bytes and `promptHash` the JSON-encoded prompt pair in `queries`.
+`reads` includes raw text, content-token gaps and log probabilities,
+truncation, prefix reuse and per-read seconds excluding setup. Keep the
+output private. An error exits nonzero with no verdict; a model abstention
+exits successfully. Do not expose local file paths through a public service.
+
+## Installation details
+
+Keep the `&&` operators: a failed setup or model verification must stop
+the launch. `setup.sh` installs hash-pinned
 wheels and builds the AVX2 helper in `~/.cache/clause-six/reader` without
 system installs. To override this path for setup and runtime, set `PATRAM_DEPS`
 to a single absolute private path without a colon, outside the checkout.
@@ -35,6 +81,17 @@ Inference needs neither credentials nor network access. Use only trusted
 model and dependency directories; run verification before launch.
 
 ## Protocol
+
+For your own prompts, replace the path below with a local image and use the
+raw worker after setup. This interface returns individual readings without
+the two-prompt field decision.
+
+```sh
+python3 -B reader/native/fetch.py --offline &&
+sh reader/native/run.sh <<'EOF'
+{"id":"q1","image":"/absolute/path.png","prompt":"What is the event code? Answer with the value only.","max_tokens":8}
+EOF
+```
 
 Keep one process open. Send one UTF-8 JSON object per line on stdin. Each
 request returns one flushed JSON line on stdout, in order: `id`, `text`,
@@ -120,11 +177,13 @@ Test the smoke checker without a model or installed packages:
 python3 -Bs reader/native/test_smoke.py
 ```
 
-After setup, test the startup record and its missing-metadata fallback
+After setup, test the startup record, field inputs and response checks
 without loading the checkpoint:
 
 ```sh
 PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}" python3 -Bs reader/native/test_environment.py
+PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}" python3 -Bs reader/native/test_field.py
+node --test tests/reading/field.test.ts
 ```
 
 With DejaVu Sans Bold installed at the Ubuntu default path:

@@ -19,6 +19,45 @@ export type RecordRow = {
   promptHash: string;
   reads: [Response, Response];
 };
+type NativeReply = {
+  id: string;
+  error?: string;
+  text: string;
+  tokens: number;
+  seconds: number;
+  min_margin: number | null;
+  prefix_cached: boolean;
+  token_margins: number[];
+  token_logprobs: number[];
+};
+
+/** The benchmark and the single-field CLI use the same native wire format. */
+export function nativeReading(r: NativeReply, id: string, limit: number, label: string): Response {
+  if (r.error || r.id !== id) throw Error(`${label}: ${r.error ?? "unexpected response"}`);
+  if (
+    typeof r.text !== "string" ||
+    !Number.isInteger(r.tokens) ||
+    r.tokens < 0 ||
+    r.tokens > limit ||
+    !Array.isArray(r.token_margins) ||
+    !Array.isArray(r.token_logprobs) ||
+    r.token_margins.length !== r.tokens ||
+    r.token_logprobs.length !== r.tokens ||
+    r.min_margin !== (r.tokens === 0 ? null : Math.min(...r.token_margins))
+  )
+    throw Error(`Invalid token trace for ${label}`);
+  return {
+    text: r.text,
+    tokens: r.tokens,
+    seconds: r.seconds,
+    margin: r.min_margin,
+    truncated: r.tokens === limit,
+    prefixCached: r.prefix_cached,
+    margins: r.token_margins,
+    logprobs: r.token_logprobs,
+  };
+}
+
 export { sha };
 export function lines<T>(text: string): T[] {
   return text
@@ -90,27 +129,7 @@ export async function infer(root: string, inputs: Prepared[], output: string) {
         );
         const line = await next.next();
         if (line.done) throw Error(`Reader stopped at ${item.id}, view ${view + 1}`);
-        const r = JSON.parse(line.value);
-        if (r.error || r.id !== id) throw Error(`${item.id}: ${r.error ?? "unexpected response"}`);
-        if (
-          typeof r.text !== "string" ||
-          !Number.isInteger(r.tokens) ||
-          r.tokens > q.max_tokens ||
-          r.token_margins?.length !== r.tokens ||
-          r.token_logprobs?.length !== r.tokens ||
-          r.min_margin !== (r.tokens === 0 ? null : Math.min(...r.token_margins))
-        )
-          throw Error(`Invalid token trace for ${item.id}`);
-        results.push({
-          text: r.text,
-          tokens: r.tokens,
-          seconds: r.seconds,
-          margin: r.min_margin,
-          truncated: r.tokens === q.max_tokens,
-          prefixCached: r.prefix_cached,
-          margins: r.token_margins,
-          logprobs: r.token_logprobs,
-        });
+        results.push(nativeReading(JSON.parse(line.value), id, q.max_tokens, item.id));
       }
       const row: RecordRow = {
         id: item.id,
