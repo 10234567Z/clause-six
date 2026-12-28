@@ -13,10 +13,12 @@ async function checkPage(page: Page) {
   ).toEqual([]);
 }
 
-for (const route of ["./", "case/", "review/", "evaluation/"]) {
+for (const route of ["./", "case/", "review/", "report/", "evaluation/"]) {
   test(`WCAG A/AA checks: ${route}`, async ({ page }) => {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    if (route === "review/") await expect(page.locator("#notice")).toBeEnabled();
+    if (route === "report/") await expect(page.locator("#saved-report")).toBeEnabled();
     await page.evaluate(() => document.fonts.ready);
     await checkPage(page);
   });

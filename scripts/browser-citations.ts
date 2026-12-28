@@ -48,13 +48,41 @@ const values = {
   rate: "7",
 };
 
-async function report(page: Page): Promise<Report> {
+async function report(page: Page, checkFiles = false): Promise<Report> {
   const [file] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Save report" }).click(),
   ]);
   try {
-    return replayReport(readFileSync(await file.path(), "utf8"));
+    const path = await file.path();
+    const data = replayReport(readFileSync(path, "utf8"));
+    if (checkFiles) {
+      const checker = await page.context().newPage();
+      try {
+        await checker.goto(new URL("report/", base).href, { waitUntil: "networkidle" });
+        await checker.locator("#saved-report").setInputFiles(path);
+        await expect(checker.getByText("Report is consistent")).toBeVisible();
+        await expect(checker.locator("#result")).toHaveAttribute("data-status", "accept");
+        await expect(checker.locator('[id^="observation-"]')).toHaveCount(14);
+        await expect(checker.getByLabel("Recorded field").locator("option")).toHaveCount(8);
+        // This download includes the November links replaced by the January terms.
+        const input = checker.locator("#report-originals");
+        await input.setInputFiles(pdf("november"));
+        await expect(checker.getByText("1 of 3 originals matched")).toBeVisible();
+        await input.setInputFiles(order.map(pdf));
+        await expect(checker.getByText("3 of 3 originals matched")).toBeVisible();
+        await expect(checker.getByRole("main").getByRole("alert")).toHaveCount(0);
+        await checker.getByRole("link", { name: "Checked · 1", exact: true }).click();
+        await expect(checker.locator("#observation-1")).toHaveJSProperty("open", true);
+        await expect(checker.locator("#observation-1")).toContainText("₹39,80,000");
+        await checker.getByRole("button", { name: "Clear report" }).click();
+        await expect(checker.locator("#result")).toHaveCount(0);
+        console.log("Replayed the saved report and matched all three issuer originals locally.");
+      } finally {
+        await checker.close();
+      }
+    }
+    return data;
   } finally {
     await file.delete();
   }
@@ -192,7 +220,7 @@ async function review(page: Page) {
         }
       }
     }
-    const data = await report(page);
+    const data = await report(page, record === "january");
     assert.equal(data.observations.length, expected.length);
     assert.deepEqual(Object.keys(data.published).sort(), [...new Set(["molvan", record])].sort());
     assert.equal(data.published.molvan.url, records.molvan.url);
@@ -259,7 +287,7 @@ try {
     if (
       !url.href.startsWith(base.href) ||
       req.method() !== "GET" ||
-      !/^(review\/|cpu\/read\.js|(?:mark|works)\.svg|_next\/static\/[\w./-]+\.(?:js|css|woff2?)|pdf\/[\w./-]+|(?:(?:review|demo|case|evaluation)\/)?(?:index|__next[\w.-]*)\.txt)$/.test(
+      !/^(?:review\/|report\/|cpu\/read\.js|(?:mark|works)\.svg|_next\/static\/[\w./-]+\.(?:js|css|woff2?)|pdf\/[\w./-]+|(?:(?:review|report|demo|case|evaluation)\/)?(?:index|__next[\w.-]*)\.txt)$/.test(
         path,
       )
     ) {

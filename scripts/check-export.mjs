@@ -25,6 +25,7 @@ const required = new Set([
   "index.html",
   "case/index.html",
   "review/index.html",
+  "report/index.html",
   "evaluation/index.html",
   "mark.svg",
   "works.svg",
@@ -50,7 +51,7 @@ for (const dir of ["cmaps", "standard_fonts", "wasm", "iccs"]) {
 }
 
 const nextPage =
-  /^(?:(?:case|review|evaluation|demo|404|_not-found)\/)?(?:index\.html|index\.txt|__next\.[\w.-]+\.txt)$|^404\.html$/;
+  /^(?:(?:case|review|report|evaluation|demo|404|_not-found)\/)?(?:index\.html|index\.txt|__next\.[\w.-]+\.txt)$|^404\.html$/;
 const bundle = /^_next\/static\/[\w./-]+\.(?:js|css|woff2)$/;
 const sensitive =
   /(?:^|[./_-])(?:private|credentials?|secrets?|records|tokenizer|safetensors|gguf|onnx|pdf)(?:[./_-]|$)/i;

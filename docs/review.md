@@ -81,6 +81,17 @@ Reports include filenames, transcriptions and unused completed readings. They ex
 
 Documents and inference stay in the browser. Downloads contact external hosts. Cached weights alone cannot guarantee offline use: the site must still supply page, PDF and reader assets. For an isolated check, the [browser desk script](../scripts/browser-desk.ts) allows only specified static assets from a trusted export. Its `--crop-only` mode checks the Molvan selection without running Patram.
 
+### Check a saved report in the browser
+
+1. Choose **Check saved report** at the top of the desk. A separate tab opens. Keep the editable review open if you still need it.
+2. Use **Choose report** to select the original JSON download. A consistent report reproduces the amount decision, including a review or abstention. Open the calculations to see the examples. Under **Inputs and sources**, follow a numbered link to inspect the selection and its history. The log shows the work number at the time of export, the label when linked and whether the link was replaced or the work removed. **Recorded Patram readings** are the earlier Linux runs on public documents.
+3. Under **Original files**, optionally use **Choose originals** to match one or more local documents. The checker compares file contents by SHA-256, including files behind replaced selections. Renamed copies count once. Matches accumulate for the open report, so an unrelated file can trigger a warning without removing earlier matches.
+4. Use **Clear report** to remove the result and matches from this tab. This does not delete your downloads. The checker cannot edit a review or restore it to the desk.
+
+The checker needs the site to load. It reads selected files locally, never opens a path or URL from a report and does not need model weights. The original `clause-six/1` JSON must be at most 32 MiB and each original at most 128 MiB. Both checkers compare the rebuilt JSON byte for byte, including whitespace and line endings. Use the same code and archived case evidence as the desk that made the download.
+
+**A pass establishes internal consistency only.** The report is unsigned. Someone could change inputs and regenerate a consistent report. A file match confirms bytes only. Verify the selected pixels, the transcription, the origin of any model response and the reviewer’s judgment separately.
+
 ### Replay a saved report offline
 
 From a matching checkout of Clause Six with Node.js ≥24.14.0, give the [checker](../scripts/check-report.ts) the **original JSON download**. No package installation, model or network connection is needed.
@@ -90,8 +101,4 @@ node scripts/check-report.ts REPORT.json
 node scripts/check-report.ts REPORT.json ORIGINAL.pdf SECOND-ORIGINAL.png
 ```
 
-Use your own local paths. The second form optionally compares each supplied file’s SHA-256 with the references and observation log, including replaced selections. Supply any subset, once per distinct file. A changed, repeated or unreferenced file fails the check. The output gives the amount result and counts of matched and unchecked originals. Paths from the report are never opened.
-
-The checker validates field links and units, rechecks the recorded and live reading rules, and recomputes the source confirmations required, amount decision, examples and rounding sensitivity. It compares the rebuilt JSON byte for byte with the download. Use the code and archived case evidence from the same version; reformatting, changing line endings or using an older report format can cause a mismatch. Limits: 32 MiB per `clause-six/1` report, 128 MiB per original.
-
-**A pass establishes internal consistency only.** The report is unsigned. Someone could change inputs and regenerate a consistent report. Matching a file hash does not check the selected pixels, the transcription, the origin of a model response or the reviewer’s judgment. Verify those against the actual records.
+Use your own local paths. The same [replay code](../src/desk/replay.ts) validates field links and units, rechecks the recorded and live reading rules, and recomputes the source confirmations required, amount decision, examples and rounding sensitivity. The second command also checks file hashes. Supply any subset, once per distinct file. The command line rejects changed, repeated or unreferenced files. The output gives the amount result and counts of matched and unchecked originals. The same size limits and unsigned-report limitations apply.

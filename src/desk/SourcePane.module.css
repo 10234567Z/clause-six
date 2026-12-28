@@ -210,4 +210,21 @@
     border: 0;
     padding: 0;
   }
+  .log > details {
+    break-inside: avoid;
+    padding-block: 8px;
+    font-size: 10pt;
+  }
+  .log > details::details-content {
+    content-visibility: visible;
+  }
+  .log > details > summary {
+    list-style: none;
+  }
+  .log > details > p {
+    margin-top: 4px;
+  }
+  .log details details {
+    display: none;
+  }
 }

@@ -26,7 +26,7 @@ import {
   type Work,
 } from "./draft";
 import { usePatram } from "./usePatram";
-import type { Observation } from "./evidence";
+import type { Application, Observation } from "./evidence";
 import s from "./SourcePane.module.css";
 
 const workFields: Field[] = ["gross", "completion", "year", "millions"];
@@ -379,7 +379,26 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
   );
 }
 
-export function SourceLog({ rows }: { rows: Observation[] }) {
+function applicationStatus(draft: Draft, row: Observation, usage: Application) {
+  const { target, workKey } = usage;
+  const index = draft.works.findIndex((w) => w.key === workKey);
+  if (isWork(target) && index < 0) return "Work removed";
+  const { origin } = isWork(target) ? draft.works[index][target] : draft.rules[target];
+  const active =
+    usage === row.applications?.at(-1) && origin && "ref" in origin && origin.ref === row.id;
+  const subject = isWork(target) ? `Work ${index + 1}` : "Tender";
+  return `${subject} · ${active ? "Current link" : "Link replaced"}`;
+}
+
+export function SourceLog({
+  rows,
+  draft,
+  saved = false,
+}: {
+  rows: Observation[];
+  draft: Draft;
+  saved?: boolean;
+}) {
   if (!rows.length) return null;
   return (
     <section className={s.log} aria-labelledby="log-heading">
@@ -387,8 +406,10 @@ export function SourceLog({ rows }: { rows: Observation[] }) {
         Source log <span>{rows.length}</span>
       </h2>
       <p>
-        Includes unused readings. Each linked field shows its source number. Changing a value by hand
-        replaces that link.
+        Includes unused readings. Each linked field shows its source number.{" "}
+        {saved
+          ? "Earlier applications stay in the log even when a field was replaced."
+          : "Changing a value by hand replaces that link."}
       </p>
       {[...rows].reverse().map((r) => {
         const { title, task, question } = questions[r.field];
@@ -414,9 +435,16 @@ export function SourceLog({ rows }: { rows: Observation[] }) {
             <p>
               File SHA-256 · <code>{source.sha256}</code>
             </p>
+            {!r.applications?.length && <p>No field used this reading.</p>}
             {r.applications?.map((a, i) => (
               <p key={i}>
-                <bdi>{a.label}</bdi> ·{" "}
+                <strong>{applicationStatus(draft, r, a)}</strong>
+                {a.workKey !== null && a.label && (
+                  <>
+                    {" · "}Label when linked: <bdi>{a.label}</bdi>
+                  </>
+                )}
+                <br />
                 {a.value === null ? (
                   "Marked unreadable"
                 ) : (
@@ -432,7 +460,7 @@ export function SourceLog({ rows }: { rows: Observation[] }) {
                     {display(r.field, a.value)}
                   </>
                 )}{" "}
-                · <time dateTime={a.timestamp}>{a.timestamp.slice(11, 19)} UTC</time>
+                · <time dateTime={a.timestamp}>{a.timestamp.slice(0, 19).replace("T", " ")} UTC</time>
               </p>
             ))}
             {r.run && (

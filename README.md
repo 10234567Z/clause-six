@@ -28,7 +28,7 @@ Two prompts read the same 378 × 378 RGB selection. Both answers must parse comp
 
 Documents and inference stay in the browser. Downloads contact external hosts. Use only permitted records. **Save report** before leaving the tab; the JSON includes filenames, transcriptions and unused readings. Keep it private.
 
-To [check a download offline](docs/review.md#replay-a-saved-report-offline), run `node scripts/check-report.ts REPORT.json` from a matching checkout. Append original file paths to compare SHA-256 hashes. Replay checks the calculations and source links; the report is unsigned and still requires verification against the records.
+Choose **Check saved report** in the desk to open the read-only checker in another tab. Select the original JSON download to recalculate the decision and inspect its sources. You can also choose the original files to compare SHA-256 hashes locally. For a [fully offline check](docs/review.md#replay-a-saved-report-offline), run `node scripts/check-report.ts REPORT.json` from a matching checkout. The report is unsigned. Verify the selected fields and reviewer assumptions against the records.
 
 ## What the runs show
 

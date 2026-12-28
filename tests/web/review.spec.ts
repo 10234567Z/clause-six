@@ -228,6 +228,9 @@ test("replace a bad file, crop by keyboard and export manual evidence without pi
   await page.getByRole("link", { name: "Checked · 1" }).click();
   await expect(page.getByText(sha256)).toBeVisible();
   await expect(page.getByText("1,23,450", { exact: true })).toBeVisible();
+  const uses = page.locator("#observation-1 p").filter({ hasText: /Transcribed/ });
+  await expect(uses.nth(0)).toContainText("Work 1 · Link replaced");
+  await expect(uses.nth(1)).toContainText("Work 1 · Current link");
   const report = await saveReport(page);
   expect(report.observations).toEqual([
     {

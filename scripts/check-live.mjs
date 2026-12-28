@@ -6,7 +6,7 @@ import { extname, join } from "node:path";
 
 const out = join(import.meta.dirname, "../out");
 const pages = new URL("https://10234567z.github.io/clause-six/");
-const routes = ["", "case/", "review/", "evaluation/"];
+const routes = ["", "case/", "review/", "report/", "evaluation/"];
 const hasFilm = existsSync(join(out, "demo/index.html"));
 if (hasFilm) routes.push("demo/");
 const film = "film/clause-six.mp4";
@@ -77,7 +77,7 @@ function manifest() {
   const chunk = /^_next\/static\/(?:[\w-]+\/)*[\w.-]+\.(?:js|css|woff2)$/;
   const resource =
     /^pdf\/(?:cmaps|iccs|standard_fonts|wasm)\/(?:LICENSE(?:_\w+)?|[\w.-]+\.(?:bcmap|icc|pfb|ttf|wasm|js))$/;
-  const navigation = /^(?:(?:case|review|evaluation|demo)\/)?(?:index|__next\.[\w.-]+)\.txt$/;
+  const navigation = /^(?:(?:case|review|report|evaluation|demo)\/)?(?:index|__next\.[\w.-]+)\.txt$/;
   for (const file of readdirSync(out, { recursive: true })) {
     if (chunk.test(file) || resource.test(file) || navigation.test(file)) files.add(file);
   }

@@ -16,14 +16,15 @@ test("live release verification stays inside the local export", async (t) => {
   const files = new Map<string, string>();
   const html = `<a href="https://example.invalid/model">External</a>
     <a href="/clause-six/review/?file=january#content">Review</a>
-    <script src="/clause-six/_next/static/chunks/app.js?secret=hidden"></script>
+    <script src="/clause-six/_next/static/chunks/app.js?probe=hidden"></script>
     <link href="/clause-six/_next/static/css/app.css" rel="stylesheet">`;
-  for (const route of ["", "case/", "review/", "evaluation/", "demo/"]) {
+  for (const route of ["", "case/", "review/", "report/", "evaluation/", "demo/"]) {
     files.set(`${route}index.html`, html);
   }
   files.set("_next/static/chunks/app.js", "script");
   files.set("_next/static/chunks/deferred.js", "lazy");
   files.set("review/__next.review.__PAGE__.txt", "navigation");
+  files.set("report/__next.report.__PAGE__.txt", "navigation");
   files.set("_next/static/css/app.css", "a{src:url(../media/font.woff2)}");
   files.set("_next/static/media/font.woff2", "font");
   const film = "film/clause-six.mp4";

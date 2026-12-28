@@ -1,0 +1,258 @@
+.page {
+  --width: 1080px;
+  padding-block: clamp(38px, 4.6vw, 72px) clamp(56px, 6vw, 92px);
+  overflow-wrap: anywhere;
+}
+.page h1 {
+  margin: 18px 0 12px;
+  font-size: clamp(42px, 4.6vw, 68px);
+}
+.open {
+  margin-top: 25px;
+}
+.actions,
+.privacy,
+.success {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+.actions {
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+.actions strong {
+  color: var(--green);
+}
+.actions button {
+  min-height: 40px;
+}
+.choose {
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+.choose:focus-within {
+  outline: 3px solid #137aab;
+  outline-offset: 4px;
+}
+.choose input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.choose input::file-selector-button {
+  cursor: pointer;
+}
+.choose:has(input:disabled) {
+  opacity: 0.65;
+}
+.privacy {
+  margin-top: 15px;
+  font-size: 0.9rem;
+}
+.open > [role="status"] {
+  margin-top: 14px;
+}
+.page .error {
+  color: #882e12;
+  border-left: 3px solid var(--orange);
+  background: #fcebdd;
+  padding: 12px 16px;
+  font-weight: 600;
+  margin-top: 14px;
+}
+.guide,
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.guide {
+  margin-top: clamp(32px, 4vw, 55px);
+  gap: 28px 7%;
+  padding-top: clamp(30px, 3.2vw, 45px);
+  border-top: 1px solid var(--line);
+}
+.guide h2 {
+  font-size: clamp(1.8rem, 2.5vw, 2.24rem);
+}
+.guide p {
+  margin: 12px 0;
+  color: var(--muted);
+  max-width: 48ch;
+}
+.guide strong {
+  color: var(--ink);
+}
+.checked,
+.stack {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 100%;
+  gap: 22px;
+}
+.checked {
+  margin-top: 26px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.success {
+  align-items: flex-start;
+  gap: 13px;
+}
+.success strong,
+.success svg {
+  color: var(--green);
+  font-size: 1.09rem;
+  line-height: 1.3;
+}
+.success p {
+  margin-top: 4px;
+}
+.panel {
+  padding: clamp(20px, 2.3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  min-width: 0;
+}
+.panel h2 {
+  font: 710 1.33rem/1.2 var(--sans);
+  letter-spacing: -0.027em;
+}
+.panel h3 {
+  font-size: 1.06rem;
+  margin-top: 22px;
+}
+.panel p {
+  margin-top: 10px;
+  font-size: 0.93rem;
+  color: var(--muted);
+}
+.fields {
+  margin-top: 10px;
+}
+.fields > div,
+.files li {
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 15px;
+  padding: 11px 0;
+  font-size: 0.94rem;
+}
+.fields dt {
+  color: var(--muted);
+}
+.fields dd {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+  font-weight: 670;
+}
+.fields a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+}
+.files {
+  padding: 0;
+  margin-block: 18px;
+}
+.files li {
+  grid-template-columns: 1fr auto;
+}
+.files li span {
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+.files li [data-match="true"] {
+  color: var(--green);
+  font-weight: 700;
+}
+.files code {
+  font: 500 0.75rem/1.5 var(--mono);
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+@media (max-width: 840px) {
+  .columns,
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .privacy {
+    align-items: baseline;
+  }
+  .privacy svg {
+    align-self: flex-start;
+    margin-top: 3px;
+  }
+}
+@media (max-width: 460px) {
+  .fields > div,
+  .files li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .page {
+    padding-block: 0;
+  }
+  .checked {
+    margin-top: 8px;
+    padding-top: 10px;
+  }
+  .guide {
+    display: none;
+  }
+  .checked,
+  .columns,
+  .stack {
+    display: block;
+  }
+  .checked > *,
+  .columns > *,
+  .stack > * {
+    margin-bottom: 12px;
+  }
+  .panel {
+    padding: 12px 16px;
+    break-inside: avoid;
+  }
+  .panel > div {
+    break-inside: avoid;
+  }
+  .panel h3 {
+    margin-top: 10px;
+  }
+  .panel p,
+  .fields,
+  .files {
+    margin-block: 5px;
+    font-size: 10pt;
+  }
+  .fields a {
+    min-height: 0;
+  }
+  .fields > div,
+  .files li {
+    padding-block: 5px;
+    font-size: 10pt;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    break-inside: avoid;
+  }
+  .fields dd {
+    flex-flow: row wrap;
+    gap: 0 12px;
+  }
+  .files li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

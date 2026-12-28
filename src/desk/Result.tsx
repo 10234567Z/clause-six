@@ -76,7 +76,7 @@ function options({ field, outcomes }: Check) {
   };
   return outcomes.map((o) => ({ label: human(o), meets: o.meets }));
 }
-function Outcomes({ check }: { check: Check }) {
+function Outcomes({ check, saved }: { check: Check; saved: boolean }) {
   const rows = options(check);
   const next = check.followUp;
   const dependsOnRule = next?.field === "partialYears";
@@ -95,7 +95,9 @@ function Outcomes({ check }: { check: Check }) {
           ? "Checking this field settles the result."
           : dependsOnRule
             ? "Where the partial-year rule matters, prorating by day clears the minimum. Counting only full years falls short."
-            : "Some answers need another check. Update this field and the desk will recalculate."}
+            : saved
+              ? "Some answers need another check. Verify the supporting records before relying on this result."
+              : "Some answers need another check. Update this field and the desk will recalculate."}
       </p>
       <dl>
         {rows.map((r, i) => (
@@ -208,13 +210,16 @@ export function Result({
 }: {
   result: Decision;
   empty: boolean;
-  download: () => void;
+  download?: () => void;
   links: Links;
   precision: ReturnType<typeof precisionChecks>;
   partialYears: ReturnType<typeof partialYearRule>;
 }) {
   const review = result.status === "review";
   const valid = result.status !== "abstain";
+  const openAmounts =
+    valid &&
+    (review ? [result.pass, result.fail] : result.proof).some((w) => w.valuations.some((v) => v.band));
   const failed = result.status === "accept" && !result.meets;
   const title = empty
     ? "Start a value check"
@@ -274,7 +279,7 @@ export function Result({
             </p>
           )}
         </div>
-        {!empty && (
+        {!empty && download && (
           <div className={s.controls}>
             {review && (
               <button type="button" className="btn small" onClick={() => focus(result.check)}>
@@ -304,9 +309,9 @@ export function Result({
             target="_blank"
             rel="noreferrer"
           >
-            Explore ±₹5,000
-          </a>{" "}
-          as a sensitivity check.
+            See the separate ±₹5,000 example for the original BARC terms
+          </a>
+          .
         </p>
       ))}
       {valid && (
@@ -320,7 +325,14 @@ export function Result({
             </span>
           </summary>
           <div className={s.detailBody}>
-            {review && <Outcomes check={result.check} />}
+            {openAmounts && (
+              <p>
+                Each unreadable amount covers every positive whole-rupee value. We group values into
+                bands that give the same result and count combinations of bands, dates and other
+                choices.
+              </p>
+            )}
+            {review && <Outcomes check={result.check} saved={!download} />}
             {result.bounded && (
               <p>
                 The desk bounds every combination using the lowest and highest possible adjusted values

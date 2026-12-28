@@ -261,6 +261,34 @@
   }
 }
 @media print {
+  .overview,
+  .precision,
+  .detailBody {
+    padding: 10px 16px;
+  }
+  .details::details-content {
+    content-visibility: visible;
+  }
+  .proofs {
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .step,
+  .outcomes dl > div {
+    padding-block: 6px;
+    break-inside: avoid;
+  }
+  .proofHead,
+  .outcomes {
+    margin-bottom: 10px;
+  }
+  .detailBody > p,
+  .step p,
+  .step b,
+  .options {
+    font-size: 10pt;
+  }
   .signal,
   .controls,
   .details summary,
@@ -269,8 +297,10 @@
   }
   .outcomes dl {
     max-height: none;
+    overflow: visible;
   }
   .proof {
+    padding: 12px;
     break-inside: avoid;
   }
 }

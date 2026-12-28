@@ -75,7 +75,7 @@ function MatchSources({
     </div>
   );
 }
-function Origin({ cell }: { cell: Cell }) {
+export function Origin({ cell }: { cell: Cell }) {
   const origin = cell.origin;
   if (!origin) return null;
   if (origin.kind === "manual") return <span className={s.typed}>Entered by hand</span>;

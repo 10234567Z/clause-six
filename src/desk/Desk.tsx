@@ -22,7 +22,31 @@ function go() {
   result?.focus({ preventScroll: true });
 }
 export function Desk({ readings }: { readings: PublicReading[] }) {
-  const [draft, change] = useState<Draft>(() => openDraft());
+  // The static export cannot see the query string. An editable blank form
+  // could lose the first keystroke or selection when a preset loads.
+  const [initial, setInitial] = useState<Draft | null>(null);
+  useEffect(() => {
+    const file = new URLSearchParams(window.location.search).get("file");
+    setInitial(file === "november" || file === "january" ? openDraft(file, true) : openDraft());
+  }, []);
+  if (!initial)
+    return (
+      <div className={`wrap ${s.desk}`}>
+        <header className={s.head}>
+          <div>
+            <p className="kicker">Work experience &nbsp;/&nbsp; Amount test</p>
+            <h1>Review desk</h1>
+          </div>
+        </header>
+        <p role="status">Opening the review in this tab…</p>
+        <noscript>Enable JavaScript to open records and calculate the amount test locally.</noscript>
+      </div>
+    );
+  return <Review initial={initial} readings={readings} />;
+}
+
+function Review({ initial, readings }: { initial: Draft; readings: PublicReading[] }) {
+  const [draft, change] = useState(initial);
   const [session, newSession] = useState(0);
   const [rows, setRows] = useState<Observation[]>([]);
   const counter = useRef(0);
@@ -43,10 +67,6 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
   }, [draft, rows]);
   const checks = sourceChecks(draft, rows);
   const { comparisons, publicComparisons } = publicSources(draft, rows);
-  useEffect(() => {
-    const file = new URLSearchParams(window.location.search).get("file");
-    if (file === "november" || file === "january") change(openDraft(file, true));
-  }, []);
   useEffect(() => {
     if (!dirty && !busy && !pending) return;
     const unload = (e: BeforeUnloadEvent) => {
@@ -139,6 +159,9 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
           <h1>Review desk</h1>
         </div>
         <div className={s.actions}>
+          <Link href="/report/" className="textlink" target="_blank" rel="noreferrer" prefetch={false}>
+            Check saved report <ArrowUpRight size={16} />
+          </Link>
           <button type="button" className="btn alt small" onClick={() => dialog.current?.showModal()}>
             <BookOpen size={17} /> Open public file
           </button>
@@ -257,7 +280,7 @@ export function Desk({ readings }: { readings: PublicReading[] }) {
               return true;
             }}
           />
-          <SourceLog rows={rows} />
+          <SourceLog rows={rows} draft={draft} />
           <div className={s.explain}>
             <h2>What the status means</h2>
             <p>

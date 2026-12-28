@@ -10,10 +10,52 @@ import { replayReport } from "../../scripts/check-report.ts";
 import { sourceTraces } from "../../scripts/source-traces.ts";
 import { emptyWork, insert, manual, openDraft, sourceReference } from "../../src/desk/draft.ts";
 import { packet, type Observation } from "../../src/desk/evidence.ts";
+import { rebuildReport, reportLimit, ReportProblem } from "../../src/desk/replay.ts";
 
 const time = "2026-12-27T14:00:00.000Z";
 const text = (data: unknown) => JSON.stringify(data, null, 2) + "\n";
 const references = sourceTraces();
+
+test("shared replay rejects malformed or non-original text without echoing file contents", () => {
+  const original = text(packet(openDraft("november"), [], time, references));
+  for (const input of [
+    '{"private": "secret" invalid}',
+    original.replace("{", '{"format":"secret",'),
+    original.trimEnd(),
+    "\uFEFF" + original,
+    original.replace('"draft": {', '"draft": null, "secret": {'),
+  ]) {
+    assert.throws(
+      () => rebuildReport(input, references),
+      (err) => {
+        assert(err instanceof ReportProblem);
+        assert.doesNotMatch(err.message, /private|secret/i);
+        return true;
+      },
+    );
+  }
+  assert.throws(() => rebuildReport(original, []), /differs from replay/);
+  assert.equal(reportLimit, 32 * 1024 * 1024);
+  assert.throws(() => rebuildReport(" ".repeat(reportLimit + 1), references), /exceeds 32 MiB/);
+});
+
+test("presets allow reordered keys but reject substituted rules and stale approvals", () => {
+  const draft = openDraft("january");
+  const { text: value, origin } = draft.rules.one;
+  draft.rules.one = { origin, text: value };
+  const original = text(packet(draft, [], time, references));
+  assert.equal(text(rebuildReport(original, references).report), original);
+  draft.rules.one = manual(value);
+  assert.throws(
+    () => rebuildReport(text(packet(draft, [], time, references)), references),
+    /Invalid desk/,
+  );
+  const stale = { ...openDraft(), confirmedSources: ["expired"] };
+  assert.throws(
+    () => rebuildReport(text(packet(stale, [], time, references)), references),
+    /Invalid desk/,
+  );
+});
 
 test("offline replay recomputes decisions, reviewer assumptions, sensitivity and recorded readings", () => {
   for (const notice of ["custom", "november", "january"] as const) {
@@ -82,6 +124,7 @@ test("an incomplete review replays, but broken application history and invalid c
   const { row, d } = manualSelection();
   const report = packet(d, [row], time, references);
   assert.equal(replayReport(text(report)).result.status, "abstain");
+  assert.deepEqual(rebuildReport(text(report), references).rows, [row]);
   const [obs] = report.observations;
   for (const change of [
     { workKey: 2 },
@@ -173,6 +216,10 @@ test("replay checks the two archived Chromium readings, reused context and both 
     draft = insert(draft, target, 1, { text: value, origin: { kind: "patram", ref: i + 1 } }, label);
   }
   const report = packet(draft, rows, time, references);
+  const rebuilt = rebuildReport(text(report), references);
+  assert.deepEqual(rebuilt.rows, rows);
+  assert.deepEqual(rebuilt.report, replayReport(text(report)));
+  assert.equal(text(packet(rebuilt.report.draft, rebuilt.rows, time, references)), text(report));
   const { result } = replayReport(text(report));
   assert(result.status === "accept" && result.meets);
   for (const change of [{ kernel: "simd" }, { rgbSha256: "0".repeat(64) }, { seconds: 0 }]) {

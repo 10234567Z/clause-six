@@ -23,6 +23,11 @@
 .actions {
   gap: 11px;
 }
+.actions a {
+  font-size: 0.93rem;
+  min-height: 40px;
+  margin-right: 10px;
+}
 .dialog {
   background: var(--white);
   border-radius: 10px;
@@ -156,6 +161,12 @@
 @media (max-width: 510px) {
   .actions {
     gap: 9px;
+  }
+  .actions a {
+    order: 1;
+    margin: 0;
+    width: 100%;
+    justify-content: flex-start;
   }
   .actions button {
     flex-grow: 1;
