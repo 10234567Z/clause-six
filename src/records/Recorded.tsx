@@ -82,7 +82,7 @@ function Transcript({ row }: { row: PublicReading }) {
           </div>
         ))}
         <a
-          href={`${repository}/blob/main/evidence/records/predictions.jsonl`}
+          href={`${repository}/blob/main/evidence/records/predictions.jsonl#L${row.line}`}
           target="_blank"
           rel="noreferrer"
         >

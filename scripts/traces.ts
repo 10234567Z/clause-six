@@ -27,6 +27,20 @@ export function publishedRows(name: keyof typeof frozen, bytes?: Buffer) {
   return lines<RecordRow>(rows.toString("utf8"));
 }
 
+/** GitHub counts empty lines too. Keep their offsets when linking a result
+ * from a filtered set (one notice, one question type, or a pair of crops). */
+export function traceLocations(text: string) {
+  return text.split("\n").flatMap((line, i) => (line.trim() ? [i + 1] : []));
+}
+
+export function publishedLocations(name: keyof typeof frozen) {
+  const bytes = readFileSync(join("evidence", name, "predictions.jsonl"));
+  const rows = publishedRows(name, bytes);
+  const locations = traceLocations(bytes.toString("utf8"));
+  if (rows.length !== locations.length) throw Error(`Missing trace location: ${name}`);
+  return rows.map((row, i) => ({ ...row, line: locations[i] }));
+}
+
 export function bind(item: Item) {
   const { id, task, sha256, question } = item;
   return { id, task, sha256, promptHash: sha(JSON.stringify(prompts(task, question))) };

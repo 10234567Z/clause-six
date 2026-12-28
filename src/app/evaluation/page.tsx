@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, FileCode2 } from "lucide-react";
 import { replay } from "../../../scripts/analysis";
-import { inputsFor, publishedRows, subsets } from "../../../scripts/traces";
+import { inputsFor, publishedLocations, subsets } from "../../../scripts/traces";
 import { sha } from "../../../scripts/infer";
 import { repository } from "@/site";
 import { StressExample } from "./StressExample";
@@ -16,12 +16,13 @@ export const metadata = { title: "Evaluation and failures" };
 
 function FirstFailure({ set, replication }: { set: FieldSet; replication: FieldSet }) {
   const manifest = inputsFor("evaluation", "stress");
+  const archive = publishedLocations("stress");
   const samples = ["work-02-stress", "work-02-clean"].map((id) => {
     const line = manifest.findIndex((item) => item.id === id);
     const example = set.examples[line];
     if (example?.id !== id || sha(readFileSync(`public/stress/${id}.png`)) !== manifest[line].sha256)
       throw Error(`Stress image does not match the frozen record: ${id}`);
-    return { example, line: line + 1 };
+    return { example, line: archive[line].line };
   });
   const [direct, agree, , fixed] = set.scores;
   const followUp = replication.scores[1];
@@ -114,12 +115,12 @@ export default function EvaluationPage() {
     const values = tables[id];
     if (!values) return [];
     const { title, description, study } = catalog[id];
-    const rows = publishedRows(study);
+    const rows = publishedLocations(study);
     const anchors = values.examples.map(({ id: key }) => {
       const first = rows.findIndex((r) => r.id === (id === "dateAcross" ? `${key}-context` : key));
       if (first < 0 || (id === "dateAcross" && rows[first + 1]?.id !== `${key}-detail`))
         throw Error(`Could not locate raw answers for ${key}`);
-      return `#L${first + 1}${id === "dateAcross" ? `-L${first + 2}` : ""}`;
+      return `#L${rows[first].line}${id === "dateAcross" ? `-L${rows[first + 1].line}` : ""}`;
     });
     return [{ id, title, description, anchors, ...values }];
   });

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { replay, type TableId } from "../analysis.ts";
-import { subsets } from "../traces.ts";
+import { publishedLocations, subsets, type Subset } from "../traces.ts";
 import { sourceTraces } from "../source-traces.ts";
 import { browserReports } from "../browser-reports.ts";
 import { dateGap } from "../../src/records/case.ts";
@@ -56,6 +56,11 @@ const escape = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const link = (url: string, text: string) => `<a href="${url}">${text}</a>`;
 const ref = (path: string, text: string) => link(`${repository}/blob/main/${path}`, text);
+function response(scope: Subset, id: string) {
+  const row = publishedLocations(scope).find((r) => r.id === id);
+  if (!row) throw Error(`Missing response: ${id}`);
+  return ref(`evidence/${scope}/predictions.jsonl#L${row.line}`, id);
+}
 const data = (path: string, mime: string) =>
   `data:${mime};base64,${readFileSync(path).toString("base64")}`;
 const font = (name: string, style = "normal") =>
@@ -93,7 +98,7 @@ function failure() {
   if (!example) return "";
   if (example.reason !== "disagree" || example.values.includes(example.expected))
     throw Error("Revisit the stress example");
-  return `<p class="note failure"><b>Why check the original?</b> On synthetic ${ref("evidence/stress/predictions.jsonl#L8", "work-02-stress")},
+  return `<p class="note failure"><b>Why check the original?</b> On synthetic ${response("stress", example.id)},
     Patram returned ${example.raw.map(escape).join(" and ")}. The reference is ${escape(example.expected)}.
     Neither reading is right. An unresolved amount stays open to any positive whole-rupee value.</p>`;
 }
@@ -112,7 +117,7 @@ function agreementError() {
     example.reason !== "weak"
   )
     throw Error("Revisit the TableVQA agreement error");
-  return `On ${ref("evidence/public/predictions.jsonl#L66", id)}, both prompts gave 14 for 16. Gap ${minMargin} sent it to review.`;
+  return `On ${response("public", id)}, both prompts gave 14 for 16. Gap ${minMargin} sent it to review.`;
 }
 
 function holdout() {
@@ -206,7 +211,7 @@ Two greedy prompts share only the image context. Accept matching complete answer
 Rendering and arithmetic can change answers. A person chooses what to apply. Exact calculations flag inputs that can reverse the outcome.</p></div></div>
 ${failure()}
 </main>
-${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sources.november.url + "#page=2", "Nov. deadline"), link(sources.november.url + "#page=3", "Terms"), link(sources.january.url + "#page=2", "Jan. deadline"), link(sources.january.url + "#page=3", "Terms"), ref("evidence/records/predictions.jsonl#L12", "Trace"), ref("docs/model.md", "Model"), link(site + "/case/", "Try the case")])}
+${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sources.november.url + "#page=2", "Nov. deadline"), link(sources.november.url + "#page=3", "Terms"), link(sources.january.url + "#page=2", "Jan. deadline"), link(sources.january.url + "#page=3", "Terms"), ref(`evidence/records/predictions.jsonl#L${lost.line}`, "Trace"), ref("docs/model.md", "Model"), link(site + "/case/", "Try the case")])}
 </article>
 <article class="results">${header}<main>
 <h1>What gets through <em>unchecked?</em></h1>

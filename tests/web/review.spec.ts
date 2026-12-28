@@ -30,14 +30,23 @@ test("inspect the real disagreement and keep checked figures distinct from recor
   await expect(record.getByText("24,00,000/-", { exact: true })).toBeVisible();
   await record.getByText("Prompts, timing and source area").click();
   await expect(record).toContainText("For 3 (Three) similar works");
+  const raw = record.getByRole("link", { name: "First responses" });
+  await expect(raw).toHaveAttribute("href", /records\/predictions\.jsonl#L12$/);
   await record.getByRole("button", { name: "Molvan filing" }).click();
   await expect(active).toHaveValue("molvan-value");
   await expect(record).toContainText("₹3.98 million");
   await active.selectOption("molvan-completion");
   await expect(record.getByText("2022", { exact: true })).toHaveCount(3);
+  await record.getByText("Prompts, timing and source area").click();
+  await expect(raw).toHaveAttribute("href", /records\/predictions\.jsonl#L2$/);
   await page.goto("review/?file=january");
   await page.getByText("Recorded Patram readings", { exact: true }).click();
   await expect(page.getByLabel("Recorded field")).toHaveValue("january-three");
+  await page.getByText("Prompts, timing and source area").click();
+  await expect(page.getByRole("link", { name: "First responses" })).toHaveAttribute(
+    "href",
+    /records\/predictions\.jsonl#L12$/,
+  );
   await expect(page.locator("#rule-three")).toHaveValue("2400000");
   const report = await saveReport(page);
   expect(report.recorded).toHaveLength(8);

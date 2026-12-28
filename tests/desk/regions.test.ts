@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import sources from "../../src/records/sources.json" with { type: "json" };
 import { fieldsFor, identify, recordIds, registeredArea } from "../../src/records/regions.ts";
 import { questions } from "../../src/desk/draft.ts";
@@ -22,12 +23,22 @@ test("the public trace keeps the lost zero and stays distinct from both current 
   assert.equal(linked.fieldSources["Work 1"].completionYearOnly, "2022");
   assert.equal(linked.draft.rules.three.text, "2400000");
   const threshold = linked.recorded.find((r) => r.id === "january-three")!;
+  assert.equal("line" in threshold, false, "GitHub anchors must not change saved report bytes");
   assert.equal(threshold.assessment.answer, null);
   assert.deepEqual(
     threshold.reads.map((r) => r.text),
     ["240000", "24,00,000/-"],
   );
   assert.equal(packet(openDraft(), [], t, rows).recorded.length, 0);
+});
+
+test("each recorded field links to the exact archived pair of first responses", () => {
+  const raw = readFileSync("evidence/records/predictions.jsonl", "utf8").split("\n");
+  for (const { line, id, reads } of sourceTraces()) {
+    const row = JSON.parse(raw[line - 1]);
+    assert.equal(row.id, id);
+    assert.deepEqual(row.reads, reads);
+  }
 });
 
 test("the checked fields match the frozen prompt and crop register", () => {

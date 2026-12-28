@@ -6,7 +6,7 @@ import { recordIds, fieldsFor, registeredArea } from "../src/records/regions.ts"
 import { printedMillions } from "../src/records/case.ts";
 import records from "../src/records/sources.json" with { type: "json" };
 import { lines, type RecordRow } from "./infer.ts";
-import { bind, inputsFor, publishedRows, trace } from "./traces.ts";
+import { bind, inputsFor, publishedLocations, trace, traceLocations } from "./traces.ts";
 
 /** For the independent public case only. A changed issuer crop or prompt
  * must fail the build, even if the two transcriptions would be identical. */
@@ -43,10 +43,7 @@ export function referenceFields() {
 }
 
 export function sourceTraces(dir = "evidence/records") {
-  const rows =
-    dir === "evidence/records"
-      ? publishedRows("records")
-      : lines<RecordRow>(readFileSync(join(dir, "predictions.jsonl"), "utf8"));
+  const rows = dir === "evidence/records" ? publishedLocations("records") : localReadings(dir);
   const fields = referenceFields();
   if (rows.length !== fields.length) throw Error("All fourteen first-response pairs are required");
   return rows.map((row, i) => {
@@ -57,7 +54,13 @@ export function sourceTraces(dir = "evidence/records") {
       assessment.answer === null
         ? null
         : deskValue(field.field, assessment.answer) === deskValue(field.field, field.checked);
-    return { ...field, sha256: row.sha256, reads: row.reads, assessment, matches };
+    return { ...field, line: row.line, sha256: row.sha256, reads: row.reads, assessment, matches };
   });
+}
+
+function localReadings(dir: string) {
+  const raw = readFileSync(join(dir, "predictions.jsonl"), "utf8");
+  const locations = traceLocations(raw);
+  return lines<RecordRow>(raw).map((row, i) => ({ ...row, line: locations[i] }));
 }
 export type PublicReading = ReturnType<typeof sourceTraces>[number];

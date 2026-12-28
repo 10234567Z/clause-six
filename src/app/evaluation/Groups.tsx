@@ -7,7 +7,7 @@ import { prettySeconds } from "@/ui/format";
 import type { analyze, Summary } from "../../../scripts/analysis";
 import type { RecordRow } from "../../../scripts/infer";
 import { grid, type metrics, type Rule } from "../../../scripts/scoring";
-import { publishedRows } from "../../../scripts/traces";
+import { publishedRows, traceLocations } from "../../../scripts/traces";
 import { dateLabels } from "../../../scripts/trials";
 import { percent, rule } from "./catalog";
 import s from "./evaluation.module.css";
@@ -80,8 +80,7 @@ export function pairedRows(
   archive: string,
 ) {
   const labels = dateLabels();
-  // JSONL parsing skips empty lines. GitHub anchors count every physical line.
-  const lines = archive.split("\n").flatMap((line, i) => (line.trim() ? [i + 1] : []));
+  const lines = traceLocations(archive);
   assert.equal(lines.length, labels.length);
   assert.deepEqual(
     rows.map((row) => row.id),
