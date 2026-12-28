@@ -5,12 +5,14 @@ localhost with dedicated workers and WebAssembly SIMD. Allow several minutes
 per crop. The reader allocates 816 MiB of WebAssembly memory; the browser,
 tokenizer and document need additional memory.
 
-A [measured run on one public crop](../evidence/browser/README.md)
-in Chromium 161 on an 8 GiB Ryzen 7 2700X machine took 655.5 seconds
-for the first field and 379.7 for the next on the same image. Both
-readings of each field matched the original. Reusing the image prefix
-skips the vision and image-context work. Each new question still
-processes both prompts and streams the decoder weights for each step.
+[Two runs on one public crop](../evidence/browser/README.md) in
+Chromium 161 on an 8 GiB Ryzen 7 2700X machine gave the same answers
+and token gaps. With a new download, the last hash progress update came
+at 526 seconds, then the first field took 415.6 seconds and the next 64.3.
+With selected files, that update came at 34 seconds and the reads took
+655.5 and 379.7 seconds. Other loads differed. Reusing the image skips the vision
+and image-context work. Each question still processes both prompts and
+streams decoder weights for each step.
 
 - **Download 4.56 GB** fetches the model from Hugging Face. Allow at least
   5 GB of free browser storage. This mode needs the origin private file
@@ -26,7 +28,9 @@ processes both prompts and streams the decoder weights for each step.
 
 **Cached** reflects file sizes. Each open checks all four SHA-256 hashes
 before **Ready**. On a mismatch, use **Remove cache** and download again,
-or select unmodified files. **Stop** and **Close reader** terminate the
+or select unmodified files. If storage is inaccessible, the desk reports
+that it could not check the cache. Removal checks for the directory again
+before confirming success. **Stop** and **Close reader** terminate the
 worker. Removing the browser cache leaves your own files alone. If the
 worker script fails to respond within 30 seconds, retry after checking
 the connection. The startup limit does not apply to model inference.
@@ -141,6 +145,14 @@ allowing another 4.56 GB transfer. This uses a fresh disk profile under
 `~/.cache`, checks the initial answers, reopens the cache in a new worker
 with external downloads blocked and checks removal. The script deletes the
 temporary profile on normal exit.
+
+To save progress and replies together, redirect both streams to a
+new private file:
+
+```sh
+log=$(mktemp "$cache/browser-download.XXXXXXXX")
+node scripts/browser-smoke.ts "$records" --download >"$log" 2>&1
+```
 
 The smoke test verifies the frozen records manifest and crop hashes, serves
 the bundle and one Molvan crop on loopback, then asks for the value and

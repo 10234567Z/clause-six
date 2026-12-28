@@ -1,5 +1,32 @@
 import { expect, test } from "@playwright/test";
 
+test("blocked storage stays distinct from an empty cache and permits selected files", async ({
+  page,
+}) => {
+  await page.route("**/cpu/read.js", async (route) => {
+    const response = await route.fetch();
+    const deny = `Object.defineProperty(navigator.storage, "getDirectory", {
+      value: async () => { throw new DOMException("Storage blocked", "NotAllowedError"); }
+    });\n`;
+    await route.fulfill({ response, body: deny + (await response.text()) });
+  });
+  await page.goto("review/");
+  const model = page.locator("#model");
+  await model.locator(":scope > button").click();
+  await expect(model).toContainText("Couldn’t check browser storage");
+  page.once("dialog", (dialog) => dialog.accept());
+  await model.getByRole("button", { name: "Remove cache" }).click();
+  await expect(model.getByRole("alert")).toContainText("Storage blocked");
+  await expect(model).toContainText("Couldn’t check browser storage");
+  await model.locator('input[type="file"]').setInputFiles({
+    name: "tokenizer.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(model.getByRole("alert")).toContainText("Missing or incomplete: tokenizer.json");
+  await expect(model.getByRole("button", { name: "Select local files" })).toBeEnabled();
+});
+
 test("an unresponsive reader script times out once and can be retried", async ({ page }) => {
   await page.clock.install();
   let attempts = 0;

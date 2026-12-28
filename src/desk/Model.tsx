@@ -138,10 +138,11 @@ export function Model({
             <p>
               In{" "}
               <a href={`${project}/tree/main/evidence/browser`} target="_blank" rel="noreferrer">
-                one Chromium test
+                two Chromium tests
               </a>
-              , the first field took 11 minutes and the next field on the same image took 6 minutes.
-              Your times will vary.
+              , reading two fields on one image took 8 minutes with browser storage and 17 minutes with
+              selected files. Allow extra time for setup. The download and verification took about 9
+              minutes in that run. Your times will vary.
             </p>
             <p>
               <strong>Download:</strong> {gb(totalBytes)} from Hugging Face. Use a regular window with 5
@@ -165,7 +166,10 @@ export function Model({
             </p>
           </>
         )}
-        {currentCache > 0 && (
+        {currentCache === null && (
+          <p className={s.cached}>Couldn’t check browser storage. You can still select local files.</p>
+        )}
+        {currentCache !== null && currentCache > 0 && (
           <p className={s.cached}>Model files in browser storage: {gb(currentCache)}.</p>
         )}
         {!reader.busy && (
@@ -206,7 +210,7 @@ export function Model({
                 </button>
               </>
             )}
-            {(currentCache > 0 || (reader.error && !reader.fromDisk)) && (
+            {(currentCache === null || currentCache > 0 || (reader.error && !reader.fromDisk)) && (
               <button
                 type="button"
                 className={s.remove}

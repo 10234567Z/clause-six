@@ -43,7 +43,7 @@ Check **Field to read** and its units after every selection. A fresh rectangle, 
 
 Choose **Set up Patram to read** in a recent desktop browser with workers and WebAssembly SIMD over HTTPS or localhost. **Select local files** takes the tokenizer and three original shards together. Alternatively, download 4.56 GB from Hugging Face with at least 5 GB free in browser storage. Close competing readers if storage is locked. For a hash failure, **Remove cache** and download again or reselect the [pinned files](../reader/README-browser.md).
 
-Allow minutes per field on CPU. In [one Chromium test](../evidence/browser/README.md), two fields on the same image took about 17 minutes combined after setup. The desk shows the current stage and elapsed time. Manual transcription and the public comparison work without opening the model.
+Allow minutes per field on CPU. In [two Chromium tests](../evidence/browser/README.md), reading two fields on the same image took about 8 minutes with browser storage and 17 minutes with selected files. The last verification progress update came about 9 minutes into setup with the download, or 34 seconds with files already on disk. Timings vary. The desk shows the current stage and elapsed time. Manual transcription and the public comparison work without opening the model.
 
 Choose **Read with Patram** for each field. Compare both answers, units and heading with the PDF before clicking **Use**. Two complete readings must agree after normalization; dates and tender terms also require a minimum token gap of 2. Agreement can still be wrong. If no proposal appears, try a clearer selection or **Verify from the original** and link your transcription.
 

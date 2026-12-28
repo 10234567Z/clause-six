@@ -19,7 +19,7 @@ export function usePatram() {
   const [state, setState] = useState<State>("idle");
   const [error, setError] = useState("");
   const [progress, setProgress] = useState<Progress | null>(null);
-  const [bytes, setBytes] = useState(0);
+  const [bytes, setBytes] = useState<number | null>(0);
   const [fromDisk, setFromDisk] = useState(false);
   const stop = useCallback(() => {
     window.clearTimeout(startup.current);

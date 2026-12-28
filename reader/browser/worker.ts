@@ -29,7 +29,9 @@ async function init(files?: File[]) {
 }
 
 async function receive(data: Request) {
-  if (data.kind === "size") return post({ kind: "size", bytes: await bytesOnDisk() });
+  // Size probes run independently of selected-file reads. A blocked storage
+  // API must not shut down a local reader or report an empty cache.
+  if (data.kind === "size") return post({ kind: "size", bytes: await bytesOnDisk().catch(() => null) });
   if (busy) throw Error("A Patram read is still running");
   busy = true;
   try {

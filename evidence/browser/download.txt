@@ -1,0 +1,108 @@
+Chromium disk cache · 161.0.8219.4
+download 0 4194304 4555146544 2s
+verify 0 4194304 4555146544 3s
+download 0 11333401 4555146544 4s
+verify 0 11333401 4555146544 200s
+download 0 1515855938 4555146544 211s
+verify 0 1515855938 4555146544 361s
+download 0 3024489133 4555146544 370s
+download 0 4555146544 4555146544 518s
+verify 0 3024489133 4555146544 519s
+verify 0 4555146544 4555146544 526s
+vision 0 1 25 528s
+vision 0 25 25 557s
+prefix 0 1 32 567s
+prefix 0 32 32 822s
+prompt 0 1 32 826s
+prompt 0 32 32 873s
+decode 0 1 12 875s
+decode 0 2 12 888s
+decode 0 3 12 891s
+prompt 1 1 32 895s
+prompt 1 32 32 935s
+decode 1 1 12 935s
+decode 1 2 12 937s
+decode 1 3 12 939s
+prompt 0 1 32 942s
+prompt 0 32 32 964s
+decode 0 1 12 964s
+decode 0 2 12 967s
+prompt 1 1 32 970s
+prompt 1 32 32 1001s
+decode 1 1 12 1001s
+decode 1 2 12 1004s
+[
+  {
+    "kind": "ready",
+    "kernel": "fused"
+  },
+  {
+    "kind": "result",
+    "pairs": [
+      [
+        {
+          "text": "3.98",
+          "tokens": 3,
+          "margin": 8.350303173065186,
+          "margins": [
+            8.350303173065186,
+            10.139488101005554,
+            10.811693787574768
+          ],
+          "truncated": false,
+          "seconds": 71.1955
+        },
+        {
+          "text": "3.98",
+          "tokens": 3,
+          "margin": 6.869999408721924,
+          "margins": [
+            6.869999408721924,
+            10.094358682632446,
+            11.149762630462646
+          ],
+          "truncated": false,
+          "seconds": 48.55779999999702
+        }
+      ]
+    ],
+    "prefixCached": false,
+    "rgbSha256": "a89cd376a0c20cbaddfed2b8b2e7097299869009684ba2a94ac5267eda401b35",
+    "seconds": 415.616799999997
+  },
+  {
+    "kind": "result",
+    "pairs": [
+      [
+        {
+          "text": "2022",
+          "tokens": 2,
+          "margin": 5.659998744726181,
+          "margins": [
+            5.659998744726181,
+            10.665001451969147
+          ],
+          "truncated": false,
+          "seconds": 27.1425
+        },
+        {
+          "text": "2022",
+          "tokens": 2,
+          "margin": 5.662718951702118,
+          "margins": [
+            5.662718951702118,
+            9.881233394145966
+          ],
+          "truncated": false,
+          "seconds": 37.09389999999851
+        }
+      ]
+    ],
+    "prefixCached": true,
+    "rgbSha256": "a89cd376a0c20cbaddfed2b8b2e7097299869009684ba2a94ac5267eda401b35",
+    "seconds": 64.27160000000148
+  }
+]
+molvan-value { browser: '3.98', native: [ '3.98', '3.98' ], checked: '3.98' }
+molvan-completion { browser: '2022', native: [ '2022', '2022' ], checked: '2022' }
+Reopened and verified 4555146544 bytes offline; removed browser cache.

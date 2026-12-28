@@ -52,7 +52,7 @@ On all **22 other completed projects** in the Krishna Buildspace filing, the fir
 
 On table claims, agreement made **14 errors versus 10** for the same ranking at 46 accepted. On ChartQA, the stricter rule and single-prompt ranking each made zero errors at six accepts. These [comparisons](evaluation/MATCHED.md) match manual counts; agreement needs a second prompt.
 
-The [14 public case fields](evaluation/records/README.md) are separate from scoring. In [one Chromium run](evidence/browser/README.md), both prompts returned `3.98` and `2022` for their respective fields, taking about 17 minutes combined after setup. Browser rendering and CPU arithmetic can change answers and timings.
+The [14 public case fields](evaluation/records/README.md) are separate from scoring. In [two Chromium runs](evidence/browser/README.md) on the same prepared Molvan crop, both prompts returned `3.98` and `2022` for their respective fields. The two fields took about 8 minutes with browser storage and 17 minutes with selected files, excluding setup. Each path was timed once. Rendering and CPU arithmetic can change answers.
 
 ## Reproduce the evidence
 

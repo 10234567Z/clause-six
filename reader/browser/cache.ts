@@ -17,29 +17,52 @@ declare const FileReaderSync: { new (): { readAsArrayBuffer(blob: Blob): ArrayBu
 const dir = `clause-six-${revision.slice(0, 12)}`;
 const chunk = 4 * 1024 * 1024;
 const range = 64 * 1024 * 1024;
-export async function bytesOnDisk() {
+
+async function storageRoot() {
+  if (!navigator.storage?.getDirectory)
+    throw Error("Browser storage is unavailable. Use HTTPS or localhost, or select local files.");
+  return navigator.storage.getDirectory();
+}
+
+// Access denied and I/O errors do not establish that a file is absent.
+function absent(err: unknown) {
+  return err instanceof DOMException && err.name === "NotFoundError";
+}
+
+async function directory(root: FileSystemDirectoryHandle) {
   try {
-    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle(dir);
-    let sum = 0;
-    for (const entry of files) {
-      try {
-        const cached = await (await root.getFileHandle(entry.name)).getFile();
-        sum += Math.min(entry.size, cached.size);
-      } catch {
-        /* No partial copy of this shard. */
-      }
-    }
-    return sum;
-  } catch {
-    return 0;
+    return await root.getDirectoryHandle(dir);
+  } catch (err) {
+    if (!absent(err)) throw err;
+    return null;
   }
 }
-export async function clearDisk() {
-  try {
-    await (await navigator.storage.getDirectory()).removeEntry(dir, { recursive: true });
-  } catch (err) {
-    if (!(err instanceof Error && err.name === "NotFoundError")) throw err;
+
+export async function bytesOnDisk() {
+  const root = await directory(await storageRoot());
+  if (!root) return 0;
+  let sum = 0;
+  for (const entry of files) {
+    try {
+      const cached = await (await root.getFileHandle(entry.name)).getFile();
+      if (cached.size > entry.size)
+        throw Error("A cached Patram file is too large. Remove the cache before downloading again.");
+      sum += cached.size;
+    } catch (err) {
+      if (!absent(err)) throw err;
+    }
   }
+  return sum;
+}
+export async function clearDisk() {
+  const root = await storageRoot();
+  try {
+    await root.removeEntry(dir, { recursive: true });
+  } catch (err) {
+    if (!absent(err)) throw err;
+  }
+  if (await directory(root))
+    throw Error("Could not confirm cache removal. Close other Clause Six readers and retry.");
 }
 
 // Resume shards by range. The small tokenizer is always fetched whole.
@@ -161,13 +184,11 @@ async function verify(source: Source, entry: FileSpec, notice: Notice, before: n
 export async function openWeights(notice: Notice, selected?: File[]) {
   const sources: Source[] = [];
   try {
-    if (!selected && !navigator.storage?.getDirectory)
-      throw Error("Browser storage is unavailable. Use HTTPS or localhost, or select local files.");
     if (selected && typeof FileReaderSync === "undefined")
       throw Error("This browser cannot read selected model files. Try a current desktop browser.");
     const root = selected
       ? null
-      : await (await navigator.storage.getDirectory()).getDirectoryHandle(dir, { create: true });
+      : await (await storageRoot()).getDirectoryHandle(dir, { create: true });
     if (root) {
       const storage = await navigator.storage.estimate?.().catch(() => null);
       const remaining = totalBytes - (await bytesOnDisk());
