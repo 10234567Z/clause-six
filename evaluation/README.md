@@ -55,10 +55,26 @@ pass/fail result. Otherwise reveal the original amount for the work the
 engine requests (ties by work ID), then recalculate. Inspections assume
 perfect access to the original, even for erased fields.
 
-`checks` counts simulated amount inspections across 368 calculations,
-counting a work again each time it is inspected. Agreement (gate 0) took
-174 checks for all declines and 143 with early stopping; the strict rule
-(gate 2) took 928 and 712 respectively. These counts do not measure reviewer time.
+Each inspection counts again when the same work appears in another file.
+The [368 calculations](../evidence/scores.json) reuse eight works. Here is
+the cost of checking every declined amount versus stopping once settled:
+
+| Reading rule                    | All declines | Stop · ID order | Stop · reverse | Stop · mean over all orders |
+| ------------------------------- | -----------: | --------------: | -------------: | --------------------------: |
+| Agreement + gap ≥2 (planned)    |          928 |             712 |            888 |                         806 |
+| Agreement alone (retrospective) |          174 |             143 |            158 |                       150.5 |
+
+`checks` uses ID order, `checkAll` counts all declines, `reversedChecks`
+reverses IDs, and `randomChecks` averages every possible order within
+each file before summing. At gap 2, all 32 amounts were declined.
+Stopping early saved 122 of 928 checks (13.1%) on average.
+
+**Why the order matters.** [Work 01](stress/labels.jsonl#L1-L4) is the only
+work that clears ₹48 lakh on its own: ₹40,14,050 × 1.21 = ₹48,57,000.50.
+ID order happens to check it first. Across four image conditions it appears
+in 28 pairs and 84 triples. This saves 28 + 2 × 84 = **196 of the 216**
+checks avoided in that order. The result says little about prioritizing
+unseen work. No staff time was measured.
 
 ## Run Patram on CPU
 

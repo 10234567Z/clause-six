@@ -95,8 +95,10 @@ export function Decisions({ rows }: { rows: Rows }) {
             {exploratory.randomChecks}.
           </p>
           <p>
-            These are inspection counts. We have no measurements of staff time or evidence that the ID
-            order is a better priority rule.
+            Work 01 happened to come first. It alone cleared ₹48 lakh, settling every group that
+            included it after one check. Averaged over all orders, stopping early at gap 2 saved{" "}
+            {fixed.checks - stopped.randomChecks!} of {fixed.checks} checks (
+            {percent(1 - stopped.randomChecks! / fixed.checks)}). We did not measure staff time.
           </p>
         </article>
       </div>

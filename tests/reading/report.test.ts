@@ -5,6 +5,7 @@ import { replay, serialize } from "../../scripts/analysis.ts";
 import { lines, sha, type RecordRow } from "../../scripts/infer.ts";
 import { assess } from "../../src/reading/protocol.ts";
 import { inputsFor, publishedRows, trace } from "../../scripts/traces.ts";
+import { trials } from "../../scripts/trials.ts";
 
 test("the independent spot run has the same answers despite small changes in token gaps", () => {
   const path = "recheck/spot-work-02-stress.jsonl";
@@ -235,4 +236,26 @@ test("the shared report reproduces the entire first stress sweep and decision st
   assert.equal(stopped.accuracy, null);
   assert.equal(stopped.randomChecks, 806);
   assert.equal(retrospective.randomChecks, 150.5);
+});
+
+test("the first work alone explains 196 of the checks avoided in ascending ID order", () => {
+  const groups = Map.groupBy(trials("evidence", "stress"), (t) => t.label.variant);
+  assert.equal(groups.size, 4);
+  let pairs = 0;
+  let triples = 0;
+  for (const group of groups.values()) {
+    const qualifying = [];
+    for (const { label, task, reads } of group) {
+      assert.notEqual(assess(task, reads, 2).status, "accept");
+      assert.match(label.date!, /-01-31$/);
+      const years = 2026 - Number(label.date!.slice(0, 4));
+      const adjustedPaise = Number(label.answer) * (100 + 7 * years);
+      if (adjustedPaise >= 480000000) qualifying.push([label.group, adjustedPaise]);
+    }
+    assert.deepEqual(qualifying, [["work-01", 485700050]]);
+    const others = group.length - 1;
+    pairs += others;
+    triples += (others * (others - 1)) / 2;
+  }
+  assert.deepEqual([pairs, triples, pairs + 2 * triples], [28, 84, 196]);
 });
