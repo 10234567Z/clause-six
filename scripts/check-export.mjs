@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Script } from "node:vm";
 import { checkFilm, checkPoster } from "./check-film.mjs";
+import { checkBrief } from "./brief/check.ts";
 import { replay } from "./analysis.ts";
 import { parseFilmVtt } from "../src/app/demo/film.ts";
 
@@ -22,12 +23,15 @@ if (!sha256 || others.length || !WebAssembly.validate(Buffer.from(sha256, "base6
 
 // Only ship known public files, Next output and the installed PDF.js runtime.
 // In particular, copying a private directory into public/ must fail this check.
+const reviewed = ["film/clause-six.mp4", "film/clause-six.vtt", "film/poster.webp", "clause-six.pdf"];
 const required = new Set([
   "index.html",
   "case/index.html",
   "review/index.html",
   "report/index.html",
   "evaluation/index.html",
+  "demo/index.html",
+  ...reviewed,
   "mark.svg",
   "works.svg",
   "stress/work-02-clean.png",
@@ -39,10 +43,6 @@ const required = new Set([
   "cpu/simd.wasm",
   "cpu/fused.wasm",
 ]);
-if (existsSync(join(root, "src/app/demo/page.tsx"))) {
-  required.add("demo/index.html").add("clause-six.pdf");
-  required.add("film/clause-six.mp4").add("film/clause-six.vtt").add("film/poster.webp");
-}
 const pdf = join(root, "node_modules/pdfjs-dist");
 const runtime = new Map([["pdf/pdf.worker.min.mjs", join(pdf, "build/pdf.worker.min.mjs")]]);
 for (const dir of ["cmaps", "standard_fonts", "wasm", "iccs"]) {
@@ -133,18 +133,15 @@ const answers = new Set();
 for (const [id, { examples, scores }] of Object.entries(tables))
   for (const { gate } of scores)
     for (const field of examples) answers.add(`#answer/${id}/${gate}/${encodeURIComponent(field.id)}`);
-if (required.has("demo/index.html") && !errors.size) {
-  for (const file of [
-    "film/clause-six.mp4",
-    "film/clause-six.vtt",
-    "film/poster.webp",
-    "clause-six.pdf",
-  ]) {
+if (!errors.size) {
+  for (const file of reviewed) {
     if (!read(file).equals(readFileSync(join(root, "public", file)))) {
       errors.add(`Export differs from the reviewed file: ${file}`);
     }
   }
   const { duration } = checkFilm(read("film/clause-six.mp4"));
+  const destinations = await checkBrief(read("clause-six.pdf"), tables);
+  for (const url of destinations) links.push(["clause-six.pdf", url]);
   checkPoster(read("film/poster.webp"));
   const captions = new TextDecoder("utf8", { fatal: true }).decode(read("film/clause-six.vtt"));
   parseFilmVtt(captions, duration);

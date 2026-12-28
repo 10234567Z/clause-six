@@ -107,3 +107,12 @@ pypdfium2 with PDFium; their wheels carry separate licenses and notices.
   [Bitter](https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/bitter/OFL.txt)
   and [Kalam](https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/kalam/OFL.txt)
   (SIL OFL 1.1). The generator pins the font files; the repository omits them.
+
+## Film and brief
+
+[Clause Six in practice · Narration: 11.ai](https://10234567z.github.io/clause-six/demo/)
+uses the desk’s own controls, original illustrations, factual transcriptions
+and labelled synthetic stress examples. The wait for inference is shortened;
+the film shows the measured time. The linked [brief](public/clause-six.pdf)
+uses the same sources and fonts. The code license does not grant rights to
+reuse the narration, the issuer documents or other third-party materials.

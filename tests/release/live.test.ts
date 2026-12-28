@@ -158,6 +158,17 @@ test("live release verification stays inside the local export", async (t) => {
   assert.match(await run(1), /Unexpected file in out/);
   await rm(join(root, "out/private.txt"));
   assert.deepEqual(requests, []);
+
+  // Even a pre-film export with no links to the demo must fail before HTTP.
+  const demo = ["demo/index.html", film, "film/clause-six.vtt", "film/poster.webp", "clause-six.pdf"];
+  for (const file of demo) await rm(join(root, "out", file));
+  const missingDemo = await run(1);
+  assert.deepEqual(requests, []);
+  for (const file of demo) {
+    assert.ok(missingDemo.includes(`Missing, empty or non-regular: out/${file}`), missingDemo);
+    await writeFile(join(root, "out", file), files.get(file)!);
+  }
+
   broken = true;
   const errors = await run(1);
   assert.match(errors, /case\/index.html: HTTP 302/);
