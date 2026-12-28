@@ -48,6 +48,16 @@ test("demo metadata and native player point to the published film", async ({ pag
   await checkPlayback(video);
 });
 
+test("opening the exported HTML directly keeps the player alone after hydration", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.goto("demo/index.html");
+  const video = await expectOnlyPlayer(page);
+  await checkPlayback(video);
+  await expectOnlyPlayer(page);
+  expect(errors).toEqual([]);
+});
+
 test("optional English captions match the film and follow a seek", async ({ page, baseURL }) => {
   await page.goto("demo/");
   const video = page.locator("video");

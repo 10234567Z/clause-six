@@ -15,8 +15,14 @@ const nav = [
   ["/demo/", "Watch demo"],
 ] as const;
 
+// Pages can serve the same export at /demo/ and /demo/index.html. Render
+// the same frame on first load and after hydration for both addresses.
+function usePagePath() {
+  return usePathname().replace(/\/(?:index\.html)?$/, "");
+}
+
 function useOnDesk() {
-  return usePathname().replace(/\/$/, "") === "/review";
+  return usePagePath() === "/review";
 }
 
 /** Leave the desk as a separate document even when clean. After Back, a
@@ -58,7 +64,7 @@ export function Brand() {
 
 export function SiteFrame({ children }: { children: ReactNode }) {
   const content = <main id="content">{children}</main>;
-  if (usePathname().replace(/\/$/, "") === "/demo") return content;
+  if (usePagePath() === "/demo") return content;
   return (
     <>
       <a href="#content" className="skip">
@@ -95,7 +101,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
 }
 
 function Header() {
-  const path = usePathname();
+  const path = usePagePath();
   const [ready, setReady] = useState(false);
   const [open, show] = useState(false);
   const mast = useRef<HTMLElement>(null);
@@ -154,7 +160,7 @@ function Header() {
                 key={href}
                 href={href}
                 className={href === "/demo/" ? "film-link" : undefined}
-                aria-current={path.replace(/\/$/, "") === href.slice(0, -1) ? "page" : undefined}
+                aria-current={path === href.slice(0, -1) ? "page" : undefined}
               >
                 {href === "/demo/" && <CirclePlay size={18} />}
                 {label}
