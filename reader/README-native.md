@@ -19,9 +19,10 @@ sh reader/native/setup.sh &&
 python3 -B reader/native/fetch.py
 ```
 
-Set `crop` to the path of a local image showing one completed work's gross
-value **in rupees** with the heading and units. Use a permitted, non-sensitive
-record. Never use real Aadhaar, PAN, bank or medical records. Use a regular
+The example below reads the included [handwriting stress test](../public/stress/work-02-stress.png).
+To test your own document, set `crop` to an image showing one completed work's
+gross value **in rupees** with the heading and units. Use a permitted,
+non-sensitive record. Never use real Aadhaar, PAN, bank or medical records. Use a regular
 file (no final symlink), an opaque still PNG, JPEG or WebP up to 32 MiB and
 20 million pixels. Export PNGs at 8 bits per channel or less to avoid
 clipping 16-bit grayscale or losing alpha data. Crop first: the reader
@@ -30,10 +31,12 @@ a PDF, use the [desk](../docs/review.md).
 
 ```sh
 node scripts/read-field.ts --help
+crop=public/stress/work-02-stress.png
 node scripts/read-field.ts gross "$crop"
 ```
 
-The second command runs offline and rechecks the cached model before reading.
+The last command runs offline and rechecks the cached model before reading.
+Compare with the [archived disagreement](../evidence/stress/predictions.jsonl#L8).
 Use `millions` for a printed amount in ₹ million, `year` for a calendar year,
 `completion` for a full completion date and `one`, `two` or `three` for the
 minimum **per work** in the corresponding tender clause. `deadline` asks for
@@ -82,15 +85,18 @@ model and dependency directories; run verification before launch.
 
 ## Protocol
 
-For your own prompts, replace the path below with a local image and use the
-raw worker after setup. This interface returns individual readings without
+For custom prompts, use the raw worker after setup. This example sends the
+first gross-value prompt for the [clean version](../public/stress/work-02-clean.png)
+of the same stress test. This interface returns individual readings without
 the two-prompt field decision.
 
 ```sh
 python3 -B reader/native/fetch.py --offline &&
-sh reader/native/run.sh <<'EOF'
-{"id":"q1","image":"/absolute/path.png","prompt":"What is the event code? Answer with the value only.","max_tokens":8}
-EOF
+node --input-type=module -e 'import { resolve } from "node:path";
+  import { grossQuestion, prompts } from "./src/reading/protocol.ts";
+  console.log(JSON.stringify({id: "work-02-clean", image: resolve("public/stress/work-02-clean.png"),
+    ...prompts("rupees", grossQuestion)[0], confidence: true}))' |
+  sh reader/native/run.sh
 ```
 
 Keep one process open. Send one UTF-8 JSON object per line on stdin. Each

@@ -5,6 +5,7 @@ import { replay } from "../../../scripts/analysis";
 import { inputsFor, publishedLocations, subsets } from "../../../scripts/traces";
 import { sha } from "../../../scripts/infer";
 import { repository } from "@/site";
+import { ReviewLink } from "@/ui/Header";
 import { StressExample } from "./StressExample";
 import { catalog, order } from "./catalog";
 import { FieldExplorer, type FieldSet } from "./FieldExplorer";
@@ -75,6 +76,15 @@ function Method({ requests }: { requests: Requests }) {
         <p>
           We count each request once, excluding setup, scoring and reviewer time. Machine load affects
           timing. Browser rendering and arithmetic can change answers.
+        </p>
+        <p>
+          <strong>Have your own document?</strong> Select a field in the{" "}
+          <ReviewLink>review desk</ReviewLink> or{" "}
+          <a href={`${repository}/blob/main/reader/README-native.md#read-one-tender-field`}>
+            read one crop on Linux
+          </a>
+          . The Linux command returns a JSON decision and both raw answers without downloading a
+          benchmark.
         </p>
         <div className={s.references}>
           {[

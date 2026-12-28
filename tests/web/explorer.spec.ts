@@ -29,6 +29,14 @@ test("reproduction counts the recorded requests once and separates both prompt t
     "href",
     /evaluation#compare-a-fresh-run-with-the-archive$/,
   );
+  await expect(method.getByRole("link", { name: "read one crop on Linux" })).toHaveAttribute(
+    "href",
+    /reader\/README-native\.md#read-one-tender-field$/,
+  );
+  await expect(method.getByRole("link", { name: "review desk" })).toHaveAttribute(
+    "href",
+    /\/review\/$/,
+  );
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
