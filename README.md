@@ -37,6 +37,8 @@ Choose **Check saved report** in the desk to open the read-only checker in anoth
 
 These [Linux CPU results](evidence/scores.json) count **accepted answers / total**, with errors among accepted answers in parentheses. Manual share counts reviews and abstentions. These figures measure the reading rule alone. The desk also checks registered references, and a reviewer must choose **Use** to apply any proposal. We did not time reviewers.
 
+Each [`*ById` entry](evidence/scores.json#L227-L249) records the raw answers, rule, status and reason. **`accept`** proposes a value. **`review`** asks for a check because the evidence conflicts, is incomplete or falls below the cutoff. **`abstain`** means neither answer yielded a usable value.
+
 | Sample                                                 | First prompt | Two prompts agree | Agree + gap ≥ 2 |
 | ------------------------------------------------------ | -----------: | ----------------: | --------------: |
 | [Synthetic · development](evaluation/stress/README.md) |    30/32 (4) |         26/32 (0) |        0/32 (—) |
@@ -53,11 +55,13 @@ On **32 new works**, the first prompt got **25/30 accepted amounts right (83.3%)
 
 On all **22 other completed projects** in the Krishna Buildspace filing, the first prompt got both the printed amount and year right on every row. Agreement preserved all 22 pairs and added 718.440 model seconds. The supplied crops show just two cells and their headings, all from one layout. The test excludes Molvan and does not measure finding a row.
 
-On table claims, agreement made **14 errors versus 10** for the same ranking at 46 accepted. The stricter rule caught [a shared error](https://10234567z.github.io/clause-six/evaluation/#answer/fact/2/fact-000) but sent 50 of 52 claims to a person. On ChartQA, the stricter rule and single-prompt ranking each made zero errors at six accepts. These [comparisons](evaluation/MATCHED.md) match manual counts; agreement needs a second prompt.
+On table claims, agreement made **14 errors versus 10** for the same ranking at 46 accepted. The stricter rule caught [a shared error](https://10234567z.github.io/clause-six/evaluation/#answer/fact/2/fact-000) but sent 50 of 52 claims to a person. Both accepts were true claims; [all 29 false claims](evaluation/public/README.md) needed review. On ChartQA, the stricter rule and single-prompt ranking each made zero errors at six accepts. These [comparisons](evaluation/MATCHED.md) match manual counts; agreement needs a second prompt.
 
 **Two limits on interpretation.** [Ranking by mean token log probability](evaluation/README.md#ranking-sensitivity) matched agreement’s error counts on development, holdout and ChartQA at the same acceptance counts. We checked this after seeing the results. And on the [synthetic holdout](evaluation/holdout/README.md), a rule based only on the order and last digits of four perfectly transcribed numbers identifies 29 of 30 visible targets without reading a heading. We don’t know whether Patram used this shortcut.
 
-The [14 public case fields](evaluation/records/README.md) are separate from scoring. The [exported desk](evidence/browser/README.md) read the original filing with local model files in Chromium. Both prompts returned `3.98` and `2022` for their respective fields. Reading both fields took **23 min 30 s** after setup. [Replay the browser run](https://10234567z.github.io/clause-six/report/#browser-run) to inspect the two proposals and recalculate either decision without loading the model.
+**Separate, unscored public case.** On [14 fields from the filing and notices](evaluation/records/README.md#recorded-findings), the native reader proposed eight values. All eight matched the checked references. Six thresholds went to review: five matching pairs fell below the cutoff, and one pair disagreed by a factor of ten.
+
+The [exported desk](evidence/browser/README.md) read the original filing with local model files in Chromium. Both prompts returned `3.98` and `2022` for their respective fields. Reading both fields took **23 min 30 s** after setup. [Replay the browser run](https://10234567z.github.io/clause-six/report/#browser-run) to inspect the two proposals and recalculate either decision without loading the model.
 
 In two separate worker tests on a prepared PNG of that row, the same answers took about 8 minutes with browser storage and 17 minutes with selected files. Each path was timed once under different loads. Rendering and CPU arithmetic can change answers.
 
@@ -98,12 +102,23 @@ For example, `node scripts/compare-run.ts "$run" holdout` checks the 64 response
 
 ## Develop locally
 
+Use a POSIX shell on Linux or WSL2 and Node.js ≥24.14.0. If your ZIP contains `RESTORE.md`, read it and run `node restore-film.mjs` from the extracted `clause-six` directory before building or testing the site. The reduced ZIP omits only the MP4. Restoration checks its byte length and SHA-256 and needs a filesystem that supports hard links. The offline evidence replay above works without the film.
+
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000/). Run `npm run typecheck` and `npm test` for local checks. To verify the static export under `/clause-six/`, run `npm run build:pages`, then `npm run check:pages` and `npm run serve:pages`.
+Open [localhost:3000](http://localhost:3000/). Run `npm run typecheck` and `npm test` for local checks. For the static export under `/clause-six/`:
+
+```sh
+npm run build:pages
+npm run check:pages
+npx playwright install --with-deps chromium
+npm run test:web
+```
+
+Playwright’s system dependency installation can prompt for elevated privileges. The tests start and stop a local server. To browse the exported site yourself, run `npm run serve:pages`.
 
 With the export running, use `npm run check:live -- --base http://127.0.0.1:4173/clause-six/` to compare every served file with `out/`. Omit `--base` to check the public site from the exact build that was deployed. For a release receipt, pass `--manifest FILE` with a JSON `sha256` object mapping each staged path to its lowercase digest. The empty `.nojekyll` marker is checked in the receipt only. The verifier never fetches paths supplied by a receipt.
 

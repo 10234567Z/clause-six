@@ -215,6 +215,10 @@ redirecting output; the driver’s own umask takes effect after redirection.
 
 From a clean Git checkout, keep these logs private alongside the run named in `stdout`:
 
+If working from an extracted ZIP, replace `git rev-parse HEAD` below with
+`printf '%s\n' "$revision"` after setting `revision` to the source commit
+supplied with the archive. The reduced ZIP lists it in `RESTORE.md`.
+
 ```sh
 (
   set -eu
