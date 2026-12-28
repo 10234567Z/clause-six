@@ -135,6 +135,10 @@ npm run evaluate -- --prepared "$run" records
 
 Use the run root, without `/records`. The full run reads `january-three`
 again and writes `predictions.jsonl` separately from the spot file.
+Its summary compares accepted values with the checked references. For an
+exit-code check against the archived answers and verdicts for **all 14**,
+run `node scripts/check-sources.ts --compare "$run/records"` afterward.
+Valid differences in timing or token scores alone do not fail this comparison.
 
 A spot check reads the image twice with the specified
 prompts and a fresh visual prefix. It writes `<scope>/spot-ID.jsonl` and

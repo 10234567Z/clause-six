@@ -86,6 +86,24 @@ value where accepted and the checked reference. It never substitutes a
 reference into a declined reading. See the [case calculations](../../src/records/case.ts)
 and [source terms](../../THIRD_PARTY.md).
 
+With no arguments, `node scripts/check-sources.ts` checks the archive. With
+`"$run/records"` it checks the supplied trace. Both forms exit zero for a
+valid trace, even if accepted answers differ from the checked references
+or readings differ from the archive. The summary counts matches among
+accepted answers only.
+
+For a strict comparison after a fresh run, use:
+
+```sh
+node scripts/check-sources.ts --compare "$run/records"
+```
+
+This requires a separate predictions file. It exits nonzero for an invalid
+trace or any difference in either raw answer, either truncation flag, or
+the resulting status, reason or normalised answer. It reports the first
+differing field and attributes. Timings and token scores must be valid but
+need not match; score changes that alter a verdict still fail the comparison.
+
 ## Recorded findings
 
 On the [first responses](../../evidence/records/predictions.jsonl), the desk

@@ -13,7 +13,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { infer } from "../../scripts/infer.ts";
+import { infer, lines, type RecordRow } from "../../scripts/infer.ts";
+import { prompts } from "../../src/reading/protocol.ts";
 import { replay, serialize } from "../../scripts/analysis.ts";
 import { subsets, type Subset } from "../../scripts/traces.ts";
 
@@ -49,12 +50,82 @@ test("the driver refuses duplicate switches and multiple scopes before setup", (
     ["scripts/benchmark.ts", "evaluation", "stress", "filing"],
     ["scripts/spot.ts", "--reference", "stress", "work-02-stress", "work-02-clean"],
     ["scripts/check-sources.ts", "evidence/records", "all"],
+    ["scripts/check-sources.ts", "--compare"],
+    ["scripts/check-sources.ts", "--compare", "--compare"],
+    ["scripts/check-sources.ts", "--compare", "records", "extra"],
+    ["scripts/check-sources.ts", "--unknown"],
   ]) {
     const run = spawnSync(process.execPath, args, { encoding: "utf8" });
     assert.notEqual(run.status, 0);
     assert.match(run.stderr, /Usage:|one field ID/);
     assert.equal(run.stdout, "");
   }
+});
+
+test("public case comparison checks both answers and verdicts independently of timing", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "clause-six-records-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "predictions.jsonl");
+  const raw = readFileSync("evidence/records/predictions.jsonl", "utf8");
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, ["scripts/check-sources.ts", ...args], { encoding: "utf8" });
+  const compare = (edit: (rows: RecordRow[]) => void) => {
+    const rows = lines<RecordRow>(raw);
+    edit(rows);
+    writeFileSync(file, rows.map((row) => JSON.stringify(row)).join("\n") + "\n");
+    const result = run("--compare", folder);
+    assert.ok(!(result.stderr + result.stdout).includes(folder));
+    return result;
+  };
+  assert.match(run().stdout, /8\/8 accepted answers match/);
+  assert.notEqual(run("--compare", "./evidence/records").status, 0);
+  const drift = compare(([row]) => {
+    const read = row.reads[0];
+    read.seconds += 3;
+    read.margin = read.margins[0] += 0.00001;
+    read.logprobs[0] -= 0.00001;
+  });
+  assert.equal(drift.status, 0, drift.stderr);
+  assert.match(drift.stdout, /match the archive/);
+
+  for (const [i, view] of ["first", "second"].entries()) {
+    const changed = compare(([row]) => {
+      row.reads[i].text += " ";
+    });
+    assert.equal(changed.status, 1);
+    assert.equal(changed.stdout, "");
+    assert.equal(changed.stderr.trim(), `Archive mismatch for molvan-value: ${view}.text`);
+  }
+  const wrong = compare(([row]) => {
+    for (const read of row.reads) read.text = "3.99";
+  });
+  assert.equal(wrong.status, 1);
+  assert.doesNotMatch(wrong.stderr + wrong.stdout, /3\.99/);
+  const normal = run(folder);
+  assert.equal(normal.status, 0);
+  assert.match(normal.stdout, /7\/8 accepted answers match/);
+  assert.doesNotMatch(normal.stdout, /match the archive/);
+
+  const weak = compare((rows) => {
+    const read = rows.at(-1)!.reads[0];
+    read.margin = read.margins[1] = 1.99;
+    read.logprobs[1] = -0.2;
+  });
+  assert.equal(weak.status, 1);
+  assert.match(weak.stderr, /january-rate: status, reason, answer/);
+  const truncated = compare(([row]) => {
+    const read = row.reads[1];
+    read.tokens = prompts(row.task, "Check")[1].max_tokens;
+    read.truncated = true;
+    read.margins = Array(read.tokens).fill(read.margin);
+    read.logprobs = Array(read.tokens).fill(read.logprobs[0]);
+  });
+  assert.equal(truncated.status, 1);
+  assert.match(truncated.stderr, /second\.truncated/);
+  const invalid = compare((rows) => rows.pop());
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /validate/);
+  assert.equal(run(folder).status, 1);
 });
 
 test("a later missing set or occupied output stops the whole run before the first field", (t) => {
