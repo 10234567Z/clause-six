@@ -1,9 +1,61 @@
 # Chromium reader checks
 
-These files contain worker replies on **one public case row**, separate
+These files contain worker replies and desk reports on **one public case row**, separate
 from the Linux scores. They omit model weights and source pixels. The
 case is a selected example. A match here cannot establish browser accuracy
 on different inputs.
+
+## Two reports from one desk session
+
+Open the [report checker](https://10234567z.github.io/clause-six/report/#browser-run)
+and select either deadline. It recalculates a saved result locally. You can
+also replay both files offline from the repository root with Node.js ≥24.14.0:
+
+```sh
+node scripts/check-report.ts evidence/browser/november.json
+node scripts/check-report.ts evidence/browser/january.json
+node --test tests/browser/recorded.test.ts
+```
+
+The [November report](november.json) and [January report](january.json)
+preserve the JSON bytes from the exported review desk. Headless Chromium
+161.0.8219.4 loaded the [original filing](../../evaluation/records/README.md),
+verified its SHA-256 and rendered row 4 and its headings on PDF page 238
+using PDF.js. The 275 × 210 selection became a 378 × 378 RGB image with
+SHA-256 `274d8a5d3a333702c4eea85bca2ce55aa4db63bbcda43069a0e6084f1439406e`.
+The reader used local model files and the fused WebAssembly kernel.
+The offline browser context allowed only the static site through a loopback
+proxy. No remote inference service or PDF text layer supplied these answers.
+
+| Field | Prompt 1 | Prompt 2 | Minimum logit gaps | Image context | Seconds |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Completed value · ₹ million | `3.98` | `3.98` | 8.448 / 6.777 | Fresh | 980.251 |
+| Completion year | `2022` | `2022` | 6.443 / 6.014 | Reused | 429.916 |
+
+Together the two requests took **1,410.167 seconds** (23 min 30 s), excluding
+setup, PDF loading and UI actions. This was one run on the machine described
+below with other work in progress. The [test](../../scripts/browser-desk.ts)
+checked the proposals against the registered values, clicked **Use** for each
+and switched notices without rereading the work. The two `observations`
+arrays are identical. `applications` connects each proposal to Work 1.
+`recorded` contains separate earlier Linux CPU responses to the case fields.
+The tender rules come from the checked notices.
+
+The [run receipt](desk.json) retains the browser version, model revision
+and both report hashes from the completed test’s `verified.json`. It omits
+the private screenshot inventory.
+
+Each report tests 365 calendar dates and two ways of handling partial years.
+November needs the completion date. For the 20 days from 20 November through
+9 December 2022, the reviewer must also clarify the partial-year rule.
+January clears the amount test in all 730 cases. Neither result establishes
+a bid or eligibility.
+
+These unsigned exports allow an internal consistency check. To match the
+originals, append the filing and the corresponding BARC notice as file paths
+to the checker command. Verify the printed figures separately. The only local
+filename in these reviewed exports is `molvan.pdf`. **Keep your own reports
+private.** To repeat this session, follow [Verify the actual desk](../../reader/README-browser.md#verify-the-actual-desk).
 
 ## One crop, two storage paths
 
@@ -58,14 +110,10 @@ including prompt processing. The second field still streams decoder
 weights for both prompts. The two fields require different text and
 token counts. Their time difference cannot isolate the effect of reuse.
 
-The browser decoded the same [PDFium PNG](../../evaluation/records/inputs.jsonl)
+In these two worker tests the browser decoded the same [PDFium PNG](../../evaluation/records/inputs.jsonl)
 as the [native run](../records/predictions.jsonl). Its 378 × 378 RGB hash
 was `a89cd376a0c20cbaddfed2b8b2e7097299869009684ba2a94ac5267eda401b35`.
-The **review desk** renders PDFs separately with PDF.js and can produce
-different pixels. Follow the [browser guide](../../reader/README-browser.md#rebuild-and-verify)
-to reproduce either path. From the repository root, check the archived
-replies without loading any weights:
-
-```sh
-node --test tests/browser/recorded.test.ts
-```
+The PDF.js desk run above produced different pixels and token gaps but
+the same text. The three timings cannot isolate rendering, storage or
+system load. Follow the [browser guide](../../reader/README-browser.md#rebuild-and-verify)
+to reproduce the worker tests.

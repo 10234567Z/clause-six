@@ -51,22 +51,25 @@ async function capture(name: string, panel: Locator) {
   await panel.scrollIntoViewIfNeeded();
   const controls = await panel.evaluate((el) => {
     const rect = el.getBoundingClientRect();
-    return Array.from(el.querySelectorAll("button, summary, select, input[id]"))
-      .filter((control) => control.getClientRects().length)
-      .map((control) => {
-        const { left, top, width, height } = control.getBoundingClientRect();
-        const label =
-          control.getAttribute("aria-label") ??
-          (control instanceof HTMLInputElement
-            ? control.id
-            : control instanceof HTMLSelectElement
-              ? control.selectedOptions[0]?.textContent
-              : control.textContent);
-        const box = [left - rect.left, top - rect.top, width, height].map((n) =>
-          Math.round(n * window.devicePixelRatio),
-        );
-        return { label: label?.trim() ?? "", box };
-      });
+    return (
+      Array.from(el.querySelectorAll("button, summary, select, input[id]"))
+        // Chromium can report the expanded layout of a closed <details>.
+        .filter((control) => control.checkVisibility() && control.getClientRects().length)
+        .map((control) => {
+          const { left, top, width, height } = control.getBoundingClientRect();
+          const label =
+            control.getAttribute("aria-label") ??
+            (control instanceof HTMLInputElement
+              ? control.id
+              : control instanceof HTMLSelectElement
+                ? control.selectedOptions[0]?.textContent
+                : control.textContent);
+          const box = [left - rect.left, top - rect.top, width, height].map((n) =>
+            Math.round(n * window.devicePixelRatio),
+          );
+          return { label: label?.trim() ?? "", box };
+        })
+    );
   });
   // Also hide any media outside the panel that might overlap the control.
   const png = await panel.screenshot({

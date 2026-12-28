@@ -5,7 +5,7 @@ localhost with dedicated workers and WebAssembly SIMD. Allow several minutes
 per crop. The reader allocates 816 MiB of WebAssembly memory; the browser,
 tokenizer and document need additional memory.
 
-[Two runs on one public crop](../evidence/browser/README.md) in
+[Two worker runs on one prepared crop](../evidence/browser/README.md#one-crop-two-storage-paths) in
 Chromium 161 on an 8 GiB Ryzen 7 2700X machine gave the same answers
 and token gaps. With a new download, the last hash progress update came
 at 526 seconds, then the first field took 415.6 seconds and the next 64.3.
@@ -13,6 +13,11 @@ With selected files, that update came at 34 seconds and the reads took
 655.5 and 379.7 seconds. Other loads differed. Reusing the image skips the vision
 and image-context work. Each question still processes both prompts and
 streams decoder weights for each step.
+
+The [exported desk](../evidence/browser/README.md#two-reports-from-one-desk-session)
+also read the original filing via PDF.js with selected files. The two fields
+took 980.251 and 429.916 seconds. Rendering changed the RGB hash and token
+gaps. All three runs produced the same four answer strings.
 
 - **Download 4.56 GB** fetches the model from Hugging Face. Allow at least
   5 GB of free browser storage. This mode needs the origin private file
@@ -186,5 +191,11 @@ from the trusted export. By default it deletes its downloads. Set
 `CLAUSE_SIX_PROOF_DIR` to an existing absolute directory outside the
 checkout to retain control screenshots and the two private JSON reports
 in a fresh subdirectory. These include the PDF filename and readings.
+Reports can be written before the final checks finish. Require a successful
+exit and `verified.json`, then compare both SHA-256 digests with its
+`reports` entries. Keep the folder private. The published
+[receipt](../evidence/browser/desk.json) retains only the browser version,
+model revision and report hashes from the verified public case.
+
 The [separate citation test](../docs/citations-test.md) exercises the
 three originals without executing Patram.

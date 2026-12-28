@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import type { Reply } from "../../reader/browser/messages.ts";
-import { totalBytes } from "../../reader/browser/weights.ts";
+import { revision, totalBytes } from "../../reader/browser/weights.ts";
+import { browserReports } from "../../scripts/browser-reports.ts";
+import { replayReport } from "../../scripts/check-report.ts";
 import { sha } from "../../scripts/infer.ts";
 import { sourceTraces } from "../../scripts/source-traces.ts";
 import { assess } from "../../src/reading/protocol.ts";
@@ -80,4 +82,67 @@ test("a full OPFS download gives the same tokens and gaps, reopens and clears of
     checkReplies(archive("selected.json")).map((field) => field.answers),
   );
   assert(log.endsWith(`Reopened and verified ${totalBytes} bytes offline; removed browser cache.\n`));
+});
+
+test("the exported PDF.js desk linked two Patram readings to both checked notices", () => {
+  const runs = browserReports();
+  assert.deepEqual(JSON.parse(archive("desk.json")), {
+    browser: "161.0.8219.4",
+    model: revision,
+    reports: Object.fromEntries(runs.map(({ notice, text }) => [notice, sha(text)])),
+  });
+  assert.deepEqual(
+    runs.map((r) => r.notice),
+    ["november", "january"],
+  );
+  const [november, january] = runs.map(({ notice, text, seconds }) => {
+    assert.equal(text, archive(`${notice}.json`));
+    assert.equal(seconds.toFixed(3), "1410.167");
+    const report = replayReport(text);
+    assert.equal(report.draft.convention, "both");
+    assert.equal(report.recorded.length, 8);
+    assert.equal(report.observations.length, 2);
+    assert.equal(report.draft.works.length, 1);
+    assert(report.result.status !== "abstain");
+    assert.equal(report.result.interpretations, 730);
+    return report;
+  });
+  assert.equal(november.result.status, "review");
+  assert.equal(november.result.check.field, "completionDates");
+  assert.equal(january.result.status, "accept");
+  assert(january.result.meets);
+  assert.deepEqual(november.observations, january.observations);
+  assert.deepEqual(november.draft.works, january.draft.works);
+  assert.notEqual(november.published.november.sha256, january.published.january.sha256);
+  for (const [i, row] of november.observations.entries()) {
+    assert("pair" in row);
+    assert.equal(row.field, i ? "year" : "millions");
+    assert.equal(row.kernel, "fused");
+    assert.equal(row.source.citation?.renderer, "PDF.js");
+    assert.equal(row.source.citation?.record, "molvan");
+    assert.equal(row.source.page, 238);
+    assert.equal(row.rgbSha256, "274d8a5d3a333702c4eea85bca2ce55aa4db63bbcda43069a0e6084f1439406e");
+    assert.equal(row.prefixCached, !!i);
+    assert.equal(row.seconds.toFixed(3), i ? "429.916" : "980.251");
+    assert.deepEqual(
+      row.pair.map((r) => r.text),
+      i ? ["2022", "2022"] : ["3.98", "3.98"],
+    );
+    assert.deepEqual(
+      row.pair.map((r) => r.margin?.toFixed(3)),
+      i ? ["6.443", "6.014"] : ["8.448", "6.777"],
+    );
+    assert.equal(row.assessment.status, "accept");
+    assert(row.proposal.canUse && row.proposal.matches);
+    const target = i ? "completion" : "gross";
+    const work = november.draft.works[0];
+    assert.deepEqual(work[target], {
+      text: i ? "2022" : "3980000",
+      origin: { kind: "patram", ref: row.id },
+    });
+    assert.deepEqual(
+      row.applications.map((a) => [a.method, a.target, a.workKey]),
+      [["patram", target, work.key]],
+    );
+  }
 });
