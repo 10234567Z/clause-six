@@ -114,6 +114,12 @@ ziglang-0.14.1-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1
 
 ## Test
 
+Test the smoke checker without a model or installed packages:
+
+```sh
+python3 -Bs reader/native/test_smoke.py
+```
+
 After setup, test the startup record and its missing-metadata fallback
 without loading the checkpoint:
 
@@ -127,9 +133,12 @@ With DejaVu Sans Bold installed at the Ubuntu default path:
 PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}" python3 -Bs reader/native/smoke.py
 ```
 
-The test typesets two 320×320 cards in a temporary directory, asks the
-real worker to read their values, and repeats the first query to check
-determinism and prefix reuse.
+The test typesets two 320×320 cards in a temporary directory. It requires
+the entire answer to match after trimming whitespace and ignoring case,
+and rejects a response that exhausts its token budget. It checks prefix
+reuse, finite token scores and both summaries. Repeating the first query
+in the **same worker** must reproduce the exact text and scores; stderr
+reports the largest absolute differences. Separate runs can differ slightly.
 
 Measured on Ryzen 7 2700X, six WSL CPU threads, 7.8 GiB memory, default
 settings, with other work on the host:
