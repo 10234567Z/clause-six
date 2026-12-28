@@ -4,7 +4,7 @@
 
 **Which figure should a tender reviewer check first?** Clause Six shows when a disputed amount or completion date can change whether past work meets an Indian public tender’s value threshold.
 
-[Watch the 2:52 film](https://10234567z.github.io/clause-six/demo/) or [read the transcript](https://10234567z.github.io/clause-six/demo/#transcript). The film compresses the wait for local inference. Download the [MP4](https://10234567z.github.io/clause-six/film/clause-six.mp4) and [English captions](https://10234567z.github.io/clause-six/film/clause-six.vtt) for offline viewing.
+[Watch the demo](https://10234567z.github.io/clause-six/demo/). Follow one road from the contractor’s filing to two tender decisions. The demo shortens the wait for local reading. For offline viewing, download the [MP4](https://10234567z.github.io/clause-six/film/clause-six.mp4) and [English captions](https://10234567z.github.io/clause-six/film/clause-six.vtt).
 
 For BARC Tarapur’s [January notice](https://www.barc.gov.in/tenders/tender13.pdf#page=3), Patram read the minimum per work under the **three-work option** as [`240000` and `24,00,000/-`](https://github.com/10234567Z/clause-six/blob/main/evidence/records/predictions.jsonl#L12). The first answer dropped a zero. The disagreement triggered review. The preset uses the independently checked ₹24 lakh per work. This error affects only the three-work option.
 

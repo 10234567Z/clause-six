@@ -2,7 +2,7 @@
 
 **Track 3 · Reviewing completed-work values in Indian public tenders with BharatGen Patram 1.5 7B**
 
-[Live site](https://10234567z.github.io/clause-six/) · [Watch the demo (2:52)](https://10234567z.github.io/clause-six/demo/) · [Two-page brief](https://10234567z.github.io/clause-six/clause-six.pdf) · [Submission guide](docs/submission.md)
+[Live site](https://10234567z.github.io/clause-six/) · [Watch the demo](https://10234567z.github.io/clause-six/demo/) · [Two-page brief](https://10234567z.github.io/clause-six/clause-six.pdf) · [Submission guide](docs/submission.md)
 
 [Review desk](https://10234567z.github.io/clause-six/review/) · [Case study](https://10234567z.github.io/clause-six/case/) · [Report checker](https://10234567z.github.io/clause-six/report/) · [Evaluation and failures](https://10234567z.github.io/clause-six/evaluation/)
 
@@ -12,7 +12,7 @@ One missing zero can change the test itself. Asked twice for the January notice�
 
 ## Try the public case
 
-For a quick check of real model output, [replay the saved browser run](https://10234567z.github.io/clause-six/report/#browser-run). Choose a deadline, then inspect both **Source log** entries and example calculations from the 730 combinations checked. [Film transcript](https://10234567z.github.io/clause-six/demo/#transcript) · [Offline MP4](public/film/clause-six.mp4) · [English captions](public/film/clause-six.vtt)
+For a quick check of real model output, [replay the saved browser run](https://10234567z.github.io/clause-six/report/#browser-run). Choose a deadline, then inspect both **Source log** entries and example calculations from the 730 combinations checked.
 
 The presets load checked figures immediately. You can do this without downloading a PDF or model.
 

@@ -56,7 +56,45 @@ export function Brand() {
   );
 }
 
-export function Header() {
+export function SiteFrame({ children }: { children: ReactNode }) {
+  const content = <main id="content">{children}</main>;
+  if (usePathname().replace(/\/$/, "") === "/demo") return content;
+  return (
+    <>
+      <a href="#content" className="skip">
+        Skip to content
+      </a>
+      <Header />
+      {content}
+      <footer className="end">
+        <div className="wrap">
+          <div className="end-top">
+            <Brand />
+            <nav aria-label="Footer" id="footer-links" tabIndex={-1}>
+              <SiteLink href="/demo/">Watch demo</SiteLink>
+              <a href={asset("clause-six.pdf")} download="clause-six.pdf">
+                Brief (PDF)
+              </a>
+              <SiteLink href="/case/#sources">Source documents</SiteLink>
+              <SiteLink href="/evaluation/">Evaluation</SiteLink>
+              <ReviewLink>Review desk</ReviewLink>
+              <a href={repository} target="_blank" rel="noopener noreferrer">
+                GitHub <ArrowUpRight size={15} />
+              </a>
+            </nav>
+          </div>
+          <div className="end-fine">
+            <p>This tool checks the value of past work. The issuing authority decides eligibility.</p>
+            <a href={asset("licenses/notices.txt")}>Software licences</a>
+            <a href={`${repository}/blob/main/THIRD_PARTY.md`}>Credits</a>
+          </div>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+function Header() {
   const path = usePathname();
   const [ready, setReady] = useState(false);
   const [open, show] = useState(false);

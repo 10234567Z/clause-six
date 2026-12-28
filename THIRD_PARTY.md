@@ -110,9 +110,7 @@ pypdfium2 with PDFium; their wheels carry separate licenses and notices.
 
 ## Film and brief
 
-[Clause Six in practice · Narration: 11.ai](https://10234567z.github.io/clause-six/demo/)
-uses the desk’s own controls, original illustrations, factual transcriptions
-and labelled synthetic stress examples. The wait for inference is shortened;
-the film shows the measured time. The linked [brief](public/clause-six.pdf)
-uses the same sources and fonts. The code license does not grant rights to
-reuse the narration, the issuer documents or other third-party materials.
+The [demo](https://10234567z.github.io/clause-six/demo/) and
+[brief](public/clause-six.pdf) use the sources and fonts listed above.
+The code license does not grant rights to reuse the audio, the issuer
+documents or other third-party materials.

@@ -1,4 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectDemo(page: Page) {
+  await expect(page).toHaveURL(/\/demo\/$/);
+  await expect(page.locator("main video[controls]")).toBeVisible();
+  await expect(page.locator("header, footer, nav")).toHaveCount(0);
+  await expect(page.locator("main")).toHaveText("", { useInnerText: true });
+}
 
 test("home, primary and footer links share the film and two-page brief", async ({ page, baseURL }) => {
   await page.goto("./");
@@ -25,10 +32,13 @@ test("home, primary and footer links share the film and two-page brief", async (
   );
   await main.getByRole("link", { name: "Watch demo" }).click();
   await expect(page).toHaveURL(film.href);
-  await expect(primary.getByRole("link", { name: "Watch demo" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expectDemo(page);
+  await page.goBack();
+  await expect(page).toHaveURL(new URL("./", baseURL).href);
+  await expect(primary).toBeVisible();
+  await expect(footer).toBeVisible();
+  await expect(main.getByRole("link", { name: "Watch demo" })).toBeVisible();
+  await expect(page.locator("video")).toHaveCount(0);
 });
 
 test("the narrow menu closes after opening the film", async ({ page }) => {
@@ -40,7 +50,9 @@ test("the narrow menu closes after opening the film", async ({ page }) => {
   await expect(primary.getByRole("link", { name: "Brief (PDF)" })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await primary.getByRole("link", { name: "Watch demo" }).click();
-  await expect(page.locator("#film-title")).toBeVisible();
+  await expectDemo(page);
+  await expect(menu).toHaveCount(0);
+  await page.goBack();
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   await expect(primary).toBeHidden();
 });
@@ -56,7 +68,7 @@ test("the mobile menu reaches the film and brief if scripts fail to load", async
   await expect(footer).toBeFocused();
   await expect(footer.getByRole("link", { name: "Brief (PDF)" })).toBeInViewport();
   await footer.getByRole("link", { name: "Watch demo" }).click();
-  await expect(page.locator("#film-title")).toBeVisible();
+  await expectDemo(page);
 });
 
 test.describe("without JavaScript", () => {
@@ -67,12 +79,13 @@ test.describe("without JavaScript", () => {
     const primary = page.getByRole("navigation", { name: "Primary" });
     await expect(primary.getByRole("link", { name: "Brief (PDF)" })).toBeVisible();
     await primary.getByRole("link", { name: "Watch demo" }).click();
-    await expect(page.locator("#film-title")).toBeVisible();
+    await expectDemo(page);
+    await page.goBack();
     const footer = page.getByRole("navigation", { name: "Footer" });
     await footer.getByRole("link", { name: "Evaluation" }).click();
     await expect(page).toHaveURL(/\/evaluation\/$/);
     await footer.getByRole("link", { name: "Watch demo" }).click();
-    await expect(page.locator("#film-title")).toBeVisible();
+    await expectDemo(page);
   });
 });
 
@@ -80,6 +93,7 @@ test("the brief downloads in place and both film links protect unsaved edits", a
   await page.goto("review/?file=november");
   const date = page.locator("#work-1-completion");
   await expect(date).toHaveValue("2022");
+  await date.click();
   await date.fill("10-12-2022");
   const warnings: string[] = [];
   page.on("dialog", async (dialog) => {
@@ -99,4 +113,26 @@ test("the brief downloads in place and both film links protect unsaved edits", a
     await expect(date).toHaveValue("10-12-2022");
   }
   expect(warnings).toEqual(["beforeunload", "beforeunload"]);
+});
+
+test("Back from the film restores the desk and Forward protects new edits", async ({ page }) => {
+  await page.goto("review/?file=november");
+  const date = page.locator("#work-1-completion");
+  await expect(date).toHaveValue("2022");
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Watch demo" })
+    .click();
+  await expectDemo(page);
+  await page.goBack();
+  await expect(date).toHaveValue("2022");
+  await date.click();
+  await date.fill("10-12-2022");
+  const leaving = page.waitForEvent("dialog");
+  await page.evaluate(() => history.forward());
+  const dialog = await leaving;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await expect(date).toHaveValue("10-12-2022");
+  await expect(page).toHaveURL(/\/review\/\?file=november$/);
 });
