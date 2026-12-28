@@ -76,15 +76,22 @@ function aac(esds) {
   check(descriptor(6) === 1 && esds[i] === 2 && i + 1 === esds.length, "unexpected AAC data");
 }
 
-function track(bytes, duration, mediaStart, mediaEnd) {
+function track(bytes, ticks, seconds, mediaStart, mediaEnd) {
   const { tkhd, mdia, edts } = boxes(bytes, "tkhd edts? mdia");
-  check(
-    tkhd.length === 84 && !tkhd[0] && tkhd.readUInt32BE(20) && tkhd.readUInt32BE(20) <= duration,
-    "invalid track duration",
-  );
+  check(tkhd.length === 84 && !tkhd[0] && tkhd.readUInt32BE(20) === ticks, "invalid track duration");
+  let skip = 0;
   if (edts) {
     const { elst } = boxes(edts, "elst");
-    check(elst.length === 20 && elst.readUInt32BE(4) === 1, "unexpected edit list");
+    check(
+      elst.length === 20 &&
+        !elst[0] &&
+        elst.readUInt32BE(4) === 1 &&
+        elst.readUInt32BE(8) === ticks &&
+        elst.readInt32BE(12) >= 0 &&
+        elst.readUInt32BE(16) === 65536,
+      "unexpected edit list",
+    );
+    skip = elst.readInt32BE(12);
   }
   const { mdhd, hdlr, minf } = boxes(mdia, "mdhd hdlr minf");
   check(
@@ -126,6 +133,21 @@ function track(bytes, duration, mediaStart, mediaEnd) {
   }
   const count = stsz.readUInt32BE(8);
   check(count && stsz.length === 12 + (stsz.readUInt32BE(4) ? 0 : count * 4), "invalid sample sizes");
+  // An intact movie header alone can conceal a shortened narration track.
+  // Count the actual declared samples, allowing for FFmpeg's decoder priming.
+  let samples = 0;
+  let elapsed = 0;
+  for (let i = 8; i < stts.length; i += 8) {
+    const run = stts.readUInt32BE(i);
+    const delta = stts.readUInt32BE(i + 4);
+    check(run && delta, "invalid sample timing");
+    samples += run;
+    elapsed += run * delta;
+  }
+  check(samples === count && elapsed === mdhd.readUInt32BE(16), "inconsistent sample timing");
+  // H.264 reorder delay is a presentation offset; AAC priming is trimmed.
+  const presented = video ? elapsed : elapsed - skip;
+  check(Math.abs(presented / mdhd.readUInt32BE(12) - seconds) <= 0.0011, "invalid media duration");
   for (let i = 8; i < stco.length; i += 4) {
     const offset = stco.readUInt32BE(i);
     check(offset >= mediaStart && offset < mediaEnd, "chunk outside media");
@@ -160,7 +182,7 @@ function track(bytes, duration, mediaStart, mediaEnd) {
   } else {
     aac(boxes(entry.subarray(28), "esds btrt?").esds);
   }
-  return { kind, ticks: tkhd.readUInt32BE(20) };
+  return kind;
 }
 
 export function checkFilm(mp4) {
@@ -181,12 +203,8 @@ export function checkFilm(mp4) {
   const duration = ticks / mvhd.readUInt32BE(12);
   check(duration > 0 && duration <= 180, "expected duration in (0, 180] seconds");
   const start = mdat.byteOffset - mp4.byteOffset;
-  const tracks = trak.map((t) => track(t, ticks, start, start + mdat.length));
-  check(new Set(tracks.map((t) => t.kind)).size === 2, "expected one video and one audio track");
-  check(
-    tracks.some((t) => t.ticks === ticks),
-    "movie and track durations disagree",
-  );
+  const tracks = trak.map((t) => track(t, ticks, duration, start, start + mdat.length));
+  check(new Set(tracks).size === 2, "expected one video and one audio track");
   return { duration, width: 1920, height: 1080 };
 }
 
@@ -219,6 +237,6 @@ export function checkPoster(webp) {
     width = webp.readUInt16LE(26) & 16383;
     height = webp.readUInt16LE(28) & 16383;
   }
-  check(width && width * 9 === height * 16, "expected 16:9 poster");
+  check(width === 1920 && height === 1080, "expected 1920x1080 poster");
   return { width, height };
 }

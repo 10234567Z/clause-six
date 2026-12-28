@@ -94,6 +94,19 @@ test("FFmpeg fast start, encoder tags and duration in seconds", () => {
     assert.throws(() => checkFilm(film(1000, streams)), /track/);
 });
 
+test("both tracks must span the film, including the narration in the final chapter", () => {
+  for (const at of ["indexOf", "lastIndexOf"] as const) {
+    const bytes = film();
+    bytes.writeUInt32BE(5000, bytes[at]("tkhd") + 24);
+    assert.throws(() => checkFilm(bytes), /duration/);
+    const short = film();
+    short.writeUInt32BE(5000, short[at]("stts") + 16);
+    assert.throws(() => checkFilm(short), /timing/);
+    short.writeUInt32BE(5000, short[at]("mdhd") + 20);
+    assert.throws(() => checkFilm(short), /duration/);
+  }
+});
+
 test("reject metadata, external references, incorrect coding and broken fields", () => {
   for (const [key, offset, replacement] of [
     ["©too", 0, "©nam"],
@@ -130,7 +143,7 @@ test("reject metadata, external references, incorrect coding and broken fields",
   assert.throws(() => checkFilm(Buffer.concat([film(), box("uuid", text("/tmp/name"))])), /unexpected/);
 });
 
-test("single 16:9 lossy and lossless WebP posters, no extra metadata", () => {
+test("single 1920 × 1080 lossy and lossless WebP posters, no extra metadata", () => {
   const lossy = Buffer.concat([
     text("RIFF"),
     hex("18000000"),
@@ -143,16 +156,19 @@ test("single 16:9 lossy and lossless WebP posters, no extra metadata", () => {
     text("WEBPVP8L"),
     hex("060000002f0000000000"),
   ]);
-  lossless.writeUInt32LE(511 + (287 << 14), 21);
+  lossy.writeUInt16LE(1920, 26);
+  lossy.writeUInt16LE(1080, 28);
+  lossless.writeUInt32LE(1919 + (1079 << 14), 21);
   for (const poster of [lossy, lossless]) {
-    assert.deepEqual(checkPoster(poster), { width: 512, height: 288 });
+    assert.deepEqual(checkPoster(poster), { width: 1920, height: 1080 });
     assert.throws(() => checkPoster(poster.subarray(0, -1)), /WebP/);
     const extra = Buffer.concat([poster, text("EXIF"), zeros(4)]);
     extra.writeUInt32LE(extra.length - 8, 4);
     assert.throws(() => checkPoster(extra), /chunks/);
   }
-  lossy.writeUInt16LE(512, 28);
-  assert.throws(() => checkPoster(lossy), /16:9/);
+  lossy.writeUInt16LE(1280, 26);
+  lossy.writeUInt16LE(720, 28);
+  assert.throws(() => checkPoster(lossy), /1920x1080/);
   lossless[20] = 0;
   assert.throws(() => checkPoster(lossless), /VP8L/);
 });
