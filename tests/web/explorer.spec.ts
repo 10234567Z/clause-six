@@ -151,6 +151,61 @@ test("answer links restore the exact field and rule on load, hash changes and ba
   await expect(explorer.getByLabel("Field set")).toBeFocused();
 });
 
+for (const tab of ["before", "after"]) {
+  test(`answer links keep keyboard focus when pressing Tab ${tab} a late image loads`, async ({
+    page,
+  }) => {
+    // Firefox can apply a URL fragment again when the last image loads.
+    const image = Promise.withResolvers<void>();
+    await page.route("**/stress/work-02-stress.png", async (route) => {
+      await image.promise;
+      await route.continue();
+    });
+    const heading = page.getByRole("heading", { name: "Raw answers" });
+    const controls = page.getByLabel("Show fields");
+    try {
+      await page.goto("evaluation/#answer/holdout/0/holdout-02", { waitUntil: "domcontentloaded" });
+      await expect(heading).toBeFocused();
+      expect(await page.evaluate(() => document.readyState)).toBe("interactive");
+      if (tab === "before") {
+        await page.keyboard.press("Tab");
+        await expect(controls).toBeFocused();
+      }
+    } finally {
+      image.resolve();
+    }
+    await page.waitForLoadState("load");
+    await expect(heading).toBeInViewport();
+    if (tab === "after") {
+      await expect(heading).toBeFocused();
+      await page.keyboard.press("Tab");
+    }
+    await expect(controls).toBeFocused();
+    await expect(page.getByLabel("Field ID").locator("option:checked")).toHaveText("holdout-02");
+  });
+}
+
+test("returning to the current answer link restores the field and focus without adding history", async ({
+  page,
+}) => {
+  await page.goto("evaluation/#answer/dateDetail/2/goa-30-detail");
+  const heading = page.getByRole("heading", { name: "Raw answers" });
+  const field = page.getByLabel("Field ID");
+  await expect(heading).toBeFocused();
+  const length = await page.evaluate(() => history.length);
+  const samples = page.locator("#samples");
+  await samples.getByText("How much does the crop matter? · Goa").click();
+  const link = samples.getByRole("link", { name: "close-up", exact: true });
+  await link.click();
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await field.selectOption({ label: "goa-41-detail" });
+  await link.press("Enter");
+  await expect(field.locator("option:checked")).toHaveText("goa-30-detail");
+  await expect(heading).toBeFocused();
+  expect(await page.evaluate(() => history.length)).toBe(length);
+});
+
 test("unrelated and invalid fragments leave the selected answer intact", async ({ page }) => {
   await page.goto("evaluation/#answer/rupees/2/work-01-clean");
   const explorer = page.getByRole("region", { name: "Field explorer" });

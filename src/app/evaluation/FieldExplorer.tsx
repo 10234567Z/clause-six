@@ -53,9 +53,24 @@ export function FieldExplorer({ sets }: { sets: FieldSet[] }) {
       // A return visit must reset the queue even if the set and gate are unchanged.
       choose(({ visit }) => ({ set, gate: score.gate, linkedIndex, visit: visit + 1 }));
     }
+    // Choosing another field does not update the URL. Clicking an answer
+    // link with the current hash must restore its field even without hashchange.
+    function revisit(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element && event.target.closest('a[href^="#answer/"]');
+      if (link && link.getAttribute("href") === window.location.hash) {
+        event.preventDefault();
+        openAnswer();
+      }
+    }
     openAnswer();
     window.addEventListener("hashchange", openAnswer);
-    return () => window.removeEventListener("hashchange", openAnswer);
+    document.addEventListener("click", revisit);
+    return () => {
+      window.removeEventListener("hashchange", openAnswer);
+      document.removeEventListener("click", revisit);
+    };
   }, [sets]);
 
   function chooseSet(next: FieldSet) {
@@ -425,8 +440,11 @@ function Examples({ set, score, linkedIndex }: { set: FieldSet; score: Score; li
   const item = row?.item;
   const issuer = issuerLink(set.id, item?.source);
   const labels = across ? ["Context crop", "Detail crop"] : ["First prompt", "Second prompt"];
+  // Keep the static page's anchor until openAnswer takes over. A second
+  // native jump at window load can move keyboard focus back out of the controls.
+  const anchor = linkedIndex === undefined && item ? answerId(set, score.gate, item.id) : undefined;
   return (
-    <div className={s.inspector} ref={inspector} id={item && answerId(set, score.gate, item.id)}>
+    <div className={s.inspector} ref={inspector} id={anchor}>
       <div className={s.controls}>
         <h3 tabIndex={-1}>Raw answers</h3>
         <label>
