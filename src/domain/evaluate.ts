@@ -344,10 +344,16 @@ function withFollowUp(check: Check, axes: Axis[]): Check {
   return { ...check, followUp: { id, document, field } };
 }
 
+/** Both arguments must have passed the tender's date and lookback checks. */
+export function experienceWindow(asOf: string, lookbackYears: number) {
+  const start = new Date(shiftTime(asOf, -lookbackYears)).toISOString().slice(0, 10);
+  return { start, end: new Date(Date.parse(asOf) - 86400000).toISOString().slice(0, 10) };
+}
+
 function decide(rule: Case): Decision {
   const { asOf, works, conventions } = rule;
-  const start = new Date(shiftTime(asOf, -rule.lookbackYears)).toISOString().slice(0, 10);
-  const window = { start, end: new Date(Date.parse(asOf) - 86400000).toISOString().slice(0, 10) };
+  const window = experienceWindow(asOf, rule.lookbackYears);
+  const { start } = window;
   const axes: Axis[] = [];
   let product = 1n;
   function add(

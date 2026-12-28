@@ -7,6 +7,7 @@ import { Origin } from "@/desk/Criteria";
 import { downloadReport } from "@/desk/download";
 import { needsIndependence, questions, ruleKeys, type Cell, type Target } from "@/desk/draft";
 import { rebuildReport, reportLimit, ReportProblem } from "@/desk/replay";
+import { customMillions } from "@/desk/precision";
 import { Result } from "@/desk/Result";
 import { SourceLog } from "@/desk/SourcePane";
 import { dateFromText, rupees } from "@/reading/protocol";
@@ -194,9 +195,18 @@ function Field({ name, cell, note }: { name: Target; cell: Cell; note?: string }
 function Inputs({ report }: { report: Report }) {
   const { draft, sourceChecks, publicComparisons } = report;
   const confirmWorks = needsIndependence(draft, report.format);
+  const manual = [
+    ...Object.values(draft.rules),
+    ...draft.works.flatMap((w) => [w.gross, w.completion]),
+  ].some((cell) => cell.origin?.kind === "manual");
   return (
     <section className={s.panel} aria-labelledby="input-heading">
       <h2 id="input-heading">Inputs and sources</h2>
+      {manual && (
+        <p>
+          Source checks across pages and files cover linked fields only. Verify hand entries separately.
+        </p>
+      )}
       <h3>Tender terms</h3>
       <p>
         {draft.notice === "custom"
@@ -286,8 +296,10 @@ function Checked({
       </div>
       <Result
         result={report.result}
+        input={report.input}
         empty={false}
         precision={report.precisionChecks}
+        conversions={customMillions(report.draft, rows)}
         partialYears={report.partialYearRule}
         links={report.fieldSources}
       />

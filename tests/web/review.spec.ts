@@ -524,6 +524,10 @@ test("save asks before omitting a pending transcription and keeps it available",
   expect(report.observations).toEqual([]);
   expect(report.draft.works[0].gross.text).toBe("3980000");
   expect(report.draft.works[0].completion.text).toBe("10-12-2022");
+  const message = page.getByText(/Report prepared/);
+  await expect(message).toContainText("all tender and work entries, including hand edits");
+  await expect(message).toContainText("pending reader transcription are omitted");
+  expect(JSON.stringify(report)).not.toContain("4512300");
   await page.getByRole("button", { name: "I saved a copy" }).click();
   await expect(entry).toHaveValue("4512300");
   await page.getByRole("navigation", { name: "Footer" }).getByText("Source documents").click();

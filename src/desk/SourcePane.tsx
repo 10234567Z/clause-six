@@ -281,7 +281,9 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
           {field === "millions" && (
             <p>
               Only for a column explicitly headed ₹ million. The desk converts the printed figure to
-              whole rupees.
+              whole rupees.{" "}
+              {expected === null &&
+                "This assumes the figure is exact. If the source rounds it, check the certified amount in rupees."}
             </p>
           )}
           <button type="button" disabled={reader.busy || missingWork} className="btn" onClick={run}>
@@ -345,9 +347,7 @@ export function SourcePane({ works, rules, remember, confirmLink, onBusy, onPend
             {conflict(checked)
               ? warning
               : pending && (
-                  <p>
-                    Link this text before changing the selection. Unlinked text stays out of the report.
-                  </p>
+                  <p>Link this transcription before changing the selection or saving it in a report.</p>
                 )}
             {entry && !checked && (
               <p role="alert">

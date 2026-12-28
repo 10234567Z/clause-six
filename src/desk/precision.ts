@@ -8,6 +8,18 @@ import type { Observation } from "./evidence.ts";
 const halfStep = 5000;
 type Comparison = { input: DecisionInput | null; result: Decision };
 
+/** Custom sources have no registered rounding policy. Derive the warning
+ * from current links so old report downloads retain their original bytes. */
+export function customMillions(draft: Draft, observations: readonly Observation[]) {
+  const log = new Map(observations.map((o) => [o.id, o]));
+  return draft.works.flatMap(({ gross, open, count }, index) => {
+    const { origin } = gross;
+    if (count === "no" || open || !origin || !("ref" in origin)) return [];
+    if (log.get(origin.ref)?.field !== "millions" || fromMolvan(gross, "gross", log)) return [];
+    return [{ work: `Work ${index + 1}`, usedRupees: gross.text }];
+  });
+}
+
 // If the result is settled, monotonicity means only a reduction can undo
 // a pass, and only an increase can undo a shortfall. Preserve all other
 // evidence and the supplied convention(s).

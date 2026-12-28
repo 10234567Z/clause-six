@@ -4,6 +4,7 @@ type Props = {
   value: string;
   onChange: (next: string) => void;
   id?: string;
+  describedBy?: string;
   type?: string;
   disabled?: boolean;
   limit?: number;
@@ -11,7 +12,14 @@ type Props = {
 
 // Native maxlength can silently remove the last digits of a pasted list.
 // Check the transfer before a single-line input can flatten rows or columns.
-export function ValueInput({ value, onChange, limit = 1024, type = "text", ...props }: Props) {
+export function ValueInput({
+  value,
+  onChange,
+  limit = 1024,
+  type = "text",
+  describedBy,
+  ...props
+}: Props) {
   const [error, warn] = useState("");
   const errorId = useId();
   const tooLong = `Field unchanged. Enter up to ${limit} characters.`;
@@ -35,7 +43,7 @@ export function ValueInput({ value, onChange, limit = 1024, type = "text", ...pr
         type={type}
         value={value}
         autoComplete="off"
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={[describedBy, error && errorId].filter(Boolean).join(" ") || undefined}
         onPaste={check}
         onDrop={check}
         onChange={(event) => {

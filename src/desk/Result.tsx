@@ -7,10 +7,10 @@ import {
   Printer,
   TriangleAlert,
 } from "lucide-react";
-import type { AmountBand, Check, Decision, Witness } from "../domain/index";
+import type { AmountBand, Check, Decision, DecisionInput, Witness } from "../domain/index";
 import type { Origin, partialYearRule } from "./draft";
 import type { fieldSources } from "./evidence";
-import type { precisionChecks } from "./precision";
+import type { customMillions, precisionChecks } from "./precision";
 import { day, digits, money } from "../ui/format";
 import { Status } from "../ui/Status";
 import s from "./Result.module.css";
@@ -173,9 +173,21 @@ function Proof({ witness: w, links }: { witness: Witness; links: Links }) {
   );
 }
 
-function explain(reason: string) {
-  if (reason.includes("Completion later"))
-    return "A possible completion day comes after the bid deadline. Check the year or supply the exact date.";
+function explain(reason: string, input: DecisionInput | null) {
+  // Leave the engine's saved reason intact for byte-for-byte replay.
+  if (reason === "Completion later than submission" && input) {
+    const { asOf } = input.tender;
+    for (const { id, completionDates: dates } of input.projects) {
+      if ("year" in dates) {
+        if (`${dates.year}-12-31` > asOf)
+          return `${id}: ${dates.year} includes days after the bid deadline of ${day(asOf)}. Check the year or obtain the exact completion date.`;
+      } else {
+        const late = dates.find((d) => d > asOf);
+        if (late)
+          return `${id}: ${day(late)} is after the bid deadline of ${day(asOf)}. Verify the completion date.`;
+      }
+    }
+  }
   if (reason.startsWith("Duplicate document"))
     return "Two work references match. Verify identity and count each work once.";
   if (reason.includes("readings or entries"))
@@ -202,17 +214,21 @@ function shortfall(proof: Witness[], links: Links) {
 }
 export function Result({
   result,
+  input,
   empty,
   download,
   links,
   precision,
+  conversions,
   partialYears,
 }: {
   result: Decision;
+  input: DecisionInput | null;
   empty: boolean;
   download?: () => void;
   links: Links;
   precision: ReturnType<typeof precisionChecks>;
+  conversions: ReturnType<typeof customMillions>;
   partialYears: ReturnType<typeof partialYearRule>;
 }) {
   const review = result.status === "review";
@@ -258,7 +274,7 @@ export function Result({
               Add a tender and a work record. You can type values directly or read them from a document.
             </p>
           ) : !valid ? (
-            <p>{explain(result.reason)}</p>
+            <p>{explain(result.reason, input)}</p>
           ) : review ? (
             <p>
               {result.check.id ?? "Tender"} · {result.check.document}. The possible readings give
@@ -314,6 +330,13 @@ export function Result({
             See the separate ±₹5,000 example for the original BARC terms
           </a>
           .
+        </p>
+      ))}
+      {conversions.map(({ work, usedRupees }) => (
+        <p className={s.precision} key={work}>
+          <strong>{work} · Printed in ₹ million. </strong>
+          The calculation treats {money(usedRupees)} as exact. The source may round the figure. Verify
+          the certified amount in rupees.
         </p>
       ))}
       {valid && (

@@ -10,7 +10,7 @@ import { Result } from "./Result";
 import { decide, insert, isWork, openDraft, partialYearRule, type Draft } from "./draft";
 import { packet, publicSources, fieldSources, type Observation, type Application } from "./evidence";
 import { reconcile, sourceChecks } from "./source-checks";
-import { precisionChecks } from "./precision";
+import { customMillions, precisionChecks } from "./precision";
 import { deadlines, notices, type Notice } from "../records/case";
 import { RecordedInDesk } from "../records/Recorded";
 import type { PublicReading } from "../../scripts/source-traces";
@@ -62,9 +62,13 @@ function Review({ initial, readings }: { initial: Draft; readings: PublicReading
     draft.notice === "custom" &&
     !draft.works.some((w) => w.reference || w.gross.text || w.completion.text) &&
     !Object.values(draft.rules).some((c) => c.text);
-  const { result, precision } = useMemo(() => {
+  const { input, result, precision, conversions } = useMemo(() => {
     const decision = decide(draft, rows);
-    return { result: decision.result, precision: precisionChecks(draft, rows, decision) };
+    return {
+      ...decision,
+      precision: precisionChecks(draft, rows, decision),
+      conversions: customMillions(draft, rows),
+    };
   }, [draft, rows]);
   const checks = sourceChecks(draft, rows);
   const { comparisons, publicComparisons } = publicSources(draft, rows);
@@ -177,8 +181,10 @@ function Review({ initial, readings }: { initial: Draft; readings: PublicReading
       ))}
       <Result
         empty={empty}
+        input={input}
         result={result}
         precision={precision}
+        conversions={conversions}
         partialYears={partialYearRule(draft)}
         download={download}
         links={fieldSources(draft, rows)}
@@ -186,8 +192,9 @@ function Review({ initial, readings }: { initial: Draft; readings: PublicReading
       {exported && (
         <div className={s.saved}>
           <p role="status">
-            Report prepared. Check that the file downloaded. It includes filenames, linked values and
-            previous readings. It excludes unlinked text and document pixels.
+            Report prepared. Check that the file downloaded. It includes all tender and work entries,
+            including hand edits, plus filenames and the source log. Document pixels and any pending
+            reader transcription are omitted.
           </p>
           {dirty && (
             <button type="button" className="btn alt small" onClick={() => edit(false)}>
@@ -287,8 +294,8 @@ function Review({ initial, readings }: { initial: Draft; readings: PublicReading
         </div>
       </div>
       <p className={s.privacy}>
-        <LockKeyhole size={16} /> The review is held in this tab. Saved reports include filenames,
-        linked values and earlier readings. Keep them private. The browser can cache the model.
+        <LockKeyhole size={16} /> The review is held in this tab. Reports include all tender and work
+        entries, filenames and earlier readings. Keep them private. The browser can cache the model.
       </p>
     </div>
   );

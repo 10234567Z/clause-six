@@ -57,6 +57,108 @@ async function loadReport(page: Page, file: Awaited<ReturnType<typeof downloadRe
   return result;
 }
 
+test("custom two-work review checks both window edges and relinks a correction across pages", async ({
+  page,
+}) => {
+  // Two pages of one work. Generate the file in the test browser only.
+  await page.setContent(`<style>
+    body { margin: 0 } p { margin: 0; text-align: center; line-height: 200px; break-after: page }
+    </style><p>Test A · Completed (₹ million): 1.25</p><p>Test A · Completed: 28-02-2021</p>`);
+  const buffer = await page.pdf({ width: "500px", height: "200px" });
+  await page.goto("review/");
+  const result = page.locator("#result");
+  await expect(result).toHaveAttribute("data-status", "blank");
+  await page.locator("#rule-deadline").fill("2024-02-29");
+  await page.locator("#rule-years").fill("3");
+  await expect(page.locator("#tender")).toContainText("28 Feb 2021 to 28 Feb 2024, inclusive");
+  await page.locator("#rule-rate").fill("0");
+  await page.getByLabel("1-work option absent from notice").check();
+  await page.locator("#rule-two").fill("12,50,000");
+  await page.getByLabel("3-work option absent from notice").check();
+  await page.locator("#ref-1").fill("Test A");
+  await page.locator('input[accept*="pdf"]').setInputFiles({
+    name: "private-probe-two-pages.pdf",
+    mimeType: "application/pdf",
+    buffer,
+  });
+  await page.getByRole("group", { name: "Page 1 crop editor" }).press("Enter");
+  const field = page.getByLabel("Field to read");
+  const entry = page.getByRole("textbox", { name: /Transcribe this selection/ });
+  await field.selectOption("millions");
+  await expect(page.getByText(/This assumes the figure is exact/)).toBeVisible();
+  await entry.fill("1.25");
+  await page.getByRole("button", { name: "Link ₹12,50,000" }).click();
+  await expect(result).toContainText("The calculation treats ₹12,50,000 as exact");
+  await page.getByRole("button", { name: "Next page" }).click();
+  await page.getByRole("group", { name: "Page 2 crop editor" }).press("Enter");
+  await field.selectOption("completion");
+  await entry.fill("27-02-2021");
+  await page.getByRole("button", { name: "Link 27 Feb 2021" }).click();
+  const same = page.getByRole("checkbox", { name: /sources describe the same work/ });
+  await expect(result).toContainText("Work 1: the amount and completion come from different pages");
+  await same.check();
+  await page.getByRole("button", { name: "Add another work" }).click();
+  await page.locator("#ref-2").fill("Test B");
+  await page.locator("#work-2-gross").fill("1250000");
+  const second = page.locator("#work-2-completion");
+  const distinct = page.getByRole("checkbox", { name: /each work is distinct/ });
+  await second.fill("2024");
+  await distinct.check();
+  await expect(result).toContainText(
+    "Work 2: 2024 includes days after the bid deadline of 29 Feb 2024",
+  );
+  const late = await downloadReport(page);
+  const checked = await openChecker(page);
+  const abstention = await loadReport(checked.page, late);
+  await expect(abstention).toContainText("Work 2: 2024 includes days after");
+  await second.fill("01-03-2024");
+  await distinct.check();
+  await expect(result).toContainText("Work 2: 1 Mar 2024 is after the bid deadline");
+  await second.fill("28-02-2024");
+  await distinct.check();
+  await expect(result).toContainText("Too few qualifying works");
+
+  const first = page.locator("#work-1-completion");
+  await expect(first).toHaveAccessibleDescription(/removes its link and source checks/);
+  await first.fill("28-02-2021");
+  await expect(same).toHaveCount(0);
+  await expect(distinct).not.toBeChecked();
+  await expect(page.locator("#links-1")).toContainText("Verify hand entries separately");
+  await expect(page.locator("#observation-2")).toContainText("Work 1 · Link replaced");
+  await entry.fill("28-02-2021");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Link 28 Feb 2021 · Work 1" }).click();
+  await expect(same).not.toBeChecked();
+  await same.check();
+  await distinct.check();
+  await expect(result).toContainText("Meets the value test");
+  await second.fill("29-02-2024");
+  await distinct.check();
+  await expect(result).toContainText("Too few qualifying works");
+  await second.fill("28-02-2024");
+  await distinct.check();
+  const file = await downloadReport(page);
+  const saved = JSON.parse(file.buffer.toString());
+  expect(saved.result).toMatchObject({
+    status: "accept",
+    meets: true,
+    window: { start: "2021-02-28", end: "2024-02-28" },
+  });
+  expect(saved.observations[1].applications.map((a: { value: string }) => a.value)).toEqual([
+    "2021-02-27",
+    "2021-02-28",
+  ]);
+  expect(saved.sourceChecks).toMatchObject([{ workKey: 1, approved: true }]);
+  expect(saved.precisionChecks).toEqual([]);
+  const replay = await loadReport(checked.page, file);
+  await expect(replay).toContainText("Meets the value test");
+  await expect(replay).toContainText("Work 1 · Printed in ₹ million");
+  await expect(checked.page.getByText("Same work for both fields of Work 1: confirmed.")).toBeVisible();
+  await expect(checked.page.getByText(/Verify hand entries separately/)).toBeVisible();
+  await checked.page.close();
+  expect(checked.requests).toEqual([]);
+});
+
 test("exclude an unfinished work, replay the remaining decision and restore all checks", async ({
   page,
 }) => {

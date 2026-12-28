@@ -13,6 +13,7 @@ import {
   type Field,
 } from "../../src/desk/draft.ts";
 import { packet, type Observation } from "../../src/desk/evidence.ts";
+import { customMillions } from "../../src/desk/precision.ts";
 import { confirmSources, sourceChecks } from "../../src/desk/source-checks.ts";
 import records from "../../src/records/sources.json" with { type: "json" };
 import { type Selection, registeredArea } from "../../src/records/regions.ts";
@@ -146,6 +147,27 @@ test("rechecking both Molvan figures retains the issuer URL, references and comp
   assert.deepEqual(other.publicComparisons, []);
   assert.deepEqual(other.precisionChecks, []);
   assert.deepEqual(packet(openDraft(), log, time, rows).published, {});
+});
+
+test("only current custom million-rupee links carry the general rounding warning", () => {
+  const row = cited("millions", { record: "molvan", region: 0 });
+  const d = insert(openDraft("january", true), "gross", 1, linked("3980000"));
+  assert.deepEqual(customMillions(d, [row]), []);
+  delete row.source.citation;
+  row.source.page = 239;
+  for (const kind of ["verified", "patram"] as const) {
+    const active = insert(d, "gross", 1, { text: "3980000", origin: { kind, ref: 1 } });
+    const expected = [{ work: "Work 1", usedRupees: "3980000" }];
+    assert.deepEqual(customMillions(active, [row]), expected);
+    assert.deepEqual(customMillions(active, [{ ...row, field: "gross" }]), []);
+    assert.deepEqual(customMillions(insert(active, "gross", 1, manual("3980000")), [row]), []);
+    active.works[0].count = "unclear";
+    assert.deepEqual(customMillions(active, [row]), expected);
+    active.works[0].count = "no";
+    assert.deepEqual(customMillions(active, [row]), []);
+  }
+  const open = insert(d, "gross", 1, { text: "", origin: { kind: "open", ref: 1 } });
+  assert.deepEqual(customMillions(open, [row]), []);
 });
 
 test("a fresh review keeps the checked row's history on the correct work after links are replaced", () => {

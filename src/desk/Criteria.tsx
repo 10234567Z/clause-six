@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { FileCheck2, Plus, Scale, Trash2 } from "lucide-react";
+import { experienceWindow } from "../domain/evaluate";
+import { dateFromText, normalize } from "../reading/protocol";
 import { deadlines, notices } from "../records/case";
 import { day } from "../ui/format";
 import { confirmSources, type SourceCheck } from "./source-checks";
@@ -78,7 +80,7 @@ function MatchSources({
 export function Origin({ cell }: { cell: Cell }) {
   const origin = cell.origin;
   if (!origin) return null;
-  if (origin.kind === "manual") return <span className={s.typed}>Entered by hand</span>;
+  if (origin.kind === "manual") return <span className={s.typed}>Entered by hand · no link</span>;
   if (origin.kind === "published")
     return (
       <Link
@@ -105,6 +107,21 @@ export function Origin({ cell }: { cell: Cell }) {
     </a>
   );
 }
+function linked(cell: Cell) {
+  return cell.origin && cell.origin.kind !== "manual";
+}
+function LinkAdvice({ cells, work }: { cells: Cell[]; work?: number }) {
+  if (!cells.some(linked)) return null;
+  const mixed = cells.some((c) => c.origin?.kind === "manual");
+  return (
+    <p className={s.hint} id={`links-${work ?? "notice"}`}>
+      {mixed
+        ? "Source checks across pages and files cover linked fields only. Verify hand entries separately."
+        : "Editing a linked value here removes its link and source checks."}{" "}
+      To correct a reading, link a new transcription in Document reader.
+    </p>
+  );
+}
 function TextField({
   id,
   label,
@@ -128,13 +145,20 @@ function TextField({
         {label}
         <WorkNumber number={work} />
       </label>
-      <ValueInput {...{ id, type, onChange, disabled }} value={cell.text} />
+      <ValueInput
+        {...{ id, type, onChange, disabled }}
+        value={cell.text}
+        describedBy={linked(cell) ? `links-${work ?? "notice"}` : undefined}
+      />
       <Origin cell={cell} />
     </div>
   );
 }
 export function Criteria({ draft, change, checks, pending }: Props) {
   const { rules, works } = draft;
+  const deadline = dateFromText(rules.deadline.text);
+  const years = normalize("years", rules.years.text);
+  const eligible = deadline && years && experienceWindow(deadline, Number(years));
   function choose(notice: Draft["notice"]) {
     if (
       Object.values(rules).some((c) => c.text && c.origin?.kind !== "published") &&
@@ -190,7 +214,18 @@ export function Criteria({ draft, change, checks, pending }: Props) {
           {field("years", "Lookback · years")}
           {field("rate", "Uplift · % a year")}
         </div>
-        <p className={s.hint}>Enter 7 for a 7% annual increase. Enter 0 for no increase.</p>
+        <p className={s.hint}>
+          {eligible && (
+            <>
+              Completion window:{" "}
+              <strong>
+                {day(eligible.start)} to {day(eligible.end)}
+              </strong>
+              , inclusive.{" "}
+            </>
+          )}
+          Enter 7 for a 7% annual increase. Enter 0 for no increase.
+        </p>
         <fieldset>
           <legend>Minimum per work, in rupees</legend>
           <p>Enter each minimum. Mark an option absent only if the notice leaves it out.</p>
@@ -216,6 +251,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
             })}
           </div>
         </fieldset>
+        <LinkAdvice cells={Object.values(rules)} />
         <div className={s.field}>
           <label htmlFor="rule-convention">How to count a partial year</label>
           <select
@@ -248,7 +284,8 @@ export function Criteria({ draft, change, checks, pending }: Props) {
         </h2>
         <p>
           Use the gross completed value, excluding estimates, orders and payments. Enter a day as
-          DD-MM-YYYY (04/05 means 4 May), or just YYYY if the record gives only a year.
+          DD-MM-YYYY (04/05 means 4 May). A year alone (YYYY) tests every day in that year. If any day
+          falls after the deadline, get the exact date.
         </p>
         <p className={s.hint}>
           Check the notice’s definition of cost. Both BARC notices include government or client
@@ -314,6 +351,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
                 onChange={(v) => update(w, { completion: manual(v) })}
               />
             </div>
+            <LinkAdvice cells={[w.gross, w.completion]} work={i + 1} />
             <MatchSources
               draft={draft}
               change={change}
