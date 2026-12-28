@@ -143,9 +143,9 @@ function holdout() {
   )
     throw Error("Revisit the holdout comparison");
   const amount = (s: string) => Number(s).toLocaleString("en-IN");
-  return `<h3>What did a second prompt buy?</h3>
-    <p>On ${first.total} new synthetic works, agreement and ranking each accepted ${pair.accepted} (${shared} in common), with
-    <b>one error each on different works</b>. Both prompts read ${amount(miss.answer)} for ${amount(miss.expected)}.
+  return `<h3>What happened on new works?</h3>
+    <p>On ${first.total} new synthetic works, agreement and ranking each accepted ${pair.accepted} (${shared} in common).
+    <b>Each missed a different work.</b> ${link(`${site}/evaluation/#answer/holdout/0/${miss.id}`, "Both prompts")} read ${amount(miss.answer)} for ${amount(miss.expected)}.
     First prompts took ${first.seconds} model seconds; second prompts added ${(pair.seconds - first.seconds).toFixed(3)}.</p>`;
 }
 
@@ -156,6 +156,8 @@ function study() {
   const stop = extra.decisions.find((r) => r.gate === 0 && r.targeted)!;
   const planned = extra.decisions.find((r) => r.gate === minMargin && r.targeted)!;
   const baseline = extra.decisions.find((r) => r.gate === minMargin && !r.targeted)!;
+  if (stop.errors !== all.errors || planned.accepted !== baseline.accepted)
+    throw Error("Revisit the inspection comparison");
   const strict = tables.rupees.scores.find((r) => r.gate === minMargin)!;
   const claims = tables.fact?.budget.find((r) => r.gate === 0);
   const comparison = claims
@@ -164,10 +166,10 @@ function study() {
   return `<aside><h2>When can the reviewer stop?</h2>
     <p>We tested January’s thresholds with verified dates. In each of four image conditions the same eight synthetic stress works yielded 8 singles, 28 pairs and 56 triples.
     One prompt settled ${direct.accepted} of ${stop.total} correlated cases automatically (${direct.errors} errors).</p>
-    <p>Assume perfect source checks. Stop when no open amount can change the result. Averaging uniformly over all inspection orders,
-    <b>planned gap ${minMargin}</b> took ${planned.randomChecks} checks vs ${baseline.checks} for checking all open amounts (${planned.accepted} automatic).
-    <b>Retrospective agreement</b> took ${stop.randomChecks} vs ${all.checks} (${stop.accepted} vs ${all.accepted} automatic, ${stop.errors} vs ${all.errors} errors).
-    We did not measure staff time.</p></aside>
+    <p>Assume perfect checks. Stop when no open amount can change the result. Across all orders, <b>planned gap ${minMargin}</b> averaged
+    ${planned.randomChecks} checks vs ${baseline.checks} exhaustive (${planned.accepted} automatic).
+    <b>Retrospective agreement:</b> checking all declines took ${all.checks} checks (${all.accepted} automatic).
+    Early stopping averaged ${stop.randomChecks} checks (${stop.accepted} automatic). Both made ${stop.errors} errors. We did not time reviewers.</p></aside>
     <div class="columns"><div>${holdout()}</div>
     <div><h3>Can both prompts be wrong?</h3>
     <p>${comparison} ${agreementError()} Small samples and repeated layouts limit transfer.</p></div></div>
@@ -214,14 +216,14 @@ ${failure()}
 ${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sources.november.url + "#page=2", "Nov. deadline"), link(sources.november.url + "#page=3", "Terms"), link(sources.january.url + "#page=2", "Jan. deadline"), link(sources.january.url + "#page=3", "Terms"), ref(`evidence/records/predictions.jsonl#L${lost.line}`, "Trace"), ref("docs/model.md", "Model"), link(site + "/case/", "Try the case")])}
 </article>
 <article class="results">${header}<main>
-<h1>What gets through <em>unchecked?</em></h1>
-<p>Archived first responses on supplied crops. Accuracy = correct, supported answers / automatic answers (— if none). Guesses on erased targets count as errors. Coverage = auto / N. Manual = review + abstention.</p>
+<h1>Which readings <em>slip through?</em></h1>
+<p>Simulated routing. Accuracy = correct, supported / accepted (— if none). Guesses on erased fields count as errors. Manual = review + abstention. Reviewers still approve desk proposals.</p>
 <div class="matrix">
 <div class="reserve"><table><thead><tr><th colspan="2">Native CPU</th><th>First only</th><th colspan="5">Two readings</th><th colspan="2">First-only errors</th></tr>
-<tr><th>Field</th><th>N</th><th>Auto / err.</th><th>Gap</th><th>Auto</th><th>Err.</th><th>Acc.</th><th>Manual</th><th>Ranked</th><th>Random</th></tr></thead>
+<tr><th>Field</th><th>N</th><th>Accept / err.</th><th>Gap</th><th>Accept</th><th>Err.</th><th>Acc.</th><th>Manual</th><th>Ranked</th><th>Random</th></tr></thead>
 <tbody>${rows}</tbody></table></div>
 <p class="note"><b>Gap 0</b> requires normalized agreement. <b>Gap ${minMargin}</b> also requires the top logit to beat the runner-up by at least ${minMargin} on every content token in both readings. The gap is uncalibrated.</p>
-<p class="note"><b>Matched budget.</b> Rank valid first answers by minimum gap, highest first. Match the two-reading automatic count retrospectively. Random gives expected errors for a uniform subset of that size (zero if empty).</p>
+<p class="note"><b>Matched budget.</b> Rank valid first answers by minimum gap, highest first. Match the two-reading accepted count retrospectively. Random gives expected errors for a uniform subset of that size (zero if empty).</p>
 <p class="note"><b>Sampling.</b> Filing fields share rows. People locate Goa dates for detail crops. Across crops uses prompt one per view vs context alone. TableVQA-Bench (paired claims, short numbers) and ChartQA are subsets. Do not pool rows.</p>
 </div>
 ${study()}
