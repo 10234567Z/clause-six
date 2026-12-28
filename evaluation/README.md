@@ -45,6 +45,21 @@ The [Molvan and Tarapur walkthrough](records/README.md) checks 14 fields on
 seven crops. Its three original PDFs and the held-out Molvan row are covered
 there. `records` is outside `all`.
 
+### Reading the stress decision table
+
+The [simulation](../scripts/scoring.ts) supplies verified dates and keeps
+accepted amounts fixed, including mistakes. Each declined amount can be any
+positive whole-rupee value. With `targeted: false`, inspect every decline.
+With `targeted: true`, stop as soon as all possible amounts give the same
+pass/fail result. Otherwise reveal the original amount for the work the
+engine requests (ties by work ID), then recalculate. Inspections assume
+perfect access to the original, even for erased fields.
+
+`checks` counts simulated amount inspections across 368 calculations,
+counting a work again each time it is inspected. Agreement (gate 0) took
+174 checks for all declines and 143 with early stopping; the strict rule
+(gate 2) took 928 and 712 respectively. These counts do not measure reviewer time.
+
 ## Run Patram on CPU
 
 Use x86-64 Linux with AVX2 and FMA, glibc ≥2.28, standard GIL CPython 3.14
@@ -79,8 +94,27 @@ npm run evaluate -- --spot january-three records
 Choose IDs in the [first responses](../evidence/). A spot check verifies
 the archived file hash and ID before setup or downloads. Unless already prepared,
 even **one** field needs the full model and preparation of its entire set.
-`records` runs the unscored public case. To test access to all three issuer PDFs
-before fetching weights, use `npm run evaluate -- --prepare-only records`.
+`records` runs the unscored public case.
+
+To test access to all three issuer PDFs before fetching weights, or to run
+both the spot check and all 14 fields with one installation, first run:
+
+```sh
+npm run evaluate -- --prepare-only records
+```
+
+Replace the example path with the printed **New evaluation directory**:
+
+```sh
+run='/absolute/path/to/eval.XXXXXXXX'
+python3 -B reader/native/fetch.py
+npm run evaluate -- --prepared "$run" --spot january-three records
+npm run evaluate -- --prepared "$run" records
+```
+
+Use the run root, without `/records`. The full run reads `january-three`
+again and writes `predictions.jsonl` separately from the spot file.
+
 A spot check reads the image twice with the specified
 prompts and a fresh visual prefix. It writes `<scope>/spot-ID.jsonl` and
 compares raw text, automatic answer, status and reason with the published

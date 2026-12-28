@@ -32,7 +32,7 @@ Choose **Check saved report** in the desk to open the read-only checker in anoth
 
 ## What the runs show
 
-These [Linux CPU results](evidence/scores.json) count **accepted answers / total**, with errors among accepted answers in parentheses. The other items require review or abstention.
+These [Linux CPU results](evidence/scores.json) count **accepted answers / total**, with errors among accepted answers in parentheses. Manual share counts reviews and abstentions. These figures measure the reading rule alone. The desk also checks registered references, and a reviewer must choose **Use** to apply any proposal. We did not time reviewers.
 
 | Sample                                                 | First prompt | Two prompts agree | Agree + gap ≥ 2 |
 | ------------------------------------------------------ | -----------: | ----------------: | --------------: |
@@ -72,7 +72,7 @@ node scripts/check-report.ts evidence/browser/november.json
 node scripts/check-report.ts evidence/browser/january.json
 ```
 
-Replay verifies [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader plus datasets and run directories. The [evaluation guide](evaluation/README.md) covers dependencies, private caches and offline preparation.
+Replay verifies [archived responses](evidence/SHA256SUMS) and recomputes scores from labels. To run **fresh inference**, use x86-64 Linux with AVX2, FMA, glibc ≥2.28 and standard CPython 3.14 as `python3`. Allow about 5 GB for the reader plus datasets and run directories. Check the host, then choose **one** inference command. Each fresh invocation installs the runtime and prepares its inputs. The [evaluation guide](evaluation/README.md) shows how to reuse a prepared directory and work offline.
 
 ```sh
 npm run evaluate -- --check                       # host checks only, no downloads

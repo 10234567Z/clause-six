@@ -175,8 +175,23 @@ runs no model inference.
 
 ### Verify the actual desk
 
-With a local Pages build running (`npm run serve:pages`), use the original
-prospectus to check the exported UI. `--crop-only` loads page 238, verifies
+From the repository root with Node.js ≥24.14.0, install dependencies and
+Playwright Chromium, build the Pages export and leave the server running:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run build:pages
+npm run serve:pages
+```
+
+In a second terminal at the repository root, replace `/private/molvan.pdf`
+with the original [prospectus](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf)
+matching the registered SHA-256. `--crop-only` needs no weights. The full
+test requires the four [pinned files](#checkpoint-and-sources) in
+`~/.cache/clause-six-model/`.
+
+`--crop-only` loads page 238, verifies
 the selected area and opens setup. Omit it to run Patram from the four
 local files, inspect the token scores, apply both matching proposals,
 verify reuse and check both notice decisions in the downloaded reports.
