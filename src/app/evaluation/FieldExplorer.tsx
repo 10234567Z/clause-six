@@ -6,7 +6,7 @@ import type { Summary, TableId } from "../../../scripts/analysis";
 import { assess } from "@/reading/protocol";
 import { prettySeconds } from "@/ui/format";
 import { repository } from "@/site";
-import { catalog, percent, rule } from "./catalog";
+import { catalog, issuerLink, percent, rule } from "./catalog";
 import s from "./explorer.module.css";
 
 export type FieldSet = Summary & {
@@ -423,6 +423,7 @@ function Examples({ set, score, linkedIndex }: { set: FieldSet; score: Score; li
   const rows = groups[filter].rows;
   const row = rows[index];
   const item = row?.item;
+  const issuer = issuerLink(set.id, item?.source);
   const labels = across ? ["Context crop", "Detail crop"] : ["First prompt", "Second prompt"];
   return (
     <div className={s.inspector} ref={inspector} id={item && answerId(set, score.gate, item.id)}>
@@ -462,8 +463,20 @@ function Examples({ set, score, linkedIndex }: { set: FieldSet; score: Score; li
           <>
             <p className={s.source}>
               <strong>{item.id}</strong> · {set.title}
-              {item.source && ` · ${item.source}`}
+              {!issuer && item.source && ` · ${item.source}`}
               {rankFailures.has(item.id) && <b className={s.negative}> · Rank error</b>}
+              {issuer && (
+                <a
+                  className={`textlink ${s.issuer}`}
+                  href={issuer.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>{issuer.label}</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                  <span className="sr"> (opens in a new tab)</span>
+                </a>
+              )}
             </p>
             <dl className={s.answers}>
               {labels.map((label, i) => {

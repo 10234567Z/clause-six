@@ -231,8 +231,15 @@ test("the new works expose distinct errors for agreement and first-answer rankin
 test("filing results preserve trailing zeros, the matching year and joint coverage", async ({
   page,
 }) => {
+  const external: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname === "www.sebi.gov.in") external.push(request.url());
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("evaluation/");
   const explorer = page.getByRole("region", { name: "Field explorer" });
+  const pdf = "https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf";
+  const source = explorer.getByRole("link", { name: /Krishna Buildspace filing \(SEBI\)/ });
   for (const [id, field, print, line] of [
     ["millions", "filing-07-value", "624.20", 11],
     ["years", "filing-07-completion", "2023", 12],
@@ -245,7 +252,19 @@ test("filing results preserve trailing zeros, the matching year and joint covera
       "href",
       new RegExp(`/filing/predictions.jsonl#L${line}$`),
     );
+    await expect(source).toHaveAttribute("href", `${pdf}#page=238`);
+    await expect(source).toHaveAccessibleName(/Original PDF page 238, row 7 .*opens in a new tab/);
+    await expect(source).toHaveAttribute("rel", /noreferrer/);
+    await expect(source).toHaveAttribute("target", "_blank");
   }
+  await explorer.getByLabel("Field ID").selectOption({ label: "filing-23-completion" });
+  await expect(source).toHaveAttribute("href", `${pdf}#page=240`);
+  await expect(source).toContainText("page 240, row 23");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await explorer.getByLabel("Field set").selectOption("holdout");
+  await expect(source).toHaveCount(0);
+  expect(external).toEqual([]);
   await page
     .locator("#samples")
     .getByText(/Does the reader get both cells right/)

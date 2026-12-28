@@ -1,5 +1,6 @@
 import type { TableId } from "../../../scripts/analysis";
 import type { Subset } from "../../../scripts/traces";
+import records from "../../records/sources.json" with { type: "json" };
 
 /** Keep the populations separate, including the second view of each certificate. */
 export const catalog = {
@@ -66,6 +67,31 @@ export const catalog = {
 } satisfies Record<TableId, { title: string; description: string; study: Subset }>;
 
 export const order = Object.keys(catalog) as TableId[];
+
+// The scorer carries each frozen label's PDF location through to example.source,
+// including the paired Goa view. Queue positions change with the selected gate.
+export function issuerLink(set: TableId, source?: string) {
+  if (!source) return;
+  const study = catalog[set].study;
+  if (study === "filing") {
+    const match = /^PDF p\. ([1-9]\d*), row ([1-9]\d*)$/.exec(source);
+    if (!match) return;
+    return {
+      href: `${records.molvan.url}#page=${match[1]}`,
+      label: `Krishna Buildspace filing (SEBI) · Original PDF page ${match[1]}, row ${match[2]}`,
+    };
+  }
+  if (study === "dates") {
+    const match = /^PDF p\. ([1-9]\d*)$/.exec(source);
+    if (!match || match[1] === "10") return; // The completion date is on page 11.
+    const bundle =
+      "https://static.goavidhansabha.gov.in/goalpub/docs/question_docs/file_42e82ea6-6080-468e-b5b6-50e177bbe0fd.pdf";
+    return {
+      href: `${bundle}#page=${match[1]}`,
+      label: `Goa Legislative Assembly · Original PDF page ${match[1]}`,
+    };
+  }
+}
 
 export function percent(value: number | null) {
   return value === null ? "—" : `${Number((100 * value).toFixed(1))}%`;
