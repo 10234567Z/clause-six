@@ -73,8 +73,8 @@ function facets(
 const predictions = "evidence/dates/predictions.jsonl";
 
 export function pairedRows(
-  context: Row[],
-  detail: Row[],
+  context: Summary["scores"],
+  detail: Summary["scores"],
   changes: NonNullable<Report["extra"]["dateChanges"]>,
   rows: RecordRow[],
   archive: string,
@@ -159,7 +159,8 @@ export function CropComparison({ comparisons }: { comparisons: ReturnType<typeof
       <p>
         Each rule runs separately on each view. Direct uses the first prompt. Agreement requires both
         prompts to agree on the same crop. Gap rules also require every answer token to meet the
-        threshold. The desk uses {rule(deskRule)} for full dates.
+        threshold. The desk uses {rule(deskRule)} for full dates. Model time sums requests on that view.
+        It excludes the time a person spent selecting the crops.
       </p>
       <p>
         A <strong>gain</strong> means only the close-up gave a correct automatic answer. A{" "}
@@ -193,6 +194,7 @@ export function CropComparison({ comparisons }: { comparisons: ReturnType<typeof
                   ["Review", before.review, after.review],
                   ["Abstain", before.abstain, after.abstain],
                   ["Manual", percent(before.manualShare), percent(after.manualShare)],
+                  ["Model time", prettySeconds(before.seconds), prettySeconds(after.seconds)],
                 ].map(([label, a, b]) => (
                   <tr key={label}>
                     <th scope="row">{label}</th>

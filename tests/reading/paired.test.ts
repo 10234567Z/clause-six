@@ -82,6 +82,8 @@ test("render paired raw links only when dates are included", () => {
   const comparisons = fixture().compare();
   const html = renderToStaticMarkup(createElement(CropComparison, { comparisons }));
   assert.equal(html.match(/<table>/g)?.length, 7);
+  assert.equal(html.match(/Model time<\/th><td>40\.0 s<\/td><td>40\.0 s<\/td>/g)?.length, 1);
+  assert.equal(html.match(/Model time<\/th><td>1m 20s<\/td><td>1m 20s<\/td>/g)?.length, 6);
   assert.match(html, /goa-01 · Gain/);
   assert.match(html, /goa-02 · Loss/);
   const links = [...html.matchAll(/\/blob\/main\/evidence\/dates\/predictions\.jsonl#L(\d+)"/g)];
