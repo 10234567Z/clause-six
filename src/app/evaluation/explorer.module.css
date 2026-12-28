@@ -130,7 +130,7 @@
   width: 100%;
   min-height: 44px;
   background: var(--white);
-  border: 1px solid #81968e;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
   padding: 8px;
   font-size: 1rem;

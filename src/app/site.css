@@ -2,6 +2,7 @@
   --ink: #112f2a;
   --muted: #536762;
   --line: #cdd7cf;
+  --control-line: #70887f;
   --paper: #f8f7f1;
   --white: #fffefa;
   --green: #0c5645;
@@ -229,12 +230,12 @@ input[type="range"] {
 .btn.alt {
   background: transparent;
   color: var(--green);
-  border-color: #93a49c;
+  border-color: var(--control-line);
 }
 .btn.alt:hover:not(:disabled) {
   color: var(--ink);
   background: var(--mint);
-  border-color: #80978f;
+  border-color: var(--green);
 }
 .btn.small {
   min-height: 40px;

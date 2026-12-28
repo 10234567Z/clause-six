@@ -27,6 +27,53 @@ for (const route of ["./", "case/", "review/", "report/", "evaluation/"]) {
 test.describe("narrow touch screen", () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
 
+  test("manual review skips the reader and confirms the deadline in words", async ({ page }) => {
+    await page.goto("review/");
+    const manual = page.getByRole("link", { name: "Enter values manually" });
+    await expect(manual).toBeInViewport();
+    await manual.tap();
+    const tender = page.getByRole("region", { name: "Tender terms" });
+    await expect(tender).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#notice")).toBeFocused();
+    const deadline = page.getByLabel("Bid deadline", { exact: true });
+    await expect(deadline).toBeInViewport();
+    await deadline.fill("2025-05-04");
+    await expect(deadline).toHaveAccessibleDescription("4 May 2025");
+    await expect(tender.locator("time")).toHaveText("4 May 2025");
+    await deadline.fill("2025-04-05");
+    await expect(tender.locator("time")).toHaveText("5 Apr 2025");
+    await deadline.fill("");
+    await expect(tender.locator("time")).toHaveCount(0);
+    await page.locator("#notice").selectOption("november");
+    await expect(deadline).toHaveAccessibleDescription(/19 Nov 2025 .*removes its link/);
+    await checkPage(page);
+  });
+
+  test("the calendar displays the active convention and amount beside the date", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto("case/#calendar");
+    const slider = page.getByRole("slider");
+    const basis = page.locator("#calendar-basis");
+    const edit = page.getByRole("link", { name: "Change assumptions" });
+    await expect(basis).toBeInViewport();
+    await expect(basis).toHaveText("Prorated · ₹39,80,000 · as printed");
+    await edit.tap();
+    const settings = page.getByRole("complementary", { name: "Calculation assumptions" });
+    await expect(settings).toBeFocused();
+    await settings.getByLabel("Count only full years").check();
+    const amount = settings.getByLabel("Value before uplift");
+    await amount.selectOption("3975000");
+    await expect(basis).toHaveText("Full years only · ₹39,75,000 · −₹5,000");
+    await page.evaluate(() => document.fonts.ready);
+    expect(await basis.locator("span").evaluate((el) => el.getClientRects().length)).toBe(1);
+    await amount.selectOption("3985000");
+    await expect(slider).toHaveAccessibleDescription("Full years only · ₹39,85,000 · +₹5,000");
+    await page.getByRole("button", { name: "Reset", exact: true }).tap();
+    await expect(slider).toHaveAccessibleDescription("Prorated · ₹39,80,000 · as printed");
+    await checkPage(page);
+  });
+
   test("the open menu closes when focus or a tap moves into the review", async ({ page }) => {
     await page.goto("review/?file=january");
     const menu = page.getByRole("button", { name: "Menu" });

@@ -270,9 +270,7 @@ export function Result({
             <h2>{title}</h2>
           </div>
           {empty ? (
-            <p>
-              Add a tender and a work record. You can type values directly or read them from a document.
-            </p>
+            <p>Use the document reader below or type in the tender terms and a completed work.</p>
           ) : !valid ? (
             <p>{explain(result.reason, input)}</p>
           ) : review ? (
@@ -297,6 +295,13 @@ export function Result({
           )}
           {excluded.length > 0 && <p>Excluded from the value test: {excluded.join(", ")}.</p>}
         </div>
+        {empty && download && (
+          <div className={s.controls}>
+            <a href="#tender" className="btn alt small">
+              Enter values manually <ArrowDown size={16} />
+            </a>
+          </div>
+        )}
         {!empty && download && (
           <div className={s.controls}>
             {review && (

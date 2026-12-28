@@ -139,6 +139,8 @@ function TextField({
   disabled?: boolean;
   work?: number;
 }) {
+  const date = type === "date" && dateFromText(cell.text);
+  const descriptions = [date && `${id}-date`, linked(cell) && `links-${work ?? "notice"}`];
   return (
     <div className={s.field}>
       <label htmlFor={id}>
@@ -148,8 +150,13 @@ function TextField({
       <ValueInput
         {...{ id, type, onChange, disabled }}
         value={cell.text}
-        describedBy={linked(cell) ? `links-${work ?? "notice"}` : undefined}
+        describedBy={descriptions.filter(Boolean).join(" ")}
       />
+      {date && (
+        <time className={s.date} id={`${id}-date`} dateTime={date}>
+          {day(date)}
+        </time>
+      )}
       <Origin cell={cell} />
     </div>
   );
@@ -190,7 +197,7 @@ export function Criteria({ draft, change, checks, pending }: Props) {
   }
   return (
     <>
-      <section className={s.block} id="tender" aria-labelledby="tender-heading">
+      <section className={s.block} id="tender" tabIndex={-1} aria-labelledby="tender-heading">
         <h2 id="tender-heading">
           <Scale size={22} /> Tender terms
         </h2>
@@ -256,13 +263,17 @@ export function Criteria({ draft, change, checks, pending }: Props) {
           <label htmlFor="rule-convention">How to count a partial year</label>
           <select
             id="rule-convention"
+            aria-describedby="convention-note"
             value={draft.convention}
             onChange={(e) => change({ ...draft, convention: e.target.value as Draft["convention"] })}
           >
-            <option value="both">Unspecified · test both methods</option>
+            <option value="both">Unspecified · test both</option>
             <option value="completed">Completed years only</option>
-            <option value="prorated">Prorate by days between anniversaries</option>
+            <option value="prorated">Prorate by days</option>
           </select>
+          <p className={s.hint} id="convention-note">
+            Proration uses the fraction of days elapsed between completion anniversaries.
+          </p>
         </div>
         <MatchSources draft={draft} change={change} check={checks.find((c) => c.workKey === null)} />
         <details>

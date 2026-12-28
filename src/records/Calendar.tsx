@@ -15,6 +15,11 @@ function cutoff(mode: Convention, gross: number) {
 }
 const original = cutoff("prorated", baseAmount);
 const steps = [0, 5000, -5000];
+function amountLabel(value: number) {
+  const change = value - baseAmount;
+  const note = change === 0 ? "as printed" : `${change < 0 ? "−" : "+"}${money(Math.abs(change))}`;
+  return `${money(value)} · ${note}`;
+}
 
 export function Calendar() {
   const [selected, select] = useState(original);
@@ -44,6 +49,12 @@ export function Calendar() {
       </div>
       <div className={s.body}>
         <div className={s.main}>
+          <div className={s.assumptions}>
+            <p id="calendar-basis">
+              {mode === "prorated" ? "Prorated" : "Full years only"} · <span>{amountLabel(gross)}</span>
+            </p>
+            <a href="#calendar-settings">Change assumptions</a>
+          </div>
           <div className={s.navigation}>
             <button
               type="button"
@@ -75,6 +86,7 @@ export function Calendar() {
                 background: `linear-gradient(to right, #28705a 0 ${((last + 0.5) / (days.length - 1)) * 100}%, #c55c30 ${((last + 0.5) / (days.length - 1)) * 100}% 100%)`,
               }}
               aria-label="Possible completion date in 2022"
+              aria-describedby="calendar-basis"
               aria-valuetext={day(date)}
               onChange={(e) => select(Number(e.target.value))}
             />
@@ -115,7 +127,12 @@ export function Calendar() {
             })}
           </div>
         </div>
-        <aside className={s.settings}>
+        <aside
+          className={s.settings}
+          id="calendar-settings"
+          aria-label="Calculation assumptions"
+          tabIndex={-1}
+        >
           <fieldset>
             <legend>Partial years</legend>
             {(["prorated", "completed"] as const).map((choice) => (
@@ -136,7 +153,7 @@ export function Calendar() {
             <select value={gross} onChange={(e) => setGross(Number(e.target.value))}>
               {steps.map((n) => (
                 <option key={n} value={baseAmount + n}>
-                  {money(baseAmount + n)} · {n === 0 ? "as printed" : n < 0 ? "−₹5,000" : "+₹5,000"}
+                  {amountLabel(baseAmount + n)}
                 </option>
               ))}
             </select>

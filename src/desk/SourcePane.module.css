@@ -45,7 +45,7 @@
 .panel .fields select,
 .panel .transcribe input {
   min-height: 44px;
-  border: 1px solid #a0b1a7;
+  border: 1px solid var(--control-line);
   background: white;
   border-radius: 6px;
   width: 100%;
