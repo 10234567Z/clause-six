@@ -43,3 +43,25 @@ The script checks the full file hash, renders only the three specified pages
 in memory, saves only the two columns and compares the input manifest byte
 for byte. No other fields from the filing are used. Do not redistribute
 the PDF or page images.
+
+## What the two prompts added
+
+On these [22 supplied rows](labels.csv), **the first prompt already read
+both fields correctly on every row**. Agreement and agreement plus gap 2
+each kept all 22 pairs, with zero errors, reviews or abstentions. The
+[matched ranking](../MATCHED.md) kept the same fields. A second prompt
+added 718.440 model seconds with no observed gain here (1,989.686 seconds
+for the two first prompts per row across the set; 2,708.126 for all four).
+These are sums from one Linux run. Other machine load can affect timings.
+
+The [raw answers](../../evidence/filing/predictions.jsonl) include the
+trailing zero in [`624.20`](../../evidence/filing/predictions.jsonl#L11)
+and [`140.60`](../../evidence/filing/predictions.jsonl#L35) on both
+prompts. At gap 5, three correct amounts on rows 18, 19 and 21 go to
+review, leaving 19/22 complete rows. The original rule stays fixed.
+
+The amounts are distinct, but only four different years appear
+(2022–2025), all on one company’s table. The results cannot establish
+accuracy on a full page with competing dates or another issuer’s forms.
+Recompute the [scores](../../evidence/scores.json) with
+`npm run replay -- evidence filing`.

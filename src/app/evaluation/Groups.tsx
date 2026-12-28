@@ -135,9 +135,12 @@ export function Groups({ report }: { report: Report }) {
             rows={extra.filingPairs.map((row) => ["Both fields", row])}
           />
           <p>
-            Model time for all 22 rows: {prettySeconds(extra.filingPairs[0].seconds)} for the first
-            prompt on each field and {prettySeconds(extra.filingPairs[1].seconds)} for both prompts. The
-            amount is read first. The year reuses that image context.
+            The first prompt already read both fields correctly on all {extra.filingPairs[0].total}{" "}
+            rows. The second prompt added{" "}
+            {prettySeconds(extra.filingPairs[1].seconds - extra.filingPairs[0].seconds)} of model time
+            with no gain here ({prettySeconds(extra.filingPairs[0].seconds)} to{" "}
+            {prettySeconds(extra.filingPairs[1].seconds)}). The amount is read first and the year reuses
+            that image context. Only four different years appear.
           </p>
           <a className="textlink" href={`${repository}/tree/main/evaluation/filing`}>
             Inspect the 22 rows <ArrowUpRight size={16} />

@@ -6343,5 +6343,1452 @@
       "failures": [],
       "seconds": 140.196
     }
+  ],
+  "millions": [
+    {
+      "gate": "direct",
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 1738.968
+    },
+    {
+      "gate": 0,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2167.193
+    },
+    {
+      "gate": 1,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2167.193
+    },
+    {
+      "gate": 2,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2167.193
+    },
+    {
+      "gate": 3,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2167.193
+    },
+    {
+      "gate": 4,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2167.193
+    },
+    {
+      "gate": 5,
+      "total": 22,
+      "accepted": 19,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 3,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.863636,
+      "reviewShare": 0.136364,
+      "manualShare": 0.136364,
+      "failures": [],
+      "seconds": 2167.193
+    }
+  ],
+  "millionsBudget": [
+    {
+      "gate": 0,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 1,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 2,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 3,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 4,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 5,
+      "accepted": 19,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    }
+  ],
+  "millionsById": [
+    {
+      "id": "filing-01-value",
+      "gate": 0,
+      "source": "PDF p. 238, row 1",
+      "expected": "18.42",
+      "raw": [
+        "18.42",
+        "18.42"
+      ],
+      "margins": [
+        8.078792065382004,
+        6.251557171344757
+      ],
+      "status": "accept",
+      "answer": "18.42",
+      "values": [
+        "18.42"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-02-value",
+      "gate": 0,
+      "source": "PDF p. 238, row 2",
+      "expected": "37.52",
+      "raw": [
+        "37.52",
+        "37.52"
+      ],
+      "margins": [
+        7.7627673745155334,
+        5.261959195137024
+      ],
+      "status": "accept",
+      "answer": "37.52",
+      "values": [
+        "37.52"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-03-value",
+      "gate": 0,
+      "source": "PDF p. 238, row 3",
+      "expected": "34.15",
+      "raw": [
+        "34.15",
+        "34.15"
+      ],
+      "margins": [
+        7.602554678916931,
+        6.0883840918540955
+      ],
+      "status": "accept",
+      "answer": "34.15",
+      "values": [
+        "34.15"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-05-value",
+      "gate": 0,
+      "source": "PDF p. 238, row 5",
+      "expected": "30.73",
+      "raw": [
+        "30.73",
+        "30.73"
+      ],
+      "margins": [
+        8.69647154211998,
+        6.742411255836487
+      ],
+      "status": "accept",
+      "answer": "30.73",
+      "values": [
+        "30.73"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-06-value",
+      "gate": 0,
+      "source": "PDF p. 238, row 6",
+      "expected": "30.82",
+      "raw": [
+        "30.82",
+        "30.82"
+      ],
+      "margins": [
+        8.816253691911697,
+        7.098302483558655
+      ],
+      "status": "accept",
+      "answer": "30.82",
+      "values": [
+        "30.82"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-07-value",
+      "gate": 0,
+      "source": "PDF p. 238, row 7",
+      "expected": "624.20",
+      "raw": [
+        "624.20",
+        "624.20"
+      ],
+      "margins": [
+        6.968165159225464,
+        5.499269664287567
+      ],
+      "status": "accept",
+      "answer": "624.20",
+      "values": [
+        "624.20"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-08-value",
+      "gate": 0,
+      "source": "PDF p. 238, row 8",
+      "expected": "81.64",
+      "raw": [
+        "81.64",
+        "81.64"
+      ],
+      "margins": [
+        7.6487544775009155,
+        5.9581345319747925
+      ],
+      "status": "accept",
+      "answer": "81.64",
+      "values": [
+        "81.64"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-09-value",
+      "gate": 0,
+      "source": "PDF p. 238, row 9",
+      "expected": "31.65",
+      "raw": [
+        "31.65",
+        "31.65"
+      ],
+      "margins": [
+        8.214978337287903,
+        6.786879062652588
+      ],
+      "status": "accept",
+      "answer": "31.65",
+      "values": [
+        "31.65"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-10-value",
+      "gate": 0,
+      "source": "PDF p. 238, row 10",
+      "expected": "9.31",
+      "raw": [
+        "9.31",
+        "9.31"
+      ],
+      "margins": [
+        8.259438276290894,
+        6.55832976102829
+      ],
+      "status": "accept",
+      "answer": "9.31",
+      "values": [
+        "9.31"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-11-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 11",
+      "expected": "433.56",
+      "raw": [
+        "433.56",
+        "433.56"
+      ],
+      "margins": [
+        7.395687103271484,
+        5.818218946456909
+      ],
+      "status": "accept",
+      "answer": "433.56",
+      "values": [
+        "433.56"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-12-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 12",
+      "expected": "31.43",
+      "raw": [
+        "31.43",
+        "31.43"
+      ],
+      "margins": [
+        8.177846550941467,
+        6.330439448356628
+      ],
+      "status": "accept",
+      "answer": "31.43",
+      "values": [
+        "31.43"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-13-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 13",
+      "expected": "245.85",
+      "raw": [
+        "245.85",
+        "245.85"
+      ],
+      "margins": [
+        8.014211535453796,
+        6.000476002693176
+      ],
+      "status": "accept",
+      "answer": "245.85",
+      "values": [
+        "245.85"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-14-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 14",
+      "expected": "392.14",
+      "raw": [
+        "392.14",
+        "392.14"
+      ],
+      "margins": [
+        8.384250283241272,
+        6.790697336196899
+      ],
+      "status": "accept",
+      "answer": "392.14",
+      "values": [
+        "392.14"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-15-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 15",
+      "expected": "39.76",
+      "raw": [
+        "39.76",
+        "39.76"
+      ],
+      "margins": [
+        8.64296805858612,
+        7.000195741653442
+      ],
+      "status": "accept",
+      "answer": "39.76",
+      "values": [
+        "39.76"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-16-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 16",
+      "expected": "173.55",
+      "raw": [
+        "173.55",
+        "173.55"
+      ],
+      "margins": [
+        7.285035252571106,
+        5.418064653873444
+      ],
+      "status": "accept",
+      "answer": "173.55",
+      "values": [
+        "173.55"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-17-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 17",
+      "expected": "86.92",
+      "raw": [
+        "86.92",
+        "86.92"
+      ],
+      "margins": [
+        8.029738426208496,
+        6.501016855239868
+      ],
+      "status": "accept",
+      "answer": "86.92",
+      "values": [
+        "86.92"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-18-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 18",
+      "expected": "92.16",
+      "raw": [
+        "92.16",
+        "92.16"
+      ],
+      "margins": [
+        7.00829553604126,
+        4.51174533367157
+      ],
+      "status": "accept",
+      "answer": "92.16",
+      "values": [
+        "92.16"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-19-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 19",
+      "expected": "140.60",
+      "raw": [
+        "140.60",
+        "140.60"
+      ],
+      "margins": [
+        5.4452431201934814,
+        4.340881645679474
+      ],
+      "status": "accept",
+      "answer": "140.60",
+      "values": [
+        "140.60"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-20-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 20",
+      "expected": "30.12",
+      "raw": [
+        "30.12",
+        "30.12"
+      ],
+      "margins": [
+        8.032351434230804,
+        6.53181791305542
+      ],
+      "status": "accept",
+      "answer": "30.12",
+      "values": [
+        "30.12"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-21-value",
+      "gate": 0,
+      "source": "PDF p. 239, row 21",
+      "expected": "224.11",
+      "raw": [
+        "224.11",
+        "224.11"
+      ],
+      "margins": [
+        6.919617176055908,
+        4.767788767814636
+      ],
+      "status": "accept",
+      "answer": "224.11",
+      "values": [
+        "224.11"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-22-value",
+      "gate": 0,
+      "source": "PDF p. 240, row 22",
+      "expected": "341.48",
+      "raw": [
+        "341.48",
+        "341.48"
+      ],
+      "margins": [
+        7.680566787719727,
+        6.243986070156097
+      ],
+      "status": "accept",
+      "answer": "341.48",
+      "values": [
+        "341.48"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-23-value",
+      "gate": 0,
+      "source": "PDF p. 240, row 23",
+      "expected": "31.01",
+      "raw": [
+        "31.01",
+        "31.01"
+      ],
+      "margins": [
+        6.7068092823028564,
+        6.486667573451996
+      ],
+      "status": "accept",
+      "answer": "31.01",
+      "values": [
+        "31.01"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    }
+  ],
+  "years": [
+    {
+      "gate": "direct",
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 250.718
+    },
+    {
+      "gate": 0,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 540.933
+    },
+    {
+      "gate": 1,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 540.933
+    },
+    {
+      "gate": 2,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 540.933
+    },
+    {
+      "gate": 3,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 540.933
+    },
+    {
+      "gate": 4,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 540.933
+    },
+    {
+      "gate": 5,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 540.933
+    }
+  ],
+  "yearsBudget": [
+    {
+      "gate": 0,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 1,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 2,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 3,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 4,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    },
+    {
+      "gate": 5,
+      "accepted": 22,
+      "errors": 0,
+      "rankedErrors": 0,
+      "rankedAccuracy": 1,
+      "randomErrors": 0,
+      "failures": []
+    }
+  ],
+  "yearsById": [
+    {
+      "id": "filing-01-completion",
+      "gate": 0,
+      "source": "PDF p. 238, row 1",
+      "expected": "2022",
+      "raw": [
+        "2022",
+        "2022"
+      ],
+      "margins": [
+        5.730065196752548,
+        5.858436346054077
+      ],
+      "status": "accept",
+      "answer": "2022",
+      "values": [
+        "2022"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-02-completion",
+      "gate": 0,
+      "source": "PDF p. 238, row 2",
+      "expected": "2022",
+      "raw": [
+        "2022",
+        "2022"
+      ],
+      "margins": [
+        5.794400006532669,
+        5.622929930686951
+      ],
+      "status": "accept",
+      "answer": "2022",
+      "values": [
+        "2022"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-03-completion",
+      "gate": 0,
+      "source": "PDF p. 238, row 3",
+      "expected": "2023",
+      "raw": [
+        "2023",
+        "2023"
+      ],
+      "margins": [
+        5.864811360836029,
+        5.712001264095306
+      ],
+      "status": "accept",
+      "answer": "2023",
+      "values": [
+        "2023"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-05-completion",
+      "gate": 0,
+      "source": "PDF p. 238, row 5",
+      "expected": "2022",
+      "raw": [
+        "2022",
+        "2022"
+      ],
+      "margins": [
+        5.473237603902817,
+        5.66972142457962
+      ],
+      "status": "accept",
+      "answer": "2022",
+      "values": [
+        "2022"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-06-completion",
+      "gate": 0,
+      "source": "PDF p. 238, row 6",
+      "expected": "2022",
+      "raw": [
+        "2022",
+        "2022"
+      ],
+      "margins": [
+        5.509769469499588,
+        5.8163743019104
+      ],
+      "status": "accept",
+      "answer": "2022",
+      "values": [
+        "2022"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-07-completion",
+      "gate": 0,
+      "source": "PDF p. 238, row 7",
+      "expected": "2023",
+      "raw": [
+        "2023",
+        "2023"
+      ],
+      "margins": [
+        5.677899956703186,
+        5.649039030075073
+      ],
+      "status": "accept",
+      "answer": "2023",
+      "values": [
+        "2023"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-08-completion",
+      "gate": 0,
+      "source": "PDF p. 238, row 8",
+      "expected": "2023",
+      "raw": [
+        "2023",
+        "2023"
+      ],
+      "margins": [
+        5.788925319910049,
+        5.673627197742462
+      ],
+      "status": "accept",
+      "answer": "2023",
+      "values": [
+        "2023"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-09-completion",
+      "gate": 0,
+      "source": "PDF p. 238, row 9",
+      "expected": "2023",
+      "raw": [
+        "2023",
+        "2023"
+      ],
+      "margins": [
+        5.657529443502426,
+        5.742607831954956
+      ],
+      "status": "accept",
+      "answer": "2023",
+      "values": [
+        "2023"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-10-completion",
+      "gate": 0,
+      "source": "PDF p. 238, row 10",
+      "expected": "2023",
+      "raw": [
+        "2023",
+        "2023"
+      ],
+      "margins": [
+        6.267233371734619,
+        6.120311856269836
+      ],
+      "status": "accept",
+      "answer": "2023",
+      "values": [
+        "2023"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-11-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 11",
+      "expected": "2023",
+      "raw": [
+        "2023",
+        "2023"
+      ],
+      "margins": [
+        5.802932024002075,
+        5.819257080554962
+      ],
+      "status": "accept",
+      "answer": "2023",
+      "values": [
+        "2023"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-12-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 12",
+      "expected": "2023",
+      "raw": [
+        "2023",
+        "2023"
+      ],
+      "margins": [
+        5.705376386642456,
+        5.444844007492065
+      ],
+      "status": "accept",
+      "answer": "2023",
+      "values": [
+        "2023"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-13-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 13",
+      "expected": "2023",
+      "raw": [
+        "2023",
+        "2023"
+      ],
+      "margins": [
+        5.697891354560852,
+        5.877902984619141
+      ],
+      "status": "accept",
+      "answer": "2023",
+      "values": [
+        "2023"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-14-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 14",
+      "expected": "2023",
+      "raw": [
+        "2023",
+        "2023"
+      ],
+      "margins": [
+        6.014045149087906,
+        5.8767213225364685
+      ],
+      "status": "accept",
+      "answer": "2023",
+      "values": [
+        "2023"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-15-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 15",
+      "expected": "2024",
+      "raw": [
+        "2024",
+        "2024"
+      ],
+      "margins": [
+        5.732252091169357,
+        5.87152361869812
+      ],
+      "status": "accept",
+      "answer": "2024",
+      "values": [
+        "2024"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-16-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 16",
+      "expected": "2024",
+      "raw": [
+        "2024",
+        "2024"
+      ],
+      "margins": [
+        5.577099621295929,
+        5.820577144622803
+      ],
+      "status": "accept",
+      "answer": "2024",
+      "values": [
+        "2024"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-17-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 17",
+      "expected": "2024",
+      "raw": [
+        "2024",
+        "2024"
+      ],
+      "margins": [
+        5.701988756656647,
+        6.0106528997421265
+      ],
+      "status": "accept",
+      "answer": "2024",
+      "values": [
+        "2024"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-18-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 18",
+      "expected": "2024",
+      "raw": [
+        "2024",
+        "2024"
+      ],
+      "margins": [
+        5.724242955446243,
+        5.827720522880554
+      ],
+      "status": "accept",
+      "answer": "2024",
+      "values": [
+        "2024"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-19-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 19",
+      "expected": "2024",
+      "raw": [
+        "2024",
+        "2024"
+      ],
+      "margins": [
+        5.534190475940704,
+        5.65589439868927
+      ],
+      "status": "accept",
+      "answer": "2024",
+      "values": [
+        "2024"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-20-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 20",
+      "expected": "2024",
+      "raw": [
+        "2024",
+        "2024"
+      ],
+      "margins": [
+        5.305143356323242,
+        5.723812162876129
+      ],
+      "status": "accept",
+      "answer": "2024",
+      "values": [
+        "2024"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-21-completion",
+      "gate": 0,
+      "source": "PDF p. 239, row 21",
+      "expected": "2025",
+      "raw": [
+        "2025",
+        "2025"
+      ],
+      "margins": [
+        6.087436854839325,
+        6.2241575717926025
+      ],
+      "status": "accept",
+      "answer": "2025",
+      "values": [
+        "2025"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-22-completion",
+      "gate": 0,
+      "source": "PDF p. 240, row 22",
+      "expected": "2025",
+      "raw": [
+        "2025",
+        "2025"
+      ],
+      "margins": [
+        5.964611828327179,
+        6.205909013748169
+      ],
+      "status": "accept",
+      "answer": "2025",
+      "values": [
+        "2025"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    },
+    {
+      "id": "filing-23-completion",
+      "gate": 0,
+      "source": "PDF p. 240, row 23",
+      "expected": "2024",
+      "raw": [
+        "2024",
+        "2024"
+      ],
+      "margins": [
+        5.617757230997086,
+        5.7164881229400635
+      ],
+      "status": "accept",
+      "answer": "2024",
+      "values": [
+        "2024"
+      ],
+      "reason": "agree",
+      "wrong": false,
+      "unsupported": false
+    }
+  ],
+  "filingPairs": [
+    {
+      "gate": "direct",
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 1989.686
+    },
+    {
+      "gate": 0,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2708.126
+    },
+    {
+      "gate": 1,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2708.126
+    },
+    {
+      "gate": 2,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2708.126
+    },
+    {
+      "gate": 3,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2708.126
+    },
+    {
+      "gate": 4,
+      "total": 22,
+      "accepted": 22,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 0,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 1,
+      "reviewShare": 0,
+      "manualShare": 0,
+      "failures": [],
+      "seconds": 2708.126
+    },
+    {
+      "gate": 5,
+      "total": 22,
+      "accepted": 19,
+      "wrong": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "review": 3,
+      "abstain": 0,
+      "numericalAccuracy": 1,
+      "accuracy": 1,
+      "coverage": 0.863636,
+      "reviewShare": 0.136364,
+      "manualShare": 0.136364,
+      "failures": [],
+      "seconds": 2708.126
+    }
   ]
 }

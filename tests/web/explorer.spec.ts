@@ -154,6 +154,41 @@ test("the new works expose distinct errors for agreement and first-answer rankin
   ]);
 });
 
+test("filing results preserve trailing zeros, the matching year and joint coverage", async ({
+  page,
+}) => {
+  await page.goto("evaluation/");
+  const explorer = page.getByRole("region", { name: "Field explorer" });
+  for (const [id, field, print, line] of [
+    ["millions", "filing-07-value", "624.20", 11],
+    ["years", "filing-07-completion", "2023", 12],
+  ] as const) {
+    await explorer.getByLabel("Field set").selectOption(id);
+    await explorer.getByLabel("Show fields").selectOption({ label: "All fields (22)" });
+    await explorer.getByLabel("Field ID").selectOption({ label: field });
+    await expect(explorer.locator("code")).toHaveText([`"${print}"`, `"${print}"`, print, print]);
+    await expect(explorer.getByRole("link", { name: "Token scores" })).toHaveAttribute(
+      "href",
+      new RegExp(`/filing/predictions.jsonl#L${line}$`),
+    );
+  }
+  await page
+    .locator("#samples")
+    .getByText(/Does the reader get both cells right/)
+    .click();
+  const joint = page.getByRole("region", { name: "Joint filing row results" });
+  await expect(joint.getByRole("row", { name: /Both fields Agreement/ }).getByRole("cell")).toHaveText([
+    "Agreement",
+    "22 / 22",
+    "0",
+    "100%",
+    "0",
+    "0",
+    "0%",
+  ]);
+  await expect(joint.getByRole("row", { name: /Both fields Gap ≥ 5/ })).toContainText("19 / 22");
+});
+
 test("raw answer queues and verdicts follow the selected stress gate", async ({ page }) => {
   const explorer = await stress(page);
   const filter = explorer.getByRole("combobox", { name: "Show fields" });

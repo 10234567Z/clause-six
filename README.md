@@ -38,6 +38,8 @@ These [Linux CPU results](evidence/scores.json) count **accepted answers / total
 | ------------------------------------------------------ | -----------: | ----------------: | --------------: |
 | [Synthetic · development](evaluation/stress/README.md) |    30/32 (4) |         26/32 (0) |        0/32 (—) |
 | [Synthetic · new works](evaluation/holdout/README.md)  |    30/32 (5) |         24/32 (1) |        0/32 (—) |
+| [Filing · ₹ million](evaluation/filing/README.md)      |    22/22 (0) |         22/22 (0) |       22/22 (0) |
+| [Filing · year](evaluation/filing/README.md)           |    22/22 (0) |         22/22 (0) |       22/22 (0) |
 | [TableVQA-Bench claims](evaluation/public/README.md)   |   52/52 (15) |        46/52 (14) |        2/52 (0) |
 | [TableVQA-Bench integers](evaluation/public/README.md) |    18/20 (9) |         12/20 (3) |        3/20 (0) |
 | [ChartQA integers](evaluation/chart/README.md)         |    25/28 (8) |         22/28 (7) |        6/28 (0) |
@@ -45,6 +47,8 @@ These [Linux CPU results](evidence/scores.json) count **accepted answers / total
 The development run used eight fictional works four ways. It informed the [rule for amounts and years](evaluation/FOLLOWUP.md). At 26 accepted amounts, agreement made zero errors; ranking first answers by minimum token gap made one.
 
 On **32 new works**, the fixed agreement rule got **23/24 accepted amounts right (95.8%)** and sent eight to a person (25%: seven reviews, one abstention). On [a stamped value](evidence/holdout/predictions.jsonl#L2), both prompts read ₹34,72,456 instead of ₹34,72,156. Ranking one prompt at 24 accepts also made one error, [on a different work](evidence/holdout/predictions.jsonl#L5).
+
+On all **22 other completed projects** in the Krishna Buildspace filing, the first prompt got both the printed amount and year right on every row. Agreement preserved all 22 pairs and added 718.440 model seconds. The supplied crops show just two cells and their headings, all from one layout. The test excludes Molvan and does not measure finding a row.
 
 On table claims, agreement made **14 errors versus 10** for the same ranking at 46 accepted. On ChartQA, the stricter rule and single-prompt ranking each made zero errors at six accepts. These [comparisons](evaluation/MATCHED.md) match manual counts; agreement needs a second prompt.
 
@@ -57,6 +61,7 @@ From the repository root with Node.js ≥24.14.0 (`.nvmrc` selects 26), **replay
 ```sh
 npm run replay -- evidence stress
 npm run replay -- evidence holdout
+npm run replay -- evidence filing
 npm run replay -- evidence public
 npm run replay -- evidence chart
 node scripts/check-sources.ts

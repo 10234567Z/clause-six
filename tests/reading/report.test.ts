@@ -135,6 +135,37 @@ test("new works preserve the shared stamp error and the distinct failure at matc
   assert.ok(scores.slice(3).every((s) => !s.accepted && s.accuracy === null));
 });
 
+test("filing readings preserve exact printed decimals, paired rows and the first-prompt ceiling", () => {
+  const { data, tables, extra } = replay(["filing"]);
+  assert.equal(
+    sha(serialize(data)),
+    "cfc6151593c2d81aa240ec9324a88106c2027463200036c79db88b98673744bd",
+  );
+  const values = tables.millions!.examples;
+  const years = tables.years!.examples;
+  assert.equal(new Set(values.map((e) => e.expected)).size, 22);
+  assert.equal(new Set(years.map((e) => e.expected)).size, 4);
+  for (const e of [...values, ...years]) assert.deepEqual(e.raw, [e.expected, e.expected]);
+  assert.deepEqual(
+    values.filter((e) => e.expected.endsWith("0")).map((e) => e.expected),
+    ["624.20", "140.60"],
+  );
+  assert.deepEqual(
+    values.filter((e) => e.margins.some((gap) => gap! < 5)).map((e) => e.id),
+    ["filing-18-value", "filing-19-value", "filing-21-value"],
+  );
+  const joint = extra.filingPairs!;
+  assert.deepEqual(
+    joint.map((r) => r.accepted),
+    [22, 22, 22, 22, 22, 22, 19],
+  );
+  assert.ok(joint.every((r) => r.total === 22 && r.errors === 0 && r.abstain === 0));
+  assert.deepEqual(
+    joint.slice(0, 2).map((r) => r.seconds),
+    [1989.686, 2708.126],
+  );
+});
+
 test("the shared report reproduces the entire first stress sweep and decision study", () => {
   const { data, tables, extra } = replay(["stress"]);
   assert.equal(
