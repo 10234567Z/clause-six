@@ -140,19 +140,30 @@ test("fresh crops reset million units while adjustments keep the selected field"
   await expect(task).toHaveValue("gross");
 
   const drag = async (start: { x: number; y: number }) => {
-    await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await page.mouse.move(start.x + 56, start.y + 36, { steps: 5 });
     await page.mouse.up();
   };
   await task.selectOption("millions");
   await editor.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await editor.hover({ position: { x: 20, y: 20 } });
   const box = (await editor.boundingBox())!;
   await drag({ x: box.x + 20, y: box.y + 20 });
   await expect(task).toHaveValue("gross");
   await task.selectOption("millions");
-  const selection = (await editor.locator('[data-mode="move"]').boundingBox())!;
+  const move = editor.locator('[data-mode="move"]');
+  // Reduced motion must not create an implicit transition on crop geometry.
+  await expect(move).toHaveCSS("transition-duration", "0s");
+  await move.hover();
+  const selection = (await move.boundingBox())!;
+  expect(Math.round(selection.width)).toBe(56);
+  expect(Math.round(selection.height)).toBe(36);
   await drag({ x: selection.x + selection.width / 2, y: selection.y + selection.height / 2 });
+  const moved = (await move.boundingBox())!;
+  expect(Math.round(moved.x - selection.x)).toBe(56);
+  expect(Math.round(moved.y - selection.y)).toBe(36);
+  expect(moved.width).toBe(selection.width);
+  expect(moved.height).toBe(selection.height);
   await expect(task).toHaveValue("millions");
   await page.getByRole("button", { name: "Rotate page clockwise" }).click();
   await editor.press("Enter");

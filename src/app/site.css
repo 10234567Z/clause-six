@@ -451,7 +451,9 @@ input[type="range"] {
   *::after,
   *::before {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* A nonzero duration implicitly transitions every property, including
+       crop bounds. Hit testing must always use the current rectangle. */
+    transition: none !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
