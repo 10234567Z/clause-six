@@ -34,7 +34,7 @@ storage without fetching weights or running inference. To prepare them
 manually with the [native runtime](../../reader/README-native.md):
 
 ```sh
-reader/native/setup.sh --evaluation
+sh reader/native/setup.sh --evaluation
 export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
 python3 -Bs evaluation/filing/prepare.py --out "$HOME/.cache/clause-six/filing"
 ```

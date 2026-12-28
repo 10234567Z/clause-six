@@ -41,7 +41,7 @@ It downloads missing fonts; for offline use copy the four pinned `.ttf` files
 into each output directory first.
 
 ```sh
-reader/native/setup.sh --evaluation
+sh reader/native/setup.sh --evaluation
 export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
 a=$(mktemp -d)
 b=$(mktemp -d)

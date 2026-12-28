@@ -127,7 +127,7 @@ on Linux to prepare the private source crops and default model cache:
 
 ```sh
 npx playwright install chromium
-reader/native/setup.sh --evaluation
+sh reader/native/setup.sh --evaluation
 umask 077
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/clause-six
 mkdir -p "$cache"

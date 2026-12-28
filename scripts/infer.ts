@@ -1,9 +1,9 @@
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { prompts, type Task, type Reading } from "../src/reading/protocol.ts";
+import { referenceFile, sha } from "./references.ts";
 
 export type Item = { id: string; task: Task; image: string; sha256: string; question: string };
 export type Response = Reading & {
@@ -18,9 +18,7 @@ export type RecordRow = {
   promptHash: string;
   reads: [Response, Response];
 };
-export function sha(bytes: Buffer | string) {
-  return createHash("sha256").update(bytes).digest("hex");
-}
+export { sha };
 export function lines<T>(text: string): T[] {
   return text
     .trimEnd()
@@ -45,11 +43,19 @@ export function verifyInputs(root: string, expected?: string) {
   const inputs = lines<Item>(raw);
   if (!inputs.length || new Set(inputs.map((i) => i.id)).size !== inputs.length)
     throw Error("Bad input IDs");
+  const registers: Partial<Record<"public" | "chart", Record<string, string>>> = {};
   for (const item of inputs) {
     const path = resolve(root, item.image);
     if (!path.startsWith(resolve(root) + sep) || sha(readFileSync(path)) !== item.sha256)
       throw Error(`Image mismatch: ${item.id}`);
-    prompts(item.task, item.question);
+    const pair = prompts(item.task, item.question);
+    const scope =
+      item.task === "chart" ? "chart" : ["fact", "number"].includes(item.task) ? "public" : null;
+    if (scope) {
+      const hashes = (registers[scope] ??= JSON.parse(referenceFile(`${scope}/prompts.json`)));
+      if (sha(JSON.stringify(pair)) !== hashes[item.id])
+        throw Error(`Frozen prompt mismatch: ${scope}/${item.id}`);
+    }
   }
   return inputs;
 }
@@ -58,7 +64,9 @@ export function verifyInputs(root: string, expected?: string) {
 export async function infer(root: string, inputs: Item[], output: string) {
   privateDirectory(dirname(output));
   writeFileSync(output, "", { flag: "wx", mode: 0o600 });
-  const child = spawn(resolve("reader/native/run.sh"), [], { stdio: ["pipe", "pipe", "inherit"] });
+  const child = spawn("sh", [resolve("reader/native/run.sh")], {
+    stdio: ["pipe", "pipe", "inherit"],
+  });
   const done = new Promise<number | null>((resolve, reject) => {
     child.once("error", reject);
     child.once("close", resolve);

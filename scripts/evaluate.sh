@@ -59,17 +59,16 @@ private_path "$HOME/.cache/clause-six-model" "the model cache"
 if [ -n "$prepared" ]; then
     private_path "$prepared" "prepared inputs"
     run=$(realpath -e "$prepared")
-    reader/native/setup.sh --offline-check
+    sh reader/native/setup.sh --offline-check
     echo "Using prepared inputs offline: $run"
     python3 -B reader/native/fetch.py --offline
 else
     private_path "$cache" "downloaded inputs"
-    if [ "$check_only" = 1 ]; then exec reader/native/setup.sh --check; fi
-    reader/native/setup.sh --evaluation
+    if [ "$check_only" = 1 ]; then exec sh reader/native/setup.sh --check; fi
+    sh reader/native/setup.sh --evaluation
     mkdir -p "$cache"
     run=$(mktemp -d "$cache/eval.XXXXXXXX")
     echo "New evaluation directory: $run"
-    if [ "$prepare_only" = 0 ]; then python3 -B reader/native/fetch.py; fi
     if [ "$scope" = all ] || [ "$scope" = public ]; then
         python3 -Bs evaluation/public/prepare.py --out "$run/public" --cache "$cache/parquets"
     fi
@@ -92,8 +91,13 @@ else
             python3 -Bs "$script" --out "$run/$name"
         fi
     done
+    # Finish source reconstruction and verify the whole selection before
+    # downloading weights. The reader rechecks inputs immediately before use.
+    node scripts/spot.ts "$run" "$scope"
+    if [ "$prepare_only" = 1 ]; then exit 0; fi
+    python3 -B reader/native/fetch.py
 fi
-if [ "$prepare_only" = 1 ] || [ -n "$spot" ]; then
+if [ -n "$spot" ]; then
     node scripts/spot.ts "$run" "$scope" "$spot"
 elif [ "$scope" = records ]; then
     node scripts/read-sources.ts "$run/records"

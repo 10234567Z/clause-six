@@ -13,12 +13,13 @@ Use a private directory outside the repository. The extraction script checks
 the SHA-256 of the **whole** original PDF before rendering any page.
 
 ```sh
-reader/native/setup.sh --evaluation
-python3 -B reader/native/fetch.py
+sh reader/native/setup.sh --evaluation
 export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"
 run=$(mktemp -d)
 python3 -Bs scripts/sources.py --out "$run/records"
 cmp evaluation/records/inputs.jsonl "$run/records/inputs.jsonl"
+node scripts/spot.ts "$run" records
+python3 -B reader/native/fetch.py
 node scripts/read-sources.ts "$run/records"
 node scripts/check-sources.ts "$run/records"
 ```

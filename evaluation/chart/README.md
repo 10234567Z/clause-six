@@ -63,7 +63,7 @@ python -B evaluation/chart/prepare.py --out "$HOME/clause-six-eval/chart" --cach
 CHARTQA_CACHE="$cache" python -B -m unittest discover -s evaluation/chart -v
 ```
 
-If you already used `reader/native/setup.sh --evaluation`, skip the pip
+If you already used `sh reader/native/setup.sh --evaluation`, skip the pip
 step and use `python3 -Bs` with
 `export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"`.
 The offline reconstruction test runs only when `CHARTQA_CACHE` is set.

@@ -96,7 +96,8 @@ npm run evaluate -- --spot january-three records
 Choose IDs in the [first responses](../evidence/). A spot check verifies
 the archived file hash and ID before setup or downloads. Unless already prepared,
 even **one** field needs the full model and preparation of its entire set.
-`records` runs the unscored public case.
+`records` runs the unscored public case and requires all three issuer PDFs,
+even for the single January question.
 
 To test access to all three issuer PDFs before fetching weights, or to run
 both the spot check and all 14 fields with one installation, first run:
@@ -136,14 +137,17 @@ about 0.00000137. The second run is a separate check; only the original
 contributes to the scores. A repeat on one host cannot establish equivalence
 across machines.
 
-[The driver](../scripts/evaluate.sh) installs hash-pinned wheels and builds
-`affine.so` for a new run, then prints a fresh private run directory. It
-verifies or fetches the Patram 1.5 7B 4-bit checkpoint, then prepares the
-selected set or all six scored sets by default. `--prepare-only` skips the
-checkpoint and inference. `--prepared` skips installation and preparation.
-[Inference](../scripts/benchmark.ts) checks output paths, manifests and image
-bytes for all requested sets before running them serially. Each item gets two greedy prompts on the
-same 378 × 378 RGB view. Only the image prefix can be reused. Labels enter
+[The driver](../scripts/evaluate.sh) installs hash-pinned wheels, builds
+`affine.so` and prints a fresh private run directory. It reconstructs and
+checks all selected inputs (six scored sets by default) before fetching or
+verifying the Patram 1.5 7B 4-bit checkpoint. `--prepare-only` stops before
+the checkpoint and inference. `--prepared` uses the installed runtime,
+cached model and supplied run directory offline.
+
+[Inference](../scripts/benchmark.ts) checks output paths, manifests, image
+bytes and the two public benchmark prompt registers for all applicable sets
+before running them serially. Each item gets two greedy prompts on the same
+378 × 378 RGB view. Only the image prefix can be reused. Labels enter
 scoring separately. Keep the run directory, including images and questions,
 private.
 
@@ -215,7 +219,7 @@ set. The driver uses
 directories and Parquets. The dependency and model defaults are independent
 of `XDG_CACHE_HOME`.
 
-- **Runtime:** run `reader/native/setup.sh --evaluation` while online. Keep
+- **Runtime:** run `sh reader/native/setup.sh --evaluation` while online. Keep
   `${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}` including `affine.so`.
   Use a single path without a colon on a filesystem that permits execution.
   [Setup](../reader/native/setup.sh) pins [specific wheels](../reader/README-native.md#implementation-and-sources)
@@ -271,9 +275,11 @@ python3 -Bs evaluation/dates/prepare.py --out "$run/dates" --supplied "$CLAUSE_S
 node scripts/spot.ts "$run" all
 ```
 
-Without a field ID, `spot.ts` checks the frozen manifests, images and prompts
-without loading weights. For one set, omit unrelated cache checks and
-preparation steps and replace `all` with its scope.
+Without a field ID, `spot.ts` verifies the frozen manifests and image hashes
+and builds all prompt pairs without loading weights. For TableVQA-Bench and
+ChartQA it also checks each pair against the frozen prompt hashes. For one
+set, omit unrelated cache checks and preparation steps and replace `all` with
+its scope.
 
 **Optional: run inference and scoring** with the cached model. For one set,
 append its scope after `"$run"`.

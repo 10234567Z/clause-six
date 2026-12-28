@@ -78,7 +78,7 @@ python -B evaluation/public/prepare.py --out "$HOME/clause-six-eval/public" --ca
 TABLEVQA_CACHE="$cache" python -B -m unittest discover -s evaluation/public -v
 ```
 
-If you already used `reader/native/setup.sh --evaluation`, skip the pip
+If you already used `sh reader/native/setup.sh --evaluation`, skip the pip
 step and use `python3 -Bs` with
 `export PYTHONPATH="${PATRAM_DEPS:-$HOME/.cache/clause-six/reader}"`.
 

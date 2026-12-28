@@ -8,10 +8,10 @@ temporary builds and, for evaluation, in the cache for datasets and runs.
 free disk space or RAM. The pinned Zig wheel supplies the compiler and C headers.
 
 ```sh
-reader/native/setup.sh --check
-reader/native/setup.sh
+sh reader/native/setup.sh --check
+sh reader/native/setup.sh
 python3 -B reader/native/fetch.py
-reader/native/run.sh <<'EOF'
+sh reader/native/run.sh <<'EOF'
 {"id":"q1","image":"/absolute/path.png","prompt":"What is the event code? Answer with the value only.","max_tokens":8}
 EOF
 ```
@@ -22,7 +22,7 @@ system installs. To override this path for setup and runtime, set `PATRAM_DEPS`
 to a single absolute private path without a colon, outside the checkout.
 The filesystem must permit execution of Zig during installation and loading
 native libraries at runtime. Leave `PYTHONOPTIMIZE` and `PYTHONSAFEPATH`
-unset. `reader/native/setup.sh --offline-check` verifies that this installation
+unset. `sh reader/native/setup.sh --offline-check` verifies that this installation
 can import the pinned reader packages and load `affine.so`.
 `fetch.py` saves the weights in
 `~/.cache/clause-six-model`. Use `python3 -B reader/native/fetch.py --offline` to verify
@@ -133,12 +133,12 @@ determinism and prefix reuse.
 Measured on Ryzen 7 2700X, six WSL CPU threads, 7.8 GiB memory, default
 settings, with other work on the host:
 
-| Input | Model text | Prefix reused | Seconds |
-|---|---|---|---:|
-| Room number | `482` | no | 118.811 |
-| Same pixels, different prompt and path | `482` | yes | 8.232 |
-| First question again | `482` | yes | 9.989 |
-| Event code, original path with different pixels | `LIME` | no | 63.241 |
+| Input                                           | Model text | Prefix reused | Seconds |
+| ----------------------------------------------- | ---------- | ------------- | ------: |
+| Room number                                     | `482`      | no            | 118.811 |
+| Same pixels, different prompt and path          | `482`      | yes           |   8.232 |
+| First question again                            | `482`      | yes           |   9.989 |
+| Event code, original path with different pixels | `LIME`     | no            |  63.241 |
 
 Peak RSS was 5,474,508 KiB including mapped weights. Repeating the first
 question produced identical log probabilities and margins. These are two
