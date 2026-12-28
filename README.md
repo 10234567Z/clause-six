@@ -13,8 +13,9 @@ One missing zero can change the test itself. Asked twice for the January notice�
 The presets load checked figures immediately. You can do this without downloading a PDF or model.
 
 1. In the **[Review desk](https://10234567z.github.io/clause-six/review/)**, choose **Open public file → BARC Tarapur · 19 Nov 2025**. Open **See what changes the result**. The year alone leaves both passing and failing dates possible.
-2. Choose **Check field**. Try `09-12-2022`, then `10-12-2022`. On the 9th, counting completed anniversaries and prorating by day give different answers. On the 10th, both fall short at the printed amount. These dates are hypothetical.
-3. Use **Open public file → BARC Tarapur · 31 Jan 2026** and confirm clearing the edits. Every completion day in 2022 now clears the one-work minimum under both methods. Open **Show calculations** to check the arithmetic.
+2. Choose **Check field** above the calculations. Replace `2022` with `09-12-2022` and choose **View result**. Counting completed anniversaries and prorating by day give different answers.
+3. Return to **Completed work → Completion date or year**. Enter `10-12-2022` and choose **View result**. Both methods fall short at the printed amount. These dates are hypothetical.
+4. Use **Open public file → BARC Tarapur · 31 Jan 2026** and confirm clearing the edits. Every completion day in 2022 now clears the one-work minimum under both methods. Open **Show calculations** to check the arithmetic.
 
 Check [the filing](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353409824_1050.pdf#page=238) (PDF p. 238, row 4) against the [November](https://www.barc.gov.in/tenders/tender335.pdf) and [January](https://www.barc.gov.in/tenders/tender13.pdf) notices (pp. 2–3). Both allow one work at ₹48 lakh, two at ₹36 lakh **each**, or three at ₹24 lakh **each**, within seven years. Because the filing rounds to two decimal places in millions, the desk separately tests whether a ₹5,000 difference could reverse a settled result.
 
@@ -22,7 +23,9 @@ Check [the filing](https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767353
 
 ## How Patram reads a field
 
-Select a region with its heading in a local PDF or image. Transcribe it yourself or choose **Set up Patram to read**. The [browser worker](reader/README-browser.md) runs on CPU with WebAssembly SIMD over HTTPS or localhost. Select the pinned tokenizer and three shards locally or download 4.56 GB from Hugging Face. Allow at least 5 GB of browser storage for the download.
+Use **New review → Choose file**. Select a region with its heading in a local PDF or image. On touchscreens, switch from **Pan** to **Select** first. Check **Field to read** and the units, then type a transcription and choose **Link**, or choose **Set up Patram to read**.
+
+The [browser worker](reader/README-browser.md) runs on CPU with WebAssembly SIMD over HTTPS or localhost. Select the pinned tokenizer and three shards locally or download 4.56 GB from Hugging Face. Allow at least 5 GB of browser storage for the download.
 
 Two prompts read the same 378 × 378 RGB selection. Both answers must parse completely and agree after normalization. Full dates and tender terms also require a minimum gap of 2 between the top two token logits. This threshold is uncalibrated. Both readings can repeat an error. **Check the row, digits and units before choosing Use.** Separate [calculation code](src/domain/) tests the supplied alternatives.
 
