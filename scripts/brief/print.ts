@@ -4,6 +4,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { replay, type TableId } from "../analysis.ts";
 import { subsets } from "../traces.ts";
 import { sourceTraces } from "../source-traces.ts";
+import { browserReports } from "../browser-reports.ts";
 import { dateGap } from "../../src/records/case.ts";
 import sources from "../../src/records/sources.json" with { type: "json" };
 import { repository, site, model } from "../../src/site.ts";
@@ -38,6 +39,11 @@ function published() {
 }
 const scopes = preview ? published() : subsets;
 const { tables, extra } = preview ? replay(scopes) : replay();
+const [november, january] = browserReports();
+if (november.seconds !== january.seconds || november.seconds <= 0)
+  throw Error("Expected both reports to use the same browser readings");
+const elapsed = Math.round(november.seconds);
+const browserTime = `${Math.floor(elapsed / 60)} min ${elapsed % 60} s`;
 const lost = sourceTraces().find((r) => r.id === "january-three");
 if (
   !lost ||
@@ -196,8 +202,8 @@ For one work at the printed amount, we test 365 dates under whole anniversaries 
 <div><p>${link(model + "/tree/02bef1fe7f87ee19288aacca852a7314567e3d96", "BharatGen Patram1.5-7B")} (02bef1f), via
 ${link("https://huggingface.co/marutichintan/Patram1.5-7B-mlx-4bit/tree/9e18547c423aee9832f3c183c054848e1b052dc0", "marutichintan’s MLX 4-bit release")} (9e18547), encodes a 378 × 378 crop.
 Two greedy prompts share only the image context. Accept matching complete answers; full dates and clauses also need gap ${minMargin}. Abstain if neither parses. Send other cases to review.</p></div>
-<div><p>We measured Linux CPU inference with NumPy and AVX2. WebAssembly runs the same weights locally in a browser; rendering and arithmetic can change answers.
-A person chooses what to apply. Exact arithmetic tests alternatives and flags a field if changing it can reverse the outcome.</p></div></div>
+<div><p>Linux CPU tests use NumPy and AVX2. In ${link(site + "/report/#browser-run", "one Chromium run")}, WebAssembly read both Molvan fields locally in ${browserTime} after setup.
+Rendering and arithmetic can change answers. A person chooses what to apply. Exact calculations flag inputs that can reverse the outcome.</p></div></div>
 ${failure()}
 </main>
 ${footer(1, [link(sources.molvan.url + "#page=238", "Filing p. 238"), link(sources.november.url + "#page=2", "Nov. deadline"), link(sources.november.url + "#page=3", "Terms"), link(sources.january.url + "#page=2", "Jan. deadline"), link(sources.january.url + "#page=3", "Terms"), ref("evidence/records/predictions.jsonl#L12", "Trace"), ref("docs/model.md", "Model"), link(site + "/case/", "Try the case")])}

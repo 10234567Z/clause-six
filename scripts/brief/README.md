@@ -14,7 +14,9 @@ complete report. Preview marks both pages and selects only sets published in
 `evidence/SHA256SUMS`. Publish the complete predictions and matching score keys
 before adding a set to the manifest. A mismatch fails closed. Preview leaves
 space for missing rows and shows a scoped replay command for the first set.
-Both modes verify the separate case with `sourceTraces()`.
+Both modes verify the separate case with `sourceTraces()` and recalculate
+the two [public desk reports](../../evidence/browser/README.md). Page one
+shows their shared reading time once, rounded to the nearest second.
 
 The holdout comparison uses the replayed first-prompt model seconds and the
 increment to the two-prompt total for the entire batch. To count shared
